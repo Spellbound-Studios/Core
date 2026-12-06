@@ -1,3 +1,13 @@
+## [2.0.0-beta.7] - 2026-12-06
+
+### ⚠ BREAKING CHANGES
+
+* **core:** the stable hash takes bytes and a 64-bit form, the identity carries its retirement note (#293)
+
+### Features
+
+* **core:** the stable hash takes bytes and a 64-bit form, the identity carries its retirement note ([#293](https://github.com/Spellbound-Studios/Core/issues/293)) ([9e78661](https://github.com/Spellbound-Studios/Core/commit/9e7866160c8dcd75d6c3ed88d13cd8698ea821ae))
+
 ## [2.0.0-beta.6] - 2026-12-06
 
 ### ⚠ BREAKING CHANGES
