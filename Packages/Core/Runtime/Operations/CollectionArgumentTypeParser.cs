@@ -17,7 +17,7 @@ namespace Spellbound.Core.Operations {
         }
 
         public string Expected(Type type) {
-            return "comma separated list of " + _registry.Expected(ElementType(type));
+            return ArgumentKinds.ListOf + " " + _registry.Expected(ElementType(type));
         }
 
         public IReadOnlyList<string> LegalValues(Type type) {

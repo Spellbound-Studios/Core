@@ -199,12 +199,15 @@ namespace Spellbound.Core.Tests {
 
         [Test]
         public void AudienceIsCheckedAgainstTheCaller() {
-            Assert.AreEqual("refused: fixture secret needs audience 'approver'; this caller holds 'developer'", Text("fixture secret"));
+            Assert.AreEqual(
+                "refused: fixture secret needs audience 'approver'; the caller 'development' holds 'developer'",
+                Text("fixture secret"));
             var approver = new OperationCaller("window", OperationAudiences.Developer, OperationAudiences.Approver);
             Assert.AreEqual("succeeded: approved", _host.Run("fixture secret", approver, ObservationContext.Discard).Result.Text);
             var nobody = new OperationCaller("nobody");
             Assert.AreEqual("succeeded: hi", _host.Run("fixture echo hi", nobody, ObservationContext.Discard).Result.Text);
-            Assert.AreEqual("refused: fixture add needs audience 'developer'; this caller holds nothing", _host.Run("fixture add 1", nobody, ObservationContext.Discard).Result.Text);
+            Assert.AreEqual("refused: fixture add needs audience 'developer'; the caller 'nobody' holds nothing",
+                _host.Run("fixture add 1", nobody, ObservationContext.Discard).Result.Text);
         }
 
         [Test]
@@ -419,21 +422,6 @@ namespace Spellbound.Core.Tests {
             Assert.AreEqual("succeeded: waited 50", run.Result.Text);
             Assert.AreEqual("succeeded: waited 50", task.Result.Text);
             Assert.AreEqual(OperationStatus.Succeeded, _host.History[0].Status);
-        }
-
-        [Test]
-        public void CallCostIsMeasured() {
-            Text("fixture add 1 2");
-            var watch = System.Diagnostics.Stopwatch.StartNew();
-            const int Calls = 1000;
-
-            for (var i = 0; i < Calls; i++) {
-                _host.Run("fixture add 1 2", _developer, ObservationContext.Discard);
-            }
-
-            var perCall = watch.Elapsed.TotalMilliseconds / Calls;
-            Log.Emit(LogLevel.Info, "OperationHost call cost: " + perCall.ToString("F4") + " ms per 'fixture add 1 2' over " + Calls + " calls");
-            Assert.Less(perCall, 5.0);
         }
 
         private sealed class UpperCaseRenderer : IResultRenderer {

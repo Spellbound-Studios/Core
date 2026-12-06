@@ -2,22 +2,25 @@
 
 using System;
 using System.Collections.Generic;
+using Spellbound.Core.Logging;
 using UnityEngine;
 
 namespace Spellbound.Core.Tooling {
-    /// <summary>
-    /// Centralized Management of Singletons to handle/log errors better.
-    /// </summary>
     public static class SingletonManager {
         private static readonly Dictionary<Type, object> Singletons = new();
 
-        /// <summary>
-        /// Pretty sure this means we don't need to unregister.
-        /// </summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         public static void ClearAll() => Singletons.Clear();
 
-        public static void RegisterSingleton<T>(T singleton) where T : class => Singletons[typeof(T)] = singleton;
+        public static void RegisterSingleton<T>(T singleton) where T : class {
+            if (Singletons.TryGetValue(typeof(T), out var registered) && !ReferenceEquals(registered, singleton)) {
+                Log.Error("SingletonManager already holds " + registered + " as the " + typeof(T).FullName
+                          + "; the second registration, " + singleton + ", was refused.");
+                return;
+            }
+
+            Singletons[typeof(T)] = singleton;
+        }
 
         public static void UnregisterSingleton<T>() where T : class => Singletons.Remove(typeof(T));
 
