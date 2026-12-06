@@ -48,7 +48,7 @@ Example: global set to **Debug**, File sink filtered to **Debug**, Unity Console
 
 - **Unity Console** — routes to `Debug.Log` / `LogWarning` / `LogError`.
 - **File** — writes to `Application.persistentDataPath` on a background thread. File rotation keeps the last 3 sessions.
-- **Game Console** — routes to `ConsoleLogger.PrintToConsole` / `PrintError`.
+- **Game Console**: writes to whatever output a game assigns to `GameConsoleSink.Output`.
 
 ## Creating a Custom Sink
 

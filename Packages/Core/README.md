@@ -69,38 +69,21 @@ commands:
 - Automatic command discovery via attributes
 - Type-safe parameter parsing (int, float, bool, Vector3, Vector2, enums, etc.)
 - Command aliases
-- Command history navigation (up/down arrows)
 - Extensible architecture
 - Clean separation of concerns
 
 ## Quick Start
 
-### 1. Add ConsoleController to Your Scene
-
-1. Create a Canvas with a UI setup for the console
-2. Add `ConsoleController` component
-3. Assign required references:
-    - `inputField` - TMP_InputField for user input
-    - `outputText` - TextMeshProUGUI for output display
-    - `scrollRect` - ScrollRect for scrolling
-    - `contentContainer` - RectTransform for content sizing
-
-### 2. Wire Up Input
+The console assembly holds the command registry and draws nothing. A game's own console view registers the commands
+once, sends each line the player types to the registry, and shows what `ConsoleLogger` prints.
 
 ```csharp
-// In your input action asset or input manager:
-consoleToggleAction.performed += consoleController.OnTogglePerformed;
-consoleHistoryUpAction.performed += consoleController.OnHistoryUpPerformed;
-consoleHistoryDownAction.performed += consoleController.OnHistoryDownPerformed;
-```
+CommandRegistry.Instance.AutoRegisterCommands();
+ConsoleLogger.LinePrinted += AppendLine;
+ConsoleLogger.ErrorPrinted += AppendError;
+ConsoleLogger.Cleared += ClearLines;
 
-### 3. Start Using Commands
-
-Open the console and try:
-
-```
-> help
-> clear
+var result = CommandRegistry.Instance.ExecuteCommand("help");
 ```
 
 ## Command Types
@@ -244,19 +227,14 @@ AttributeCommandRegistry
 ├── Discovers methods with [ConsoleUtilityCommand]
 └── Handles method invocation and parameter parsing
 
-ConsoleController
-├── UI management
-├── Input handling
-├── Command execution
-└── Output display
+ConsoleLogger
+└── Raises LinePrinted, ErrorPrinted and Cleared for the game's console view
 ```
 
 ### Command Flow
 
 ```
 User Input: "timescale 0.5"
-     ↓
-ConsoleController.ExecuteCommand()
      ↓
 CommandRegistry.ExecuteCommand()
      ↓
@@ -367,25 +345,6 @@ public CommandResult Execute(string[] args) {
 }
 ```
 
-### Console Visibility Events
-
-```csharp
-void Start() {
-    var console = FindObjectOfType();
-    console.OnVisibilityChanged += OnConsoleVisibilityChanged;
-}
-
-void OnConsoleVisibilityChanged(bool isVisible) {
-    if (isVisible) {
-        // Disable player input
-        playerInput.Disable();
-    } else {
-        // Re-enable player input
-        playerInput.Enable();
-    }
-}
-```
-
 ### Manual Command Registration
 
 ```csharp
@@ -480,7 +439,7 @@ public class AudioHelpCommand : ICommand {
 **Problem:** Commands don't show up  
 **Solution:**
 
-1. Ensure `CommandRegistry.Instance.AutoRegisterCommands()` is called (done in ConsoleController.Awake)
+1. Ensure `CommandRegistry.Instance.AutoRegisterCommands()` is called once before the first command runs
 2. Check that AttributeCommandRegistry initializes before scene load
 3. Verify namespace is `Spellbound.Core.Console`
 
