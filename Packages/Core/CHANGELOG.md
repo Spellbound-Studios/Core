@@ -1,3 +1,13 @@
+## [2.0.0-beta.6] - 2026-12-06
+
+### ⚠ BREAKING CHANGES
+
+* **core:** the uGUI console, its output and both prefabs leave the package (#291)
+
+### Features
+
+* **core:** the uGUI console, its output and both prefabs leave the package ([#291](https://github.com/Spellbound-Studios/Core/issues/291)) ([2a159c3](https://github.com/Spellbound-Studios/Core/commit/2a159c3cfa4a99b3ab797d537849d628b992de17))
+
 ## [2.0.0-beta.5] - 2026-12-06
 
 ### Features
