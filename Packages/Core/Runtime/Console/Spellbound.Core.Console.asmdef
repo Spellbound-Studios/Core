@@ -2,10 +2,7 @@
     "name": "Spellbound.Core.Console",
     "rootNamespace": "",
     "references": [
-        "Spellbound.Core",
-        "Unity.TextMeshPro",
-        "Unity.InputSystem",
-        "UnityEngine.UI"
+        "Spellbound.Core"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

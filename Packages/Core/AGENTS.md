@@ -69,15 +69,13 @@ Operations of the group `core`, run as `<group> <operation> [arguments]`:
   - `--timings`: True to append a table with the milliseconds each validator and check took. Default: false.
 <!-- /spellbound:operations -->
 
-<!-- spellbound:depends 76ec41a0 -->
+<!-- spellbound:depends d6915592 -->
 Depends on:
 - `com.unity.entities` 1.3.14
 - `com.unity.entities.graphics` 1.3.14
 - `com.unity.mathematics` 1.3.2
 - `com.unity.burst` 1.8.19
 - `com.unity.collections` 2.5.7
-- `com.unity.inputsystem` 1.11.2
-- `com.unity.ugui` 2.0.0
 Bridges, each compiled only when its package is installed:
 - `Spellbound.Core.Pipeline` when `com.unity.pipeline` is in [0.8.0-exp.1,0.9.0-exp.1)
 - `Spellbound.Core.Pipeline` when `com.unity.pipeline` is in [0.9.0-exp.1,0.10.0-exp.1)
