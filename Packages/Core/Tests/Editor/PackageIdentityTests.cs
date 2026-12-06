@@ -31,14 +31,17 @@ namespace Spellbound.Core.Tests {
         }
 
         [Test]
-        public void ACleanIdentityMayLeaveItsListsEmptyAndBeRetired() {
+        public void ACleanIdentityMayLeaveItsListsEmptyAndBeRetiredWithANote() {
             var identity = Clean();
             identity.mustNotOwn = Array.Empty<string>();
             identity.simulation = null;
             identity.machineMatchedJobs = Array.Empty<string>();
             identity.status = PackageIdentity.RetiredStatus;
+            identity.retirementNote = "Replaced by a fixture package.";
             identity.skeletonVersion = 0;
-            Assert.IsTrue(Validated(identity).IsEmpty);
+            var report = Validated(identity);
+            Assert.IsFalse(report.HasErrors, report.ToText());
+            StringAssert.Contains(identity.retirementNote, report.ToText());
         }
 
         [Test]

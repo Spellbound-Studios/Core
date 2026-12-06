@@ -76,7 +76,8 @@ namespace Spellbound.Core.Tests {
             CollectionAssert.AreEqual(
                 new[] {
                     nameof(PackageIdentity.job), nameof(PackageIdentity.kind), nameof(PackageIdentity.layer),
-                    nameof(PackageIdentity.status), nameof(PackageIdentity.frontDoor)
+                    nameof(PackageIdentity.status), nameof(PackageIdentity.retirementNote),
+                    nameof(PackageIdentity.frontDoor)
                 },
                 BindingPathsIn(Card(root, PackageIdentityInspector.PackageCardName)));
             CollectionAssert.AreEqual(new[] { nameof(PackageIdentity.mustNotOwn) },

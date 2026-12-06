@@ -7,100 +7,109 @@ using UnityEngine;
 
 namespace Spellbound.Core.Operations {
     internal static class BuiltInArgumentParsers {
-        private const string Integer = "integer";
-        private const string Number = "number";
         private const NumberStyles IntegerStyles = NumberStyles.Integer | NumberStyles.AllowThousands;
         private const NumberStyles FloatStyles = NumberStyles.Float | NumberStyles.AllowThousands;
 
         public static void Register(ArgumentParserRegistry registry) {
-            registry.Register(new DelegateArgumentParser<string>("text", (string text, out string value) => {
-                value = text;
-                return true;
-            }));
-            registry.Register(new DelegateArgumentParser<int>(Integer, (string text, out int value) =>
+            registry.Register(new DelegateArgumentParser<string>(ArgumentKinds.Text,
+                (string text, out string value) => {
+                    value = text;
+                    return true;
+                }));
+            registry.Register(new DelegateArgumentParser<int>(ArgumentKinds.Integer, (string text, out int value) =>
                 int.TryParse(text, IntegerStyles, CultureInfo.InvariantCulture, out value)));
-            registry.Register(new DelegateArgumentParser<long>(Integer, (string text, out long value) =>
+            registry.Register(new DelegateArgumentParser<long>(ArgumentKinds.Integer, (string text, out long value) =>
                 long.TryParse(text, IntegerStyles, CultureInfo.InvariantCulture, out value)));
-            registry.Register(new DelegateArgumentParser<short>(Integer, (string text, out short value) =>
+            registry.Register(new DelegateArgumentParser<short>(ArgumentKinds.Integer, (string text, out short value) =>
                 short.TryParse(text, IntegerStyles, CultureInfo.InvariantCulture, out value)));
-            registry.Register(new DelegateArgumentParser<byte>(Integer, (string text, out byte value) =>
+            registry.Register(new DelegateArgumentParser<byte>(ArgumentKinds.Integer, (string text, out byte value) =>
                 byte.TryParse(text, IntegerStyles, CultureInfo.InvariantCulture, out value)));
-            registry.Register(new DelegateArgumentParser<sbyte>(Integer, (string text, out sbyte value) =>
+            registry.Register(new DelegateArgumentParser<sbyte>(ArgumentKinds.Integer, (string text, out sbyte value) =>
                 sbyte.TryParse(text, IntegerStyles, CultureInfo.InvariantCulture, out value)));
-            registry.Register(new DelegateArgumentParser<uint>(Integer, (string text, out uint value) =>
+            registry.Register(new DelegateArgumentParser<uint>(ArgumentKinds.Integer, (string text, out uint value) =>
                 uint.TryParse(text, IntegerStyles, CultureInfo.InvariantCulture, out value)));
-            registry.Register(new DelegateArgumentParser<ulong>(Integer, (string text, out ulong value) =>
+            registry.Register(new DelegateArgumentParser<ulong>(ArgumentKinds.Integer, (string text, out ulong value) =>
                 ulong.TryParse(text, IntegerStyles, CultureInfo.InvariantCulture, out value)));
-            registry.Register(new DelegateArgumentParser<ushort>(Integer, (string text, out ushort value) =>
-                ushort.TryParse(text, IntegerStyles, CultureInfo.InvariantCulture, out value)));
-            registry.Register(new DelegateArgumentParser<float>(Number, (string text, out float value) =>
+            registry.Register(new DelegateArgumentParser<ushort>(ArgumentKinds.Integer,
+                (string text, out ushort value) =>
+                    ushort.TryParse(text, IntegerStyles, CultureInfo.InvariantCulture, out value)));
+            registry.Register(new DelegateArgumentParser<float>(ArgumentKinds.Number, (string text, out float value) =>
                 float.TryParse(text, FloatStyles, CultureInfo.InvariantCulture, out value)));
-            registry.Register(new DelegateArgumentParser<double>(Number, (string text, out double value) =>
-                double.TryParse(text, FloatStyles, CultureInfo.InvariantCulture, out value)));
-            registry.Register(new DelegateArgumentParser<decimal>(Number, (string text, out decimal value) =>
-                decimal.TryParse(text, FloatStyles, CultureInfo.InvariantCulture, out value)));
-            registry.Register(new DelegateArgumentParser<bool>("true or false", TryParseBoolean));
-            registry.Register(new DelegateArgumentParser<Vector2>("x,y", (string text, out Vector2 value) => {
-                value = default;
+            registry.Register(new DelegateArgumentParser<double>(ArgumentKinds.Number,
+                (string text, out double value) =>
+                    double.TryParse(text, FloatStyles, CultureInfo.InvariantCulture, out value)));
+            registry.Register(new DelegateArgumentParser<decimal>(ArgumentKinds.Number,
+                (string text, out decimal value) =>
+                    decimal.TryParse(text, FloatStyles, CultureInfo.InvariantCulture, out value)));
+            registry.Register(new DelegateArgumentParser<bool>(ArgumentKinds.TrueOrFalse, TryParseBoolean));
+            registry.Register(new DelegateArgumentParser<Vector2>(ArgumentKinds.TwoNumbers,
+                (string text, out Vector2 value) => {
+                    value = default;
 
-                if (!TryParseComponents(text, 2, out var parts)) {
-                    return false;
-                }
+                    if (!TryParseComponents(text, 2, out var parts)) {
+                        return false;
+                    }
 
-                value = new Vector2(parts[0], parts[1]);
-                return true;
-            }));
-            registry.Register(new DelegateArgumentParser<Vector3>("x,y,z", (string text, out Vector3 value) => {
-                value = default;
+                    value = new Vector2(parts[0], parts[1]);
+                    return true;
+                }));
+            registry.Register(new DelegateArgumentParser<Vector3>(ArgumentKinds.ThreeNumbers,
+                (string text, out Vector3 value) => {
+                    value = default;
 
-                if (!TryParseComponents(text, 3, out var parts)) {
-                    return false;
-                }
+                    if (!TryParseComponents(text, 3, out var parts)) {
+                        return false;
+                    }
 
-                value = new Vector3(parts[0], parts[1], parts[2]);
-                return true;
-            }));
-            registry.Register(new DelegateArgumentParser<Vector4>("x,y,z,w", (string text, out Vector4 value) => {
-                value = default;
+                    value = new Vector3(parts[0], parts[1], parts[2]);
+                    return true;
+                }));
+            registry.Register(new DelegateArgumentParser<Vector4>(ArgumentKinds.FourNumbers,
+                (string text, out Vector4 value) => {
+                    value = default;
 
-                if (!TryParseComponents(text, 4, out var parts)) {
-                    return false;
-                }
+                    if (!TryParseComponents(text, 4, out var parts)) {
+                        return false;
+                    }
 
-                value = new Vector4(parts[0], parts[1], parts[2], parts[3]);
-                return true;
-            }));
-            registry.Register(new DelegateArgumentParser<Vector2Int>("x,y as integers", (string text, out Vector2Int value) => {
-                value = default;
+                    value = new Vector4(parts[0], parts[1], parts[2], parts[3]);
+                    return true;
+                }));
+            registry.Register(new DelegateArgumentParser<Vector2Int>(ArgumentKinds.TwoIntegers,
+                (string text, out Vector2Int value) => {
+                    value = default;
 
-                if (!TryParseIntegerComponents(text, 2, out var parts)) {
-                    return false;
-                }
+                    if (!TryParseIntegerComponents(text, 2, out var parts)) {
+                        return false;
+                    }
 
-                value = new Vector2Int(parts[0], parts[1]);
-                return true;
-            }));
-            registry.Register(new DelegateArgumentParser<Vector3Int>("x,y,z as integers", (string text, out Vector3Int value) => {
-                value = default;
+                    value = new Vector2Int(parts[0], parts[1]);
+                    return true;
+                }));
+            registry.Register(new DelegateArgumentParser<Vector3Int>(ArgumentKinds.ThreeIntegers,
+                (string text, out Vector3Int value) => {
+                    value = default;
 
-                if (!TryParseIntegerComponents(text, 3, out var parts)) {
-                    return false;
-                }
+                    if (!TryParseIntegerComponents(text, 3, out var parts)) {
+                        return false;
+                    }
 
-                value = new Vector3Int(parts[0], parts[1], parts[2]);
-                return true;
-            }));
-            registry.Register(new DelegateArgumentParser<Quaternion>("euler x,y,z", (string text, out Quaternion value) => {
-                value = Quaternion.identity;
+                    value = new Vector3Int(parts[0], parts[1], parts[2]);
+                    return true;
+                }));
+            registry.Register(new DelegateArgumentParser<Quaternion>(ArgumentKinds.Rotation,
+                (string text, out Quaternion value) => {
+                    value = Quaternion.identity;
 
-                if (!TryParseComponents(text, 3, out var parts)) {
-                    return false;
-                }
+                    if (!TryParseComponents(text, 3, out var parts)) {
+                        return false;
+                    }
 
-                value = Quaternion.Euler(parts[0], parts[1], parts[2]);
-                return true;
-            }));
-            registry.Register(new DelegateArgumentParser<Color>("colour as #rrggbb, a colour name or r,g,b[,a]", TryParseColor));
+                    value = Quaternion.Euler(parts[0], parts[1], parts[2]);
+                    return true;
+                }));
+            registry.Register(new DelegateArgumentParser<Color>(
+                ArgumentKinds.Colour + " as #rrggbb, a colour name or r,g,b[,a]", TryParseColor));
             registry.Register(new EnumArgumentTypeParser());
             registry.Register(new CollectionArgumentTypeParser(registry));
             registry.Register(new SceneObjectArgumentTypeParser());

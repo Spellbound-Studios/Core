@@ -1,3 +1,29 @@
+## [2.0.0-beta.7] - 2026-12-06
+
+### ⚠ BREAKING CHANGES
+
+* **core:** the stable hash takes bytes and a 64-bit form, the identity carries its retirement note (#293)
+
+### Features
+
+* **core:** the stable hash takes bytes and a 64-bit form, the identity carries its retirement note ([#293](https://github.com/Spellbound-Studios/Core/issues/293)) ([9e78661](https://github.com/Spellbound-Studios/Core/commit/9e7866160c8dcd75d6c3ed88d13cd8698ea821ae))
+
+## [2.0.0-beta.6] - 2026-12-06
+
+### ⚠ BREAKING CHANGES
+
+* **core:** the uGUI console, its output and both prefabs leave the package (#291)
+
+### Features
+
+* **core:** the uGUI console, its output and both prefabs leave the package ([#291](https://github.com/Spellbound-Studios/Core/issues/291)) ([2a159c3](https://github.com/Spellbound-Studios/Core/commit/2a159c3cfa4a99b3ab797d537849d628b992de17))
+
+## [2.0.0-beta.5] - 2026-12-06
+
+### Features
+
+* **core:** the host checks authority, help reads plainly, duplicates refused, history written out ([#292](https://github.com/Spellbound-Studios/Core/issues/292)) ([4583850](https://github.com/Spellbound-Studios/Core/commit/4583850161915ed9f837519d6aa04e70129c7078))
+
 ## [2.0.0-beta.4] - 2026-11-28
 
 ### Fixes

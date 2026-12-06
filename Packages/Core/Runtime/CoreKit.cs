@@ -13,11 +13,14 @@ namespace Spellbound.Core {
     public static class CoreKit {
         private static OperationHost _operations;
 
-        public static OperationHost Operations => _operations ??= new OperationHost();
+        public static OperationHost Operations => _operations;
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetForPlaySession() {
-            _operations = null;
+#if UNITY_EDITOR
+        [UnityEditor.InitializeOnLoadMethod]
+#endif
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterAssembliesLoaded)]
+        private static void BuildOperations() {
+            _operations = new OperationHost();
         }
 
         public static class Packing {
