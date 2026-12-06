@@ -36,9 +36,13 @@ namespace Spellbound.Core.Operations {
         }
 
         public IReadOnlyList<Assembly> MarkedAssemblies() {
+            return MarkedAssemblyScan.Assemblies(CandidateAssemblies());
+        }
+
+        private IReadOnlyList<Assembly> CandidateAssemblies() {
             return _assemblySource != null
-                ? MarkedAssemblyScan.Assemblies(_assemblySource())
-                : MarkedAssemblyScan.Assemblies();
+                ? new List<Assembly>(_assemblySource() ?? Array.Empty<Assembly>())
+                : MarkedAssemblyScan.Candidates();
         }
 
         public OperationGroupDescription Group(string name) {
@@ -171,8 +175,16 @@ namespace Spellbound.Core.Operations {
 
             _loaded = true;
             var watch = System.Diagnostics.Stopwatch.StartNew();
+            var candidates = CandidateAssemblies();
 
-            foreach (var assembly in MarkedAssemblies()) {
+            var marked = MarkedAssemblyScan.Assemblies(candidates);
+
+            foreach (var assembly in MarkedAssemblyScan.UnmarkedDeclaringOperations(candidates, marked)) {
+                Log.Error(assembly.GetName().Name + " declares operations without a readable [assembly: OperationGroup]"
+                          + " attribute, so none of its operations is in the catalog.");
+            }
+
+            foreach (var assembly in marked) {
                 var attribute = assembly.GetCustomAttribute<OperationGroupAttribute>();
 
                 if (HasBlankName(attribute, assembly)) {
@@ -231,6 +243,14 @@ namespace Spellbound.Core.Operations {
         }
 
         private bool Add(OperationGroupDescription group, OperationDescription description) {
+            if (_byIdentifier.TryGetValue(description.Identifier, out var holder)
+                && !string.Equals(holder.Line, description.Line, StringComparison.OrdinalIgnoreCase)) {
+                Log.Error("Operations '" + holder.Line + "' and '" + description.Line + "' share the identifier "
+                          + description.Identifier + ": '" + holder.Line + "' is used and '" + description.Line
+                          + "' is skipped.");
+                return false;
+            }
+
             if (!group.TryAdd(description)) {
                 var existing = group.Find(description.Name);
                 Log.Error("Operation '" + description.Line + "' is declared twice: " + existing.AssemblyName + "."

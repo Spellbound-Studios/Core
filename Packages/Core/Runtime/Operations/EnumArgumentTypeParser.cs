@@ -10,7 +10,7 @@ namespace Spellbound.Core.Operations {
         }
 
         public string Expected(Type type) {
-            return "one of " + string.Join(", ", Enum.GetNames(type));
+            return ArgumentKinds.OneOf + " " + string.Join(", ", Enum.GetNames(type));
         }
 
         public IReadOnlyList<string> LegalValues(Type type) {

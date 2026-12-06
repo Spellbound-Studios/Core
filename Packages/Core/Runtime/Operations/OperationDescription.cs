@@ -1,6 +1,5 @@
 // Copyright (c) Spellbound Studios. All rights reserved.
 
-using System;
 using System.Collections.Generic;
 using System.Reflection;
 using System.Text;
@@ -62,14 +61,18 @@ namespace Spellbound.Core.Operations {
         }
 
         public string Usage() {
+            return Usage(null);
+        }
+
+        public string Usage(ArgumentParserRegistry parsers) {
             var builder = new StringBuilder(Line);
 
             foreach (var argument in Arguments) {
                 builder.Append(' ');
 
                 if (argument.HasDefault) {
-                    builder.Append("[--").Append(argument.Name).Append(" <").Append(TypeWord(argument.Type))
-                        .Append('>');
+                    builder.Append("[--").Append(argument.Name).Append(" <")
+                        .Append(ArgumentKinds.Describe(argument.Type, parsers)).Append('>');
 
                     if (argument.Default != null) {
                         builder.Append(" = ").Append(argument.DefaultText);
@@ -78,47 +81,12 @@ namespace Spellbound.Core.Operations {
                     builder.Append(']');
                 }
                 else {
-                    builder.Append("--").Append(argument.Name).Append(" <").Append(TypeWord(argument.Type)).Append('>');
+                    builder.Append("--").Append(argument.Name).Append(" <")
+                        .Append(ArgumentKinds.Describe(argument.Type, parsers)).Append('>');
                 }
             }
 
             return builder.ToString();
-        }
-
-        internal static string TypeWord(Type type) {
-            var underlying = Nullable.GetUnderlyingType(type) ?? type;
-
-            if (underlying.IsEnum) {
-                return "one of " + string.Join(", ", Enum.GetNames(underlying));
-            }
-
-            if (underlying == typeof(string)) {
-                return "text";
-            }
-
-            if (underlying == typeof(bool)) {
-                return "true or false";
-            }
-
-            if (underlying == typeof(int) || underlying == typeof(long) || underlying == typeof(short)
-                || underlying == typeof(byte) || underlying == typeof(sbyte) || underlying == typeof(uint)
-                || underlying == typeof(ulong) || underlying == typeof(ushort)) {
-                return "integer";
-            }
-
-            if (underlying == typeof(float) || underlying == typeof(double) || underlying == typeof(decimal)) {
-                return "number";
-            }
-
-            if (underlying.IsArray) {
-                return TypeWord(underlying.GetElementType()) + " list";
-            }
-
-            if (underlying.IsGenericType && underlying.GetGenericTypeDefinition() == typeof(List<>)) {
-                return TypeWord(underlying.GetGenericArguments()[0]) + " list";
-            }
-
-            return ArgumentText.KebabCase(underlying.Name);
         }
 
         public override string ToString() {
