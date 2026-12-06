@@ -266,24 +266,6 @@ member Spellbound.Core.Console.CommandResult.new(System.Boolean, System.String)
 member Spellbound.Core.Console.ConsoleCommandClassAttribute.Aliases : System.String[] { get; }
 member Spellbound.Core.Console.ConsoleCommandClassAttribute.Name : System.String { get; }
 member Spellbound.Core.Console.ConsoleCommandClassAttribute.new(System.String, System.String[])
-member Spellbound.Core.Console.ConsoleController.ClearOutput() : System.Void
-member Spellbound.Core.Console.ConsoleController.CloseConsole() : System.Void
-member Spellbound.Core.Console.ConsoleController.HideUI() : virtual System.Void
-member Spellbound.Core.Console.ConsoleController.IsVisible : System.Boolean { get; }
-member Spellbound.Core.Console.ConsoleController.LogError(System.String) : System.Void
-member Spellbound.Core.Console.ConsoleController.LogOutput(System.String) : System.Void
-member Spellbound.Core.Console.ConsoleController.NavigateHistoryDown() : System.Void
-member Spellbound.Core.Console.ConsoleController.NavigateHistoryUp() : System.Void
-member Spellbound.Core.Console.ConsoleController.OnHistoryDownPerformed(UnityEngine.InputSystem.InputAction.CallbackContext) : System.Void
-member Spellbound.Core.Console.ConsoleController.OnHistoryUpPerformed(UnityEngine.InputSystem.InputAction.CallbackContext) : System.Void
-member Spellbound.Core.Console.ConsoleController.OnTogglePerformed(UnityEngine.InputSystem.InputAction.CallbackContext) : System.Void
-member Spellbound.Core.Console.ConsoleController.OnVisibilityChanged : event System.Action<System.Boolean>
-member Spellbound.Core.Console.ConsoleController.OpenConsole() : System.Void
-member Spellbound.Core.Console.ConsoleController.SetVisibility(System.Boolean) : virtual System.Void
-member Spellbound.Core.Console.ConsoleController.SetVisibilityImmediate(System.Boolean) : System.Void
-member Spellbound.Core.Console.ConsoleController.ShowUI() : virtual System.Void
-member Spellbound.Core.Console.ConsoleController.ToggleConsole() : System.Void
-member Spellbound.Core.Console.ConsoleController.new()
 member Spellbound.Core.Console.ConsoleLogger.Clear() : static System.Void
 member Spellbound.Core.Console.ConsoleLogger.Cleared : static event System.Action
 member Spellbound.Core.Console.ConsoleLogger.ErrorPrinted : static event System.Action<System.String>
@@ -1960,7 +1942,6 @@ type Spellbound.Core.Console.ClearCommand : class : Spellbound.Core.Console.ICom
 type Spellbound.Core.Console.CommandRegistry : class
 type Spellbound.Core.Console.CommandResult : struct
 type Spellbound.Core.Console.ConsoleCommandClassAttribute : class : System.Attribute
-type Spellbound.Core.Console.ConsoleController : class : UnityEngine.MonoBehaviour
 type Spellbound.Core.Console.ConsoleLogger : static class
 type Spellbound.Core.Console.ConsoleUtilityCommandAttribute : class : System.Attribute
 type Spellbound.Core.Console.HelpCommand : class : Spellbound.Core.Console.ICommand
