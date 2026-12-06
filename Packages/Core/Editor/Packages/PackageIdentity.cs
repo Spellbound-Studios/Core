@@ -20,6 +20,8 @@ namespace Spellbound.Core.Packages.Editor {
         public const string FrontDoorEmptyCode = "core.identity-front-door-empty";
         public const string IdentifierFormCode = "core.identity-identifier-form";
         public const string StatusUnknownCode = "core.identity-status-unknown";
+        public const string RetiredCode = "core.identity-retired";
+        public const string RetirementNoteEmptyCode = "core.identity-retirement-note-empty";
         public const string EntryEmptyCode = "core.identity-entry-empty";
         public const string EntryRepeatedCode = "core.identity-entry-repeated";
         public const string SkeletonNegativeCode = "core.identity-skeleton-negative";
@@ -40,6 +42,7 @@ namespace Spellbound.Core.Packages.Editor {
         public string kind = string.Empty;
         public string layer = string.Empty;
         public string status = ActiveStatus;
+        public string retirementNote = string.Empty;
         public string job = string.Empty;
         public string frontDoor = string.Empty;
         public string[] mustNotOwn = Array.Empty<string>();
@@ -116,6 +119,9 @@ namespace Spellbound.Core.Packages.Editor {
                     nameof(status),
                     "A package is active, or retired with a catalogue note naming what replaced it.");
             }
+            else if (string.Equals(status, RetiredStatus, StringComparison.Ordinal)) {
+                CheckRetirementNote(report);
+            }
 
             if (string.IsNullOrWhiteSpace(frontDoor)) {
                 report.Error(FrontDoorEmptyCode, "The identity names no front door.", nameof(frontDoor),
@@ -130,6 +136,16 @@ namespace Spellbound.Core.Packages.Editor {
                 report.Error(SkeletonNegativeCode, "The skeleton version " + skeletonVersion + " is below zero.",
                     nameof(skeletonVersion), "Zero means the package was not made from the skeleton.");
             }
+        }
+
+        private void CheckRetirementNote(ValidationReport report) {
+            if (string.IsNullOrWhiteSpace(retirementNote)) {
+                report.Error(RetirementNoteEmptyCode, "The identity is retired and names nothing that replaced it.",
+                    nameof(retirementNote), "Write the retirement note: what replaced the package, in plain words.");
+                return;
+            }
+
+            report.Information(RetiredCode, "Retired: " + retirementNote.Trim(), nameof(retirementNote));
         }
 
         private static bool IsKnownStatus(string value) {

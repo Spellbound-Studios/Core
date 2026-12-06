@@ -509,7 +509,13 @@ member Spellbound.Core.Ground.SurfaceRequest.SampleCount : System.Int32 { get; }
 member Spellbound.Core.Ground.SurfaceRequest.Spacing : System.Single
 member Spellbound.Core.Ground.SurfaceSample.Class : System.Byte
 member Spellbound.Core.Ground.SurfaceSample.Height : System.Single
+member Spellbound.Core.Hashing.StableHash.Fnv1A32(System.ReadOnlySpan<System.Byte>) : static System.UInt32
 member Spellbound.Core.Hashing.StableHash.Fnv1A32(System.String) : static System.UInt32
+member Spellbound.Core.Hashing.StableHash.Fnv1A64(System.ReadOnlySpan<System.Byte>) : static System.UInt64
+member Spellbound.Core.Hashing.StableHash.Fnv1A64(System.ReadOnlySpan<System.Byte>, System.UInt64) : static System.UInt64
+member Spellbound.Core.Hashing.StableHash.Fnv1A64(System.String) : static System.UInt64
+member Spellbound.Core.Hashing.StableHash.Fnv1A64Offset : const System.UInt64 = 14695981039346656037
+member Spellbound.Core.Hashing.StableHash.Fnv1A64Prime : const System.UInt64 = 1099511628211
 member Spellbound.Core.Intents.IntentActor.Equals(Spellbound.Core.Intents.IntentActor) : System.Boolean
 member Spellbound.Core.Intents.IntentActor.Equals(System.Object) : override System.Boolean
 member Spellbound.Core.Intents.IntentActor.GetHashCode() : override System.Int32
@@ -1234,7 +1240,9 @@ member Spellbound.Core.Packages.Editor.PackageIdentity.Kinds : static readonly S
 member Spellbound.Core.Packages.Editor.PackageIdentity.LayerEmptyCode : const System.String = "core.identity-layer-empty"
 member Spellbound.Core.Packages.Editor.PackageIdentity.Layers : static readonly System.Collections.Generic.IReadOnlyList<System.String>
 member Spellbound.Core.Packages.Editor.PackageIdentity.PathFor(System.String) : static System.String
+member Spellbound.Core.Packages.Editor.PackageIdentity.RetiredCode : const System.String = "core.identity-retired"
 member Spellbound.Core.Packages.Editor.PackageIdentity.RetiredStatus : const System.String = "retired"
+member Spellbound.Core.Packages.Editor.PackageIdentity.RetirementNoteEmptyCode : const System.String = "core.identity-retirement-note-empty"
 member Spellbound.Core.Packages.Editor.PackageIdentity.SkeletonNegativeCode : const System.String = "core.identity-skeleton-negative"
 member Spellbound.Core.Packages.Editor.PackageIdentity.StatusUnknownCode : const System.String = "core.identity-status-unknown"
 member Spellbound.Core.Packages.Editor.PackageIdentity.Statuses : static readonly System.Collections.Generic.IReadOnlyList<System.String>
@@ -1248,6 +1256,7 @@ member Spellbound.Core.Packages.Editor.PackageIdentity.layer : System.String
 member Spellbound.Core.Packages.Editor.PackageIdentity.machineMatchedJobs : System.String[]
 member Spellbound.Core.Packages.Editor.PackageIdentity.mustNotOwn : System.String[]
 member Spellbound.Core.Packages.Editor.PackageIdentity.new()
+member Spellbound.Core.Packages.Editor.PackageIdentity.retirementNote : System.String
 member Spellbound.Core.Packages.Editor.PackageIdentity.simulation : System.String[]
 member Spellbound.Core.Packages.Editor.PackageIdentity.skeletonVersion : System.Int32
 member Spellbound.Core.Packages.Editor.PackageIdentity.status : System.String
@@ -2196,6 +2205,7 @@ PackageIdentity.kind : string
 PackageIdentity.layer : string
 PackageIdentity.machineMatchedJobs : string list
 PackageIdentity.mustNotOwn : string list
+PackageIdentity.retirementNote : string
 PackageIdentity.simulation : string list
 PackageIdentity.skeletonVersion : int
 PackageIdentity.status : string

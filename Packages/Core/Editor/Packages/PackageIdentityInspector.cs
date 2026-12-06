@@ -48,7 +48,8 @@ namespace Spellbound.Core.Packages.Editor {
             EditorLook.Dress(root);
             root.Add(header);
             root.Add(Card(PackageCardName, PackageCardTitle, TextFor(nameof(PackageIdentity.job), true), kind, layer,
-                status, TextFor(nameof(PackageIdentity.frontDoor), false)));
+                status, TextFor(nameof(PackageIdentity.retirementNote), false),
+                TextFor(nameof(PackageIdentity.frontDoor), false)));
             root.Add(Card(MustNotOwnCardName, MustNotOwnCardTitle, ListFor(nameof(PackageIdentity.mustNotOwn))));
             root.Add(Card(CheckedCardName, CheckedCardTitle, ToggleFor(nameof(PackageIdentity.hotPath)),
                 ToggleFor(nameof(PackageIdentity.deterministicOutput)), ListFor(nameof(PackageIdentity.simulation)),

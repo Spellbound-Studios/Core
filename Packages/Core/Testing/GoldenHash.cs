@@ -1,16 +1,15 @@
 // Copyright (c) Spellbound Studios. All rights reserved.
 
 using System;
+using System.Buffers.Binary;
 using System.Globalization;
 using System.Text;
+using Spellbound.Core.Hashing;
 using Unity.Collections;
 using Unity.Collections.LowLevel.Unsafe;
 
 namespace Spellbound.Core.Testing {
     public readonly struct GoldenHash {
-        private const ulong OffsetBasis = 14695981039346656037UL;
-        private const ulong Prime = 1099511628211UL;
-
         private readonly ulong _state;
         private readonly bool _begun;
 
@@ -20,26 +19,21 @@ namespace Spellbound.Core.Testing {
         }
 
         public static GoldenHash Start() {
-            return new GoldenHash(OffsetBasis);
+            return new GoldenHash(StableHash.Fnv1A64Offset);
         }
 
-        public ulong Value => _begun ? _state : OffsetBasis;
+        public ulong Value => _begun ? _state : StableHash.Fnv1A64Offset;
 
         public string Hexadecimal => Value.ToString("x16", CultureInfo.InvariantCulture);
 
         public GoldenHash Append(ReadOnlySpan<byte> bytes) {
-            var state = Value;
-
-            for (var index = 0; index < bytes.Length; index++) {
-                state ^= bytes[index];
-                state *= Prime;
-            }
-
-            return new GoldenHash(state);
+            return new GoldenHash(StableHash.Fnv1A64(bytes, Value));
         }
 
         public GoldenHash Append(byte value) {
-            return new GoldenHash((Value ^ value) * Prime);
+            Span<byte> bytes = stackalloc byte[1];
+            bytes[0] = value;
+            return Append(bytes);
         }
 
         public GoldenHash Append(int value) {
@@ -47,14 +41,9 @@ namespace Spellbound.Core.Testing {
         }
 
         public GoldenHash Append(uint value) {
-            var state = Value;
-
-            for (var shift = 0; shift < 32; shift += 8) {
-                state ^= (byte)(value >> shift);
-                state *= Prime;
-            }
-
-            return new GoldenHash(state);
+            Span<byte> bytes = stackalloc byte[sizeof(uint)];
+            BinaryPrimitives.WriteUInt32LittleEndian(bytes, value);
+            return Append(bytes);
         }
 
         public GoldenHash Append(long value) {
@@ -62,14 +51,9 @@ namespace Spellbound.Core.Testing {
         }
 
         public GoldenHash Append(ulong value) {
-            var state = Value;
-
-            for (var shift = 0; shift < 64; shift += 8) {
-                state ^= (byte)(value >> shift);
-                state *= Prime;
-            }
-
-            return new GoldenHash(state);
+            Span<byte> bytes = stackalloc byte[sizeof(ulong)];
+            BinaryPrimitives.WriteUInt64LittleEndian(bytes, value);
+            return Append(bytes);
         }
 
         public GoldenHash Append(float value) {
@@ -90,15 +74,7 @@ namespace Spellbound.Core.Testing {
                 return this;
             }
 
-            var bytes = values.Reinterpret<byte>(UnsafeUtility.SizeOf<T>());
-            var state = Value;
-
-            for (var index = 0; index < bytes.Length; index++) {
-                state ^= bytes[index];
-                state *= Prime;
-            }
-
-            return new GoldenHash(state);
+            return Append(values.Reinterpret<byte>(UnsafeUtility.SizeOf<T>()).AsReadOnlySpan());
         }
 
         public override string ToString() {
