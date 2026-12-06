@@ -176,14 +176,20 @@ namespace Spellbound.Core {
         }
 
         public static class Time {
-            public static TickClock StartClock(ITickSource source, ObservationContext observations) {
+            public static TickClock StartClock(ITickSource source, UnityEngine.SceneManagement.Scene scene,
+                ObservationContext observations) {
+                if (!scene.IsValid() || !scene.isLoaded) {
+                    throw new ArgumentException("A clock starts in a loaded scene.", nameof(scene));
+                }
+
                 var clock = new TickClock(source, observations);
-                clock.Driver = TickClockDriver.Attach(clock);
+                clock.Driver = TickClockDriver.Attach(clock, scene);
                 return clock;
             }
 
-            public static TickClock StartClock(TickRate rate, ObservationContext observations) =>
-                StartClock(new GameTimeTickSource(rate), observations);
+            public static TickClock StartClock(TickRate rate, UnityEngine.SceneManagement.Scene scene,
+                ObservationContext observations) =>
+                StartClock(new GameTimeTickSource(rate), scene, observations);
 
             public static void StopClock(TickClock clock) {
                 if (clock?.Driver == null) {

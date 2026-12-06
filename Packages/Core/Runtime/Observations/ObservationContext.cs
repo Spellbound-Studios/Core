@@ -12,8 +12,8 @@ namespace Spellbound.Core.Observations {
 
         private readonly Dictionary<uint, ObservationSlot> _slotsByKey = new Dictionary<uint, ObservationSlot>();
         private readonly List<ObservationSlot> _slots = new List<ObservationSlot>();
-        private readonly Dictionary<string, uint> _packageVersions =
-            new Dictionary<string, uint>(StringComparer.Ordinal);
+        private readonly PackageNameComparer _packageNames = new PackageNameComparer();
+        private readonly Dictionary<string, PackageVersionCount> _packageVersions;
         private readonly Dictionary<(uint, ulong), GuardState> _guardStates =
             new Dictionary<(uint, ulong), GuardState>();
         private readonly Dictionary<uint, (int Repairs, TickSpan Window, TickSpan Hold)> _guardTicks =
@@ -30,6 +30,7 @@ namespace Spellbound.Core.Observations {
         private bool _disposed;
 
         internal ObservationContext(string name, bool isDiscard, TickRate rate) {
+            _packageVersions = new Dictionary<string, PackageVersionCount>(_packageNames);
             Name = name;
             IsDiscard = isDiscard;
             Rate = rate;
@@ -59,6 +60,8 @@ namespace Spellbound.Core.Observations {
         }
 
         internal int RecordCount => _recorder?.Count ?? 0;
+
+        internal int PackageNameHashes => _packageNames.Hashes;
 
         public int Read(List<ObservationReading> readings) {
             return Read(null, readings);
@@ -134,8 +137,8 @@ namespace Spellbound.Core.Observations {
         }
 
         public uint PackageVersion(string package) {
-            return !IsDiscard && package != null && _packageVersions.TryGetValue(package, out var version)
-                ? version
+            return !IsDiscard && package != null && _packageVersions.TryGetValue(package, out var count)
+                ? count.Version
                 : 0u;
         }
 
@@ -503,10 +506,30 @@ namespace Spellbound.Core.Observations {
 
         private void Bump(ObservationSlot slot) {
             slot.Version++;
-            _packageVersions.TryGetValue(slot.Key.Package, out var version);
-            _packageVersions[slot.Key.Package] = version + 1;
+
+            if (!_packageVersions.TryGetValue(slot.Key.Package, out var count)) {
+                count = new PackageVersionCount();
+                _packageVersions.Add(slot.Key.Package, count);
+            }
+
+            count.Version++;
         }
 
         public override string ToString() => Name;
+
+        private sealed class PackageVersionCount {
+            public uint Version;
+        }
+
+        private sealed class PackageNameComparer : IEqualityComparer<string> {
+            public int Hashes { get; private set; }
+
+            public bool Equals(string left, string right) => string.Equals(left, right, StringComparison.Ordinal);
+
+            public int GetHashCode(string package) {
+                Hashes++;
+                return StringComparer.Ordinal.GetHashCode(package);
+            }
+        }
     }
 }
