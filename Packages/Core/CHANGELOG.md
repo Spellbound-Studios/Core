@@ -1,3 +1,9 @@
+## [2.0.0-beta.5] - 2026-12-06
+
+### Features
+
+* **core:** the host checks authority, help reads plainly, duplicates refused, history written out ([#292](https://github.com/Spellbound-Studios/Core/issues/292)) ([4583850](https://github.com/Spellbound-Studios/Core/commit/4583850161915ed9f837519d6aa04e70129c7078))
+
 ## [2.0.0-beta.4] - 2026-11-28
 
 ### Fixes

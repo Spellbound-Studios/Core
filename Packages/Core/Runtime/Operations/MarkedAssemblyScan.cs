@@ -9,6 +9,10 @@ using Spellbound.Core.Tooling;
 namespace Spellbound.Core.Operations {
     public static class MarkedAssemblyScan {
         public static IReadOnlyList<Assembly> Assemblies() {
+            return Assemblies(Candidates());
+        }
+
+        internal static IReadOnlyList<Assembly> Candidates() {
             var loaded = new List<Assembly>();
 
             foreach (var assembly in AssemblyScanning.ScannableAssemblies()) {
@@ -17,7 +21,26 @@ namespace Spellbound.Core.Operations {
                 }
             }
 
-            return Assemblies(loaded);
+            return loaded;
+        }
+
+        internal static IReadOnlyList<Assembly> UnmarkedDeclaringOperations(IEnumerable<Assembly> candidates,
+            IReadOnlyList<Assembly> marked) {
+            var unmarked = new List<Assembly>();
+
+            if (candidates == null) {
+                return unmarked;
+            }
+
+            foreach (var assembly in candidates) {
+                if (assembly != null && !Contains(marked, assembly) && ReferencesOperations(assembly)
+                    && DeclaresOperations(assembly)) {
+                    unmarked.Add(assembly);
+                }
+            }
+
+            unmarked.Sort((left, right) => string.CompareOrdinal(left.GetName().Name, right.GetName().Name));
+            return unmarked;
         }
 
         public static IReadOnlyList<Assembly> Assemblies(IEnumerable<Assembly> candidates) {
@@ -60,6 +83,49 @@ namespace Spellbound.Core.Operations {
             }
 
             return found;
+        }
+
+        private static bool Contains(IReadOnlyList<Assembly> assemblies, Assembly wanted) {
+            foreach (var assembly in assemblies) {
+                if (assembly == wanted) {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private static bool ReferencesOperations(Assembly assembly) {
+            var operations = typeof(OperationAttribute).Assembly;
+
+            if (assembly.IsDynamic || assembly == operations) {
+                return true;
+            }
+
+            var name = operations.GetName().Name;
+
+            foreach (var reference in assembly.GetReferencedAssemblies()) {
+                if (string.Equals(reference.Name, name, StringComparison.Ordinal)) {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private static bool DeclaresOperations(Assembly assembly) {
+            const BindingFlags declared = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static
+                                          | BindingFlags.Instance | BindingFlags.DeclaredOnly;
+
+            foreach (var type in AssemblyScanning.LoadableTypes(assembly)) {
+                foreach (var method in type.GetMethods(declared)) {
+                    if (method.IsDefined(typeof(OperationAttribute), false)) {
+                        return true;
+                    }
+                }
+            }
+
+            return false;
         }
 
         private static bool IsMarked(Assembly assembly) {

@@ -31,11 +31,11 @@ A package declares what it is once, in the `Identity.asset` at its root, a `Pack
 
 An editor window or inspector takes the installed look with `EditorLook.Dress(root)`: the theme class, Core's layout sheet, every sheet a package registered through `EditorLook.Register(LookSource)` and the project's own from an `EditorLookSettings` asset. Core ships no theme; a `HeaderBar` shows one of the `HeaderStates`, and `ButtonVariants` and `ChipTones` name the shared classes a look styles. A look or project rule is scoped under `.sb-theme`, so it wins over Core's layout sheet.
 
-<!-- spellbound:operations a09a5863 -->
+<!-- spellbound:operations 6fe2513a -->
 com.spellboundstudios.core
 Operations of the group `core`, run as `<group> <operation> [arguments]`:
 - `core about`: Describes this process: the Unity version and the operation groups it holds. [reads, anyone]
-- `core approve --target <scriptable-object> [--to <text>]`: Moves a draft out of the drafts folder into the project, keeping its GUID, or writes a revision over its original; refused while the draft has an error finding. [writes, approver]
+- `core approve --target <asset> [--to <text>]`: Moves a draft out of the drafts folder into the project, keeping its GUID, or writes a revision over its original; refused while the draft has an error finding. [writes, approver]
   - `--target`: The draft, as asset:<path> or asset:<name>.
   - `--to`: The folder under Assets the approved asset moves to; a revision takes none. Default: none.
 - `core context [--package <text>]`: Lists the installed Spellbound packages with their front doors and operations, or prints one package's agent context with its generated blocks refreshed. [reads, anyone]
@@ -49,6 +49,8 @@ Operations of the group `core`, run as `<group> <operation> [arguments]`:
 - `core history [--offset <integer> = 0] [--limit <integer> = 50]`: Lists the operation lines this host has run, oldest first, with their status, caller and frame. [reads, developer]
   - `--offset`: How many entries to skip from the start. Default: 0.
   - `--limit`: How many entries to list. Default: 50.
+- `core history-write --path <text>`: Writes the operation lines this host has run to a file, oldest first, one line each as it ran. [writes, developer]
+  - `--path`: The file to write; a relative path starts from the working folder, the project in the editor.
 - `core ledger`: Lists every installed Spellbound package's Ledger rows: the Unity types it builds on and what moved out of it. [reads, anyone]
 - `core observation --key <text> [--world <text>]`: Prints one observation key: its declaration, its reading in one world and the counts by reason. [reads, anyone]
   - `--key`: The key, as package.subject.name.
@@ -56,9 +58,9 @@ Operations of the group `core`, run as `<group> <operation> [arguments]`:
 - `core observations [--world <text>] [--prefix <text>]`: Lists the declared observation keys with their readings in one world: kind, unit, value, count, peak, budget and quality level. [reads, anyone]
   - `--world`: The world whose readings to show; leave it out when one world is live. Default: none.
   - `--prefix`: Only the keys that start with this text. Default: none.
-- `core preview --target <scriptable-object>`: Describes an authored definition: its previewer's summary and pictures, and the lines every registered check contributes. [reads, anyone]
+- `core preview --target <asset>`: Describes an authored definition: its previewer's summary and pictures, and the lines every registered check contributes. [reads, anyone]
   - `--target`: The definition asset, as asset:<path> or asset:<name>.
-- `core revise --target <scriptable-object>`: Copies an approved definition into the drafts folder as <name>-revision and names the definitions it references; approving the revision writes it over the original and keeps its GUID. [writes, developer]
+- `core revise --target <asset>`: Copies an approved definition into the drafts folder as <name>-revision and names the definitions it references; approving the revision writes it over the original and keeps its GUID. [writes, developer]
   - `--target`: The approved definition, as asset:<path> or asset:<name>.
 - `core stats`: Lists each operation this host has run with its calls, failures and durations in milliseconds. [reads, developer]
 - `core unity-ledger [--move-form <true or false> = false]`: Checks every ledger of Unity systems the installed packages and this project rest on: a row whose type contradicts its verdict is wrong, a row whose editor or watched package moved past its judgement is stale, with the changelog lines that carry a watch word. [reads, anyone]

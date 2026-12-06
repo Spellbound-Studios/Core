@@ -66,7 +66,20 @@ namespace Spellbound.Core.Operations {
                 }
             }
 
-            return ArgumentText.KebabCase(target.Name);
+            return ArgumentKinds.Value;
+        }
+
+        internal bool TryDeclaredExpected(Type type, out string expected) {
+            EnsureScanned();
+            var target = Nullable.GetUnderlyingType(type) ?? type;
+
+            if (_exact.TryGetValue(target, out var exact)) {
+                expected = exact.Expected;
+                return true;
+            }
+
+            expected = null;
+            return false;
         }
 
         public IReadOnlyList<string> LegalValues(Type type) {

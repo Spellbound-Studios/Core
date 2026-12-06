@@ -44,7 +44,7 @@ namespace Spellbound.Core.Tests {
 
         [Test]
         public void EveryWritesOperationOfCoreIsCoveredHere() {
-            var covered = new[] { "approve", "context-install", "revise" };
+            var covered = new[] { "approve", "context-install", "history-write", "revise" };
             var declared = new List<string>();
 
             foreach (var operation in _host.Catalog.Group("core").Operations) {

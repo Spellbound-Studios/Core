@@ -72,8 +72,9 @@ namespace Spellbound.Core.Operations {
         }
 
         public static bool TryFillPlaceholders(List<LineToken> tokens, IReadOnlyDictionary<string, string> placeholders,
-            out string error) {
+            out bool filledAny, out string error) {
             error = null;
+            filledAny = false;
 
             for (var i = 0; i < tokens.Count; i++) {
                 var text = tokens[i].Text;
@@ -105,10 +106,46 @@ namespace Spellbound.Core.Operations {
 
                 if (filled) {
                     tokens[i] = new LineToken(text, true);
+                    filledAny = true;
                 }
             }
 
             return true;
+        }
+
+        public static string Join(IReadOnlyList<LineToken> tokens) {
+            var line = new StringBuilder();
+
+            for (var index = 0; index < tokens.Count; index++) {
+                if (index > 0) {
+                    line.Append(' ');
+                }
+
+                var token = tokens[index];
+
+                if (!NeedsQuotes(token)) {
+                    line.Append(token.Text);
+                    continue;
+                }
+
+                line.Append('"').Append(token.Text.Replace("\\", "\\\\").Replace("\"", "\\\"")).Append('"');
+            }
+
+            return line.ToString();
+        }
+
+        private static bool NeedsQuotes(LineToken token) {
+            if (token.Text.Length == 0 || (token.Literal && new LineToken(token.Text, false).IsOption)) {
+                return true;
+            }
+
+            foreach (var character in token.Text) {
+                if (character == '"' || char.IsWhiteSpace(character)) {
+                    return true;
+                }
+            }
+
+            return false;
         }
     }
 }

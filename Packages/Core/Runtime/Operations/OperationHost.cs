@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.IO;
 using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
@@ -90,14 +91,14 @@ namespace Spellbound.Core.Operations {
             var run = new OperationRun();
             var text = line ?? string.Empty;
 
-            if (!TryPrepare(text, placeholders, out var description, out var bound, out var failure)) {
-                Finish(run, text, caller, observations, failure, null, null);
+            if (!TryPrepare(text, placeholders, out var description, out var bound, out var ran, out var failure)) {
+                Finish(run, ran, caller, observations, failure, null, null);
                 return run;
             }
 
-            var invocation = new OperationInvocation(description.Identifier, bound.Values, text, bound.Confirmed,
+            var invocation = new OperationInvocation(description.Identifier, bound.Values, ran, bound.Confirmed,
                 bound.DryRun, TargetOf(description, bound.Values));
-            return Execute(run, description, invocation, bound.Values, text, caller, observations, askRouter,
+            return Execute(run, description, invocation, bound.Values, ran, caller, observations, askRouter,
                 CancellationToken.None);
         }
 
@@ -202,9 +203,31 @@ namespace Spellbound.Core.Operations {
             return replay;
         }
 
+        public int WriteHistory(string path) {
+            if (string.IsNullOrWhiteSpace(path)) {
+                throw new ArgumentException("The history needs a file path to be written to.", nameof(path));
+            }
+
+            var folder = Path.GetDirectoryName(Path.GetFullPath(path));
+
+            if (!string.IsNullOrEmpty(folder)) {
+                Directory.CreateDirectory(folder);
+            }
+
+            var lines = new string[_history.Count];
+
+            for (var index = 0; index < lines.Length; index++) {
+                lines[index] = _history[index].Line;
+            }
+
+            File.WriteAllLines(path, lines);
+            return lines.Length;
+        }
+
         public OperationInvocation Parse(string line, IReadOnlyDictionary<string, string> placeholders,
             out OperationResult failure) {
-            if (!TryPrepare(line ?? string.Empty, placeholders, out var description, out var bound, out failure)) {
+            if (!TryPrepare(line ?? string.Empty, placeholders, out var description, out var bound, out _,
+                    out failure)) {
                 return null;
             }
 
@@ -256,9 +279,11 @@ namespace Spellbound.Core.Operations {
         }
 
         private bool TryPrepare(string line, IReadOnlyDictionary<string, string> placeholders,
-            out OperationDescription description, out ArgumentBinder.Bound bound, out OperationResult failure) {
+            out OperationDescription description, out ArgumentBinder.Bound bound, out string ran,
+            out OperationResult failure) {
             description = null;
             bound = null;
+            ran = line;
             failure = null;
             var settings = Settings;
 
@@ -279,9 +304,13 @@ namespace Spellbound.Core.Operations {
                 return false;
             }
 
-            if (!LineTokenizer.TryFillPlaceholders(tokens, placeholders, out error)) {
+            if (!LineTokenizer.TryFillPlaceholders(tokens, placeholders, out var filled, out error)) {
                 failure = OperationResult.Invalid(error);
                 return false;
+            }
+
+            if (filled) {
+                ran = LineTokenizer.Join(tokens);
             }
 
             if (!TryResolve(tokens, out description, out var consumed, out failure)) {
@@ -526,11 +555,10 @@ namespace Spellbound.Core.Operations {
 
             var audience = description.Audience;
 
-            if (!string.Equals(audience, OperationAudiences.Authority, StringComparison.OrdinalIgnoreCase)
-                && !caller.Holds(audience)) {
+            if (!caller.Holds(audience)) {
                 var held = caller.Audiences.Count == 0 ? "nothing" : "'" + string.Join("', '", caller.Audiences) + "'";
-                return OperationResult.Refused(description.Line + " needs audience '" + audience
-                                               + "'; this caller holds " + held);
+                return OperationResult.Refused(description.Line + " needs audience '" + audience + "'; the caller '"
+                                               + caller.Name + "' holds " + held);
             }
 
             if (dryRun && description.Effect != OperationEffect.Reads && !description.CanPreview) {

@@ -76,7 +76,7 @@ namespace Spellbound.Core.Tests {
             var text = Text("core about");
             StringAssert.StartsWith("succeeded: Unity " + Application.unityVersion + ", editor, not playing\n", text);
             StringAssert.DoesNotContain("render pipeline", text);
-            StringAssert.Contains("\ncore: 6 operations in Spellbound.Core", text);
+            StringAssert.Contains("\ncore: 7 operations in Spellbound.Core", text);
             StringAssert.Contains("\nfixture: ", text);
         }
 

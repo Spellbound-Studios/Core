@@ -24,7 +24,7 @@ namespace Spellbound.Core.Operations {
                     throw new OperationException("no group '" + group + "'", "Run: core help");
                 }
 
-                AppendGroup(builder, found, true);
+                AppendGroup(builder, found, true, context.Host.Parsers);
                 return builder.ToString();
             }
 
@@ -43,7 +43,7 @@ namespace Spellbound.Core.Operations {
             foreach (var entry in catalog.Groups) {
                 if (all || entry.Listed) {
                     builder.Append('\n');
-                    AppendGroup(builder, entry, all);
+                    AppendGroup(builder, entry, all, context.Host.Parsers);
                 }
             }
 
@@ -90,6 +90,19 @@ namespace Spellbound.Core.Operations {
             return table;
         }
 
+        [Operation("history-write",
+            "Writes the operation lines this host has run to a file, oldest first, one line each as it ran.",
+            OperationEffect.Writes)]
+        public static string HistoryWrite(OperationContext context,
+            [Argument("The file to write; a relative path starts from the working folder, the project in the editor.")]
+            string path) {
+            if (context.DryRun) {
+                return "would write " + context.Host.History.Count + " lines to " + path;
+            }
+
+            return "wrote " + context.Host.WriteHistory(path) + " lines to " + path;
+        }
+
         [Operation("stats", "Lists each operation this host has run with its calls, failures and durations in milliseconds.",
             OperationEffect.Reads)]
         public static OperationTable Statistics(OperationContext context) {
@@ -103,7 +116,8 @@ namespace Spellbound.Core.Operations {
             return table;
         }
 
-        private static void AppendGroup(StringBuilder builder, OperationGroupDescription group, bool withOperations) {
+        private static void AppendGroup(StringBuilder builder, OperationGroupDescription group, bool withOperations,
+            ArgumentParserRegistry parsers) {
             builder.Append(group.Name);
 
             if (!string.IsNullOrWhiteSpace(group.Job)) {
@@ -116,7 +130,7 @@ namespace Spellbound.Core.Operations {
             }
 
             foreach (var operation in group.Operations) {
-                builder.Append("\n  ").Append(operation.Usage());
+                builder.Append("\n  ").Append(operation.Usage(parsers));
                 builder.Append("\n    ").Append(operation.Summary);
                 builder.Append(" [").Append(operation.Effect.ToString().ToLowerInvariant()).Append(", ").Append(operation.Audience);
 
@@ -132,6 +146,14 @@ namespace Spellbound.Core.Operations {
                     }
 
                     builder.Append("\n    --").Append(argument.Name).Append(": ").Append(argument.Summary);
+                }
+
+                if (operation.Effect == OperationEffect.Destroys) {
+                    builder.Append("\n    --").Append(ArgumentBinder.ConfirmFlag)
+                        .Append(": Required to apply it, because it deletes data")
+                        .Append(operation.CanPreview
+                            ? "; --" + ArgumentBinder.DryRunFlag + " previews it instead."
+                            : ".");
                 }
             }
         }
