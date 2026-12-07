@@ -1,3 +1,13 @@
+## [2.0.0-beta.8] - 2026-12-07
+
+### ⚠ BREAKING CHANGES
+
+* **core:** ticks fire once, the clock dies with its scene, fork allocates nothing, layouts expand elements (#294)
+
+### Features
+
+* **core:** ticks fire once, the clock dies with its scene, fork allocates nothing, layouts expand elements ([#294](https://github.com/Spellbound-Studios/Core/issues/294)) ([4629c46](https://github.com/Spellbound-Studios/Core/commit/4629c46af8085253cd6fb6c0f198358a8aa89d4f))
+
 ## [2.0.0-beta.7] - 2026-12-06
 
 ### ⚠ BREAKING CHANGES
