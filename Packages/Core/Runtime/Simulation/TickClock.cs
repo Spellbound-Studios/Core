@@ -9,6 +9,7 @@ namespace Spellbound.Core.Simulation {
         private readonly ObservationContext _observations;
         private TickRate _lastSourceRate;
         private bool _rateChangeLogged;
+        private Tick _lastSteppedTick;
 
         public TickClock(ITickSource source, ObservationContext observations) {
             Source = source ?? throw new ArgumentNullException(nameof(source));
@@ -21,6 +22,7 @@ namespace Spellbound.Core.Simulation {
 
             _lastSourceRate = Rate;
             Current = source.Current();
+            _lastSteppedTick = Current;
         }
 
         public event Action<Tick> Stepped;
@@ -73,6 +75,11 @@ namespace Spellbound.Core.Simulation {
         }
 
         public void RaiseStepped() {
+            if (Current <= _lastSteppedTick) {
+                return;
+            }
+
+            _lastSteppedTick = Current;
             Stepped?.Invoke(Current);
         }
     }

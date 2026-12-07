@@ -4,6 +4,7 @@ using NUnit.Framework;
 using Spellbound.Core.Observations;
 using Spellbound.Core.Simulation;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace Spellbound.Core.Tests {
     public class TickClockDriverHostTests {
@@ -11,7 +12,8 @@ namespace Spellbound.Core.Tests {
 
         [Test]
         public void TheDriverHostIsHiddenAndNeverSaved() {
-            var clock = CoreKit.Time.StartClock(TickRate.PerSecond(20), ObservationContext.Discard);
+            var clock = CoreKit.Time.StartClock(TickRate.PerSecond(20), SceneManager.GetActiveScene(),
+                ObservationContext.Discard);
 
             try {
                 var host = Host();

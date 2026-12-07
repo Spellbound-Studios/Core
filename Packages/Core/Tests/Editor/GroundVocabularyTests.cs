@@ -16,13 +16,13 @@ namespace Spellbound.Core.Tests {
         }
 
         private sealed class SpacingFillingSurfaceSource : ISurfaceSource {
-            public JobHandle Schedule(in SurfaceRequest request, NativeArray<SurfaceSample> samples,
+            public SurfaceScheduleResult TrySchedule(in SurfaceRequest request, NativeArray<SurfaceSample> samples,
                 JobHandle dependency) {
                 for (var index = 0; index < samples.Length; index++) {
                     samples[index] = new SurfaceSample { Height = request.Spacing };
                 }
 
-                return dependency;
+                return SurfaceScheduleResult.Scheduled(dependency);
             }
         }
 

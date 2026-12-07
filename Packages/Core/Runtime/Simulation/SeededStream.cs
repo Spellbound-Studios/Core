@@ -15,20 +15,7 @@ namespace Spellbound.Core.Simulation {
         private ulong _state3;
 
         public SeededStream(ulong seed) {
-            Seed = seed;
-            var position = seed;
-            position += GoldenGamma;
-            _state0 = SplitMix64Mix(position);
-            position += GoldenGamma;
-            _state1 = SplitMix64Mix(position);
-            position += GoldenGamma;
-            _state2 = SplitMix64Mix(position);
-            position += GoldenGamma;
-            _state3 = SplitMix64Mix(position);
-
-            if (_state0 == 0 && _state1 == 0 && _state2 == 0 && _state3 == 0) {
-                _state0 = 1;
-            }
+            Reseed(seed);
         }
 
         private SeededStream(ulong seed, in SeededStreamState state) {
@@ -39,7 +26,7 @@ namespace Spellbound.Core.Simulation {
             _state3 = state.FourthWord;
         }
 
-        public ulong Seed { get; }
+        public ulong Seed { get; private set; }
 
         public SeededStreamState State => new SeededStreamState(_state0, _state1, _state2, _state3);
 
@@ -92,12 +79,33 @@ namespace Spellbound.Core.Simulation {
             return (NextUnsigned() >> 63) != 0;
         }
 
-        public SeededStream Fork(ulong key) {
-            return new SeededStream(SplitMix64Mix(Seed ^ RotateLeft(key, 32) ^ GoldenGamma));
+        public void Fork(ulong key, SeededStream child) {
+            if (child == null) {
+                throw new ArgumentNullException(nameof(child));
+            }
+
+            child.Reseed(SplitMix64Mix(Seed ^ RotateLeft(key, 32) ^ GoldenGamma));
         }
 
         public override string ToString() {
             return Seed.ToString(CultureInfo.InvariantCulture);
+        }
+
+        private void Reseed(ulong seed) {
+            Seed = seed;
+            var position = seed;
+            position += GoldenGamma;
+            _state0 = SplitMix64Mix(position);
+            position += GoldenGamma;
+            _state1 = SplitMix64Mix(position);
+            position += GoldenGamma;
+            _state2 = SplitMix64Mix(position);
+            position += GoldenGamma;
+            _state3 = SplitMix64Mix(position);
+
+            if (_state0 == 0 && _state1 == 0 && _state2 == 0 && _state3 == 0) {
+                _state0 = 1;
+            }
         }
 
         private static ulong SplitMix64Mix(ulong value) {
