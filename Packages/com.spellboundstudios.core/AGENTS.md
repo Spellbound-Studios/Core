@@ -31,7 +31,7 @@ A package declares what it is once, in the `Identity.asset` at its root, a `Pack
 
 An editor window or inspector takes the installed look with `EditorLook.Dress(root)`: the theme class, Core's layout sheet, every sheet a package registered through `EditorLook.Register(LookSource)` and the project's own from an `EditorLookSettings` asset. Core ships no theme; a `HeaderBar` shows one of the `HeaderStates`, and `ButtonVariants` and `ChipTones` name the shared classes a look styles. A look or project rule is scoped under `.sb-theme`, so it wins over Core's layout sheet.
 
-<!-- spellbound:operations 6fe2513a core-context 1 -->
+<!-- spellbound:operations 6dc3c565 core-context 1 -->
 com.spellboundstudios.core
 Operations of the group `core`, run as `<group> <operation> [arguments]`:
 - `core about`: Describes this process: the Unity version and the operation groups it holds. [reads, anyone]
@@ -42,6 +42,8 @@ Operations of the group `core`, run as `<group> <operation> [arguments]`:
   - `--package`: The operation group or package id to print in full; leave it out to list every package. Default: none.
 - `core context-install --target <one of Skill, Agents, Claude>`: Writes the stub that tells an agent how to reach the installed packages: a skill file, or a block in the project's AGENTS.md or CLAUDE.md. [writes, developer]
   - `--target`: Skill writes .claude/skills/spellbound/SKILL.md; Agents and Claude write one delimited block into AGENTS.md or CLAUDE.md at the project root.
+- `core context-write --package <text>`: Writes one package's AGENTS.md with its generated blocks refreshed from the live catalog; the text outside the blocks keeps every byte. [writes, developer]
+  - `--package`: The operation group or package id whose AGENTS.md to write.
 - `core drafts`: Lists the definitions waiting in the drafts folder with the state of their report, when each was saved, and for a revision its original and when that was saved. [reads, developer]
 - `core help [--group <text>] [--all <true or false> = false]`: Lists the operation groups, or the operations of one group with their arguments. [reads, anyone]
   - `--group`: The group to list; leave it out to list every group. Default: none.
