@@ -6,17 +6,6 @@
 
 ### Features
 
-* **core:** core writes and checks its own agent context blocks ([#298](https://github.com/Spellbound-Studios/Core/issues/298)) ([1c09215](https://github.com/Spellbound-Studios/Core/commit/1c092155bb473059512428bd082235a674a43332))
-* **core:** the package passes Unity's layout and store rules and takes its technical folder name ([#297](https://github.com/Spellbound-Studios/Core/issues/297)) ([d4f07e2](https://github.com/Spellbound-Studios/Core/commit/d4f07e2fbcd3a1627063eacd16ed8d5e86aef5d1))
-
-## [2.0.0-beta.10] - 2026-12-07
-
-### ⚠ BREAKING CHANGES
-
-* **core:** the package passes Unity's layout and store rules and takes its technical folder name (#297)
-
-### Features
-
 * **core:** the package passes Unity's layout and store rules and takes its technical folder name ([#297](https://github.com/Spellbound-Studios/Core/issues/297)) ([d4f07e2](https://github.com/Spellbound-Studios/Core/commit/d4f07e2fbcd3a1627063eacd16ed8d5e86aef5d1))
 
 ## [2.0.0-beta.9] - 2026-12-07
