@@ -494,11 +494,11 @@ member Spellbound.Core.CoreKit.Packing.PackPooled<T>(in T, in Spellbound.Core.Pa
 member Spellbound.Core.CoreKit.Packing.TryPack<T>(in T, System.Span<System.Byte>, out System.Int32) : static System.Boolean
 member Spellbound.Core.CoreKit.Packing.TryUnpack<T>(System.ReadOnlySpan<System.Byte>, out T) : static System.Boolean
 member Spellbound.Core.CoreKit.Packing.TryUnpackDelta(System.ReadOnlySpan<System.Byte>, System.ReadOnlySpan<System.Byte>, System.Span<System.Byte>, out System.Int32) : static System.Boolean
-member Spellbound.Core.CoreKit.Time.StartClock(Spellbound.Core.Simulation.ITickSource, Spellbound.Core.Observations.ObservationContext) : static Spellbound.Core.Simulation.TickClock
-member Spellbound.Core.CoreKit.Time.StartClock(Spellbound.Core.Simulation.TickRate, Spellbound.Core.Observations.ObservationContext) : static Spellbound.Core.Simulation.TickClock
+member Spellbound.Core.CoreKit.Time.StartClock(Spellbound.Core.Simulation.ITickSource, UnityEngine.SceneManagement.Scene, Spellbound.Core.Observations.ObservationContext) : static Spellbound.Core.Simulation.TickClock
+member Spellbound.Core.CoreKit.Time.StartClock(Spellbound.Core.Simulation.TickRate, UnityEngine.SceneManagement.Scene, Spellbound.Core.Observations.ObservationContext) : static Spellbound.Core.Simulation.TickClock
 member Spellbound.Core.CoreKit.Time.StopClock(Spellbound.Core.Simulation.TickClock) : static System.Void
 member Spellbound.Core.Ground.IOccupancySource.Classify(in UnityEngine.Bounds) : Spellbound.Core.Ground.Occupancy
-member Spellbound.Core.Ground.ISurfaceSource.Schedule(in Spellbound.Core.Ground.SurfaceRequest, Unity.Collections.NativeArray<Spellbound.Core.Ground.SurfaceSample>, Unity.Jobs.JobHandle) : Unity.Jobs.JobHandle
+member Spellbound.Core.Ground.ISurfaceSource.TrySchedule(in Spellbound.Core.Ground.SurfaceRequest, Unity.Collections.NativeArray<Spellbound.Core.Ground.SurfaceSample>, Unity.Jobs.JobHandle) : Spellbound.Core.Ground.SurfaceScheduleResult
 member Spellbound.Core.Ground.Occupancy.Empty : Spellbound.Core.Ground.Occupancy = 0
 member Spellbound.Core.Ground.Occupancy.Mixed : Spellbound.Core.Ground.Occupancy = 2
 member Spellbound.Core.Ground.Occupancy.Solid : Spellbound.Core.Ground.Occupancy = 1
@@ -509,6 +509,12 @@ member Spellbound.Core.Ground.SurfaceRequest.SampleCount : System.Int32 { get; }
 member Spellbound.Core.Ground.SurfaceRequest.Spacing : System.Single
 member Spellbound.Core.Ground.SurfaceSample.Class : System.Byte
 member Spellbound.Core.Ground.SurfaceSample.Height : System.Single
+member Spellbound.Core.Ground.SurfaceScheduleResult.Handle : Unity.Jobs.JobHandle { get; }
+member Spellbound.Core.Ground.SurfaceScheduleResult.IsScheduled : System.Boolean { get; }
+member Spellbound.Core.Ground.SurfaceScheduleResult.Reason : System.String { get; }
+member Spellbound.Core.Ground.SurfaceScheduleResult.Refused(System.String) : static Spellbound.Core.Ground.SurfaceScheduleResult
+member Spellbound.Core.Ground.SurfaceScheduleResult.Scheduled(Unity.Jobs.JobHandle) : static Spellbound.Core.Ground.SurfaceScheduleResult
+member Spellbound.Core.Ground.SurfaceSourceExtensions.Schedule(Spellbound.Core.Ground.ISurfaceSource, in Spellbound.Core.Ground.SurfaceRequest, Unity.Collections.NativeArray<Spellbound.Core.Ground.SurfaceSample>, Unity.Jobs.JobHandle) : static Unity.Jobs.JobHandle
 member Spellbound.Core.Hashing.StableHash.Fnv1A32(System.ReadOnlySpan<System.Byte>) : static System.UInt32
 member Spellbound.Core.Hashing.StableHash.Fnv1A32(System.String) : static System.UInt32
 member Spellbound.Core.Hashing.StableHash.Fnv1A64(System.ReadOnlySpan<System.Byte>) : static System.UInt64
@@ -1636,7 +1642,7 @@ member Spellbound.Core.Simulation.LocalLeaseIssuer.Issue() : System.Int32
 member Spellbound.Core.Simulation.LocalLeaseIssuer.NextLease : System.Int32 { get; }
 member Spellbound.Core.Simulation.LocalLeaseIssuer.new(System.Int32, System.Boolean)
 member Spellbound.Core.Simulation.SeededStream.Algorithm : const System.Int32 = 1
-member Spellbound.Core.Simulation.SeededStream.Fork(System.UInt64) : Spellbound.Core.Simulation.SeededStream
+member Spellbound.Core.Simulation.SeededStream.Fork(System.UInt64, Spellbound.Core.Simulation.SeededStream) : System.Void
 member Spellbound.Core.Simulation.SeededStream.FromState(System.UInt64, in Spellbound.Core.Simulation.SeededStreamState) : static Spellbound.Core.Simulation.SeededStream
 member Spellbound.Core.Simulation.SeededStream.NextBoolean() : System.Boolean
 member Spellbound.Core.Simulation.SeededStream.NextDouble() : System.Double
@@ -1985,6 +1991,8 @@ type Spellbound.Core.Ground.ISurfaceSource : interface
 type Spellbound.Core.Ground.Occupancy : enum
 type Spellbound.Core.Ground.SurfaceRequest : struct
 type Spellbound.Core.Ground.SurfaceSample : struct
+type Spellbound.Core.Ground.SurfaceScheduleResult : readonly struct
+type Spellbound.Core.Ground.SurfaceSourceExtensions : static class
 type Spellbound.Core.Hashing.StableHash : static class
 type Spellbound.Core.Intents.IntentActor : readonly struct : System.IEquatable<Spellbound.Core.Intents.IntentActor>
 type Spellbound.Core.Intents.IntentKey : struct : Spellbound.Core.Packing.IPacker, System.IEquatable<Spellbound.Core.Intents.IntentKey>

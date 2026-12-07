@@ -12,6 +12,8 @@ Add this line to `Packages/manifest.json`, replacing `<version>` with a release 
 
 The Spellbound window in Core installs it for you.
 
+To use Core's test helpers, add `Spellbound.Core.Testing` to the references of your own test assembly definition. That assembly compiles in the Editor when the Unity Test Framework is installed at version 1.1.0 or later and below 3.0.0, so nothing else in `Packages/manifest.json` changes.
+
 ## Front door
 
 `CoreKit` is the entry point to everything this package offers.

@@ -56,10 +56,25 @@ namespace Spellbound.Core.Packing {
             }
 
             builder.Append(TypeName(fieldType));
-            if (ShouldExpand(fieldType) && !expanding.Contains(fieldType)) {
-                expanding.Add(fieldType);
-                AppendFields(builder, fieldType, depth + 1, expanding);
+            var expandedType = InnermostElementType(fieldType);
+            if (ShouldExpand(expandedType) && !expanding.Contains(expandedType)) {
+                expanding.Add(expandedType);
+                AppendFields(builder, expandedType, depth + 1, expanding);
                 expanding.RemoveAt(expanding.Count - 1);
+            }
+        }
+
+        private static Type InnermostElementType(Type type) {
+            while (true) {
+                if (type.IsArray) {
+                    type = type.GetElementType();
+                }
+                else if (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(List<>)) {
+                    type = type.GetGenericArguments()[0];
+                }
+                else {
+                    return type;
+                }
             }
         }
 

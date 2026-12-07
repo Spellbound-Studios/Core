@@ -138,8 +138,16 @@ namespace Spellbound.Core.Tests {
             var resumed = SeededStream.FromState(original.Seed, original.State);
             var resumedWithAnotherSeed = SeededStream.FromState(1, original.State);
 
-            Assert.AreEqual(original.Fork(11).NextUnsigned(), resumed.Fork(11).NextUnsigned());
-            Assert.AreNotEqual(original.Fork(11).NextUnsigned(), resumedWithAnotherSeed.Fork(11).NextUnsigned());
+            var originalFork = new SeededStream(0);
+            var resumedFork = new SeededStream(0);
+            var resumedWithAnotherSeedFork = new SeededStream(0);
+            original.Fork(11, originalFork);
+            resumed.Fork(11, resumedFork);
+            resumedWithAnotherSeed.Fork(11, resumedWithAnotherSeedFork);
+
+            Assert.AreEqual(originalFork.NextUnsigned(), resumedFork.NextUnsigned());
+            original.Fork(11, originalFork);
+            Assert.AreNotEqual(originalFork.NextUnsigned(), resumedWithAnotherSeedFork.NextUnsigned());
         }
 
         [Test]
@@ -156,16 +164,20 @@ namespace Spellbound.Core.Tests {
                 drawn.NextUnsigned();
             }
 
-            var freshFork = fresh.Fork(7);
-            var drawnFork = drawn.Fork(7);
+            var freshFork = new SeededStream(0);
+            var drawnFork = new SeededStream(0);
+            fresh.Fork(7, freshFork);
+            drawn.Fork(7, drawnFork);
             Assert.AreEqual(freshFork.NextUnsigned(), drawnFork.NextUnsigned());
         }
 
         [Test]
         public void ForksWithDifferentKeysDiffer() {
             var parent = new SeededStream(9);
-            var first = parent.Fork(1);
-            var second = parent.Fork(2);
+            var first = new SeededStream(0);
+            var second = new SeededStream(0);
+            parent.Fork(1, first);
+            parent.Fork(2, second);
             Assert.AreNotEqual(first.NextUnsigned(), second.NextUnsigned());
         }
 

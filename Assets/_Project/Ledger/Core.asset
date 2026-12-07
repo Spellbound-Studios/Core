@@ -21,5 +21,13 @@ MonoBehaviour:
     endsAt: 2.0.0
     handle: pipeline
     grouped: 0
+  - rule: A1
+    revision: 1
+    subjects:
+    - Testing/Spellbound.Core.Testing.asmdef
+    reason: a testing library gated on the test framework's presence, not a bridge; PackageCheck A1 reads every version-define-gated assembly as a bridge (raised against PackageCheck)
+    endsAt: 2.0.0
+    handle: Judsin1349
+    grouped: 0
   answers: []
   gates: []

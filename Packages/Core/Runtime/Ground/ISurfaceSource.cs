@@ -5,6 +5,7 @@ using Unity.Jobs;
 
 namespace Spellbound.Core.Ground {
     public interface ISurfaceSource {
-        JobHandle Schedule(in SurfaceRequest request, NativeArray<SurfaceSample> samples, JobHandle dependency);
+        SurfaceScheduleResult TrySchedule(in SurfaceRequest request, NativeArray<SurfaceSample> samples,
+            JobHandle dependency);
     }
 }
