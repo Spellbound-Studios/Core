@@ -54,11 +54,11 @@ plugins:
         headerPartial: |
           ## [{{version}}] - {{date}}
   - - "@semantic-release/changelog"
-    - changelogFile: Packages/Core/CHANGELOG.md
+    - changelogFile: Packages/com.spellboundstudios.core/CHANGELOG.md
   - - "@semantic-release/exec"
     - prepareCmd: bash scripts/set-package-version.sh ${nextRelease.version}
   - - "@semantic-release/git"
     - assets:
-        - Packages/Core/package.json
-        - Packages/Core/CHANGELOG.md
+        - Packages/com.spellboundstudios.core/package.json
+        - Packages/com.spellboundstudios.core/CHANGELOG.md
   - "@semantic-release/github"
