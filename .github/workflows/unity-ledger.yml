@@ -12,7 +12,7 @@ on:
       - Packages/packages-lock.json
       - Assets/_Project/Ledger/**
       - Packages/*/AGENTS.md
-      - Packages/Core/**/*.cs
+      - Packages/com.spellboundstudios.core/**/*.cs
   pull_request:
     paths:
       - ProjectSettings/ProjectVersion.txt
@@ -20,7 +20,7 @@ on:
       - Packages/packages-lock.json
       - Assets/_Project/Ledger/**
       - Packages/*/AGENTS.md
-      - Packages/Core/**/*.cs
+      - Packages/com.spellboundstudios.core/**/*.cs
 permissions:
   contents: read
 jobs:

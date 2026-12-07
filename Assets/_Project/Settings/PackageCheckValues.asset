@@ -18,7 +18,7 @@ MonoBehaviour:
   foundationAssembly: Spellbound.Core
   foundationDefine: SPELLBOUND_CORE
   foundationLogger: Spellbound.Core.Logging.Log
-  foundationAddress: https://github.com/Spellbound-Studios/Core.git?path=/Packages/Core#dev
+  foundationAddress: https://github.com/Spellbound-Studios/Core.git?path=/Packages/com.spellboundstudios.core#dev
   foundationAppDomainTypes:
   - Spellbound.Core.Tooling.AssemblyScanning
   - Spellbound.Core.Logging.FileSink

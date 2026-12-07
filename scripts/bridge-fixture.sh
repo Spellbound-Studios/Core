@@ -64,7 +64,7 @@ fi
 project="$work/BridgeFixture"
 log="$work/editor.log"
 mkdir -p "$project/Assets" "$project/Packages" "$project/ProjectSettings"
-core_path="$(to_native "$root/Packages/Core" | sed 's|\\|/|g')"
+core_path="$(to_native "$root/Packages/com.spellboundstudios.core" | sed 's|\\|/|g')"
 
 if [ "$entities_version" = "none" ]; then
     entities_lines=""
