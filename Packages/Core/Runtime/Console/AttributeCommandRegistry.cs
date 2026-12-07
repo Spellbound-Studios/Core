@@ -46,7 +46,6 @@ namespace Spellbound.Core.Console {
         /// </summary>
         private static void DiscoverAllMethods() {
             var assemblies = CommandRegistryUtilities.GetScannableAssemblies();
-            var utilityCount = 0;
 
             foreach (var assembly in assemblies) {
                 try {
@@ -66,8 +65,7 @@ namespace Spellbound.Core.Console {
                                 var commandInfo = CreateCommandInfo(method, utilityAttr.CommandName,
                                     utilityAttr.Description);
 
-                                if (RegisterUtilityCommand(commandInfo, utilityAttr))
-                                    utilityCount++;
+                                RegisterUtilityCommand(commandInfo, utilityAttr);
                             }
                         }
                     }
@@ -76,9 +74,6 @@ namespace Spellbound.Core.Console {
                     CommandRegistryUtilities.LogAssemblyScanError(assembly.FullName, ex.Message);
                 }
             }
-
-            CommandRegistryUtilities.LogDiscoverySummary("AttributeCommandRegistry",
-                ("utility command(s)", utilityCount));
         }
 
         /// <summary>
@@ -121,9 +116,6 @@ namespace Spellbound.Core.Console {
             }
 
             AllCommandNames.Add(commandName);
-
-            CommandRegistryUtilities.LogCommandRegistered(commandName,
-                $"{commandInfo.DeclaringClass?.Name}.{commandInfo.Method.Name}");
 
             return true;
         }

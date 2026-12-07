@@ -14,8 +14,7 @@ namespace Spellbound.Core.Logging {
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void Initialize() {
-            UnityLogCapture.Stop();
-            Log.ClearSinks();
+            Reset();
 
             var config = Resources.Load<LogConfig>(ConfigResourcePath);
 
@@ -28,6 +27,15 @@ namespace Spellbound.Core.Logging {
 
             if (config.captureUnityLog)
                 UnityLogCapture.Start(config);
+        }
+
+        private static void Reset() {
+            UnityLogCapture.Reset();
+            Log.ClearSinks();
+            GameConsoleSink.Output = null;
+#if UNITY_EDITOR
+            EditModeSink = null;
+#endif
         }
 
 #if UNITY_EDITOR

@@ -3,6 +3,7 @@
 using System;
 using System.Text;
 using NUnit.Framework;
+using NUnit.Framework.Constraints;
 using Spellbound.Core.Hashing;
 using UnityEngine.TestTools.Constraints;
 using Is = UnityEngine.TestTools.Constraints.Is;
@@ -98,7 +99,9 @@ namespace Spellbound.Core.Tests {
                 action();
             }
 
-            Assert.That(action, Is.Not.AllocatingGCMemory());
+            var constraint = ((IResolveConstraint)Is.Not.AllocatingGCMemory()).Resolve();
+            constraint.ApplyTo(action);
+            Assert.That(action, constraint);
         }
     }
 }
