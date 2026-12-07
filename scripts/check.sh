@@ -748,7 +748,7 @@ rule_V7() {
     [ -n "$ORGANISATION" ] && address="https://github.com/$ORGANISATION/"
     door="$(agents_front_door)"
     [ -n "$door" ] || door="${package_name//./}$FRONT_DOOR_SUFFIX"
-    awk -v rule=V7 -v package="$package_path" -v address="$address" -v marker="?path=/Packages/$package_name#v" \
+    awk -v rule=V7 -v package="$package_path" -v address="$address" -v marker="?path=/$package_path#v" \
         -v door="$door" "$COMMON_AWK"'
         {
             text = plain($0); line_end = text; sub(/[ \t]+$/, "", line_end)
@@ -1035,6 +1035,24 @@ wanted() {
     [ -z "$only" ] || [ "$only" = "$1" ]
 }
 
+without_prefix() {
+    local text="$1" prefix="$2"
+    [ -n "$text" ] && [ -n "$prefix" ] && [ "${#text}" -gt "${#prefix}" ] || return 1
+    [ "${text#"$prefix"}" != "$text" ] || return 1
+    printf '%s\n' "${text#"$prefix"}"
+}
+
+short_name() {
+    local folder="${package_path#Packages/}"
+    if [ "$folder" != "$package_id" ]; then
+        printf '%s\n' "$folder"
+        return 0
+    fi
+    without_prefix "$(field "$work/manifest.fields" /displayName)" "$NAME_PREFIX" \
+        || without_prefix "$package_id" "$IDENTIFIER_PREFIX" \
+        || printf '%s\n' "$folder"
+}
+
 manifests=""
 for manifest in Packages/*/package.json; do
     [ -f "$manifest" ] || continue
@@ -1048,11 +1066,11 @@ if [ -z "$manifests" ]; then
 else
     while IFS= read -r manifest; do
         package_path="${manifest%/package.json}"
-        package_name="${package_path#Packages/}"
         package_folder="$root/$package_path"
         list_package
         read_fields "$manifest" > "$work/manifest.fields"
         package_id="$(field "$work/manifest.fields" /name)"
+        package_name="$(short_name)"
         read_assemblies
         for rule in "${RULES[@]}"; do
             wanted "$rule" || continue
