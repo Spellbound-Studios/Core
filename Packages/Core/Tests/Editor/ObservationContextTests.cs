@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Reflection;
 using NUnit.Framework;
 using NUnit.Framework.Constraints;
 using Spellbound.Core.Logging;
@@ -237,6 +238,7 @@ namespace Spellbound.Core.Tests {
 
         [Test]
         public void AnOverrideSetBeforeTheKeyIsDeclaredStillLearnsTheDefaults() {
+            ResetObservationRegistry();
             var key = ObservationKey.Parse("contexttests.late.declared");
             _context.SetQualityLevel(key, 3);
             Assert.AreEqual(3, _context.QualityLevel(key));
@@ -363,6 +365,14 @@ namespace Spellbound.Core.Tests {
             AssertNoAllocation(() => RowsAwake.Set(_context, 2));
             AssertNoAllocation(() => AwakenJob.Record(_context, 0.2));
             AssertNoAllocation(() => Bound.Record(_context, new Tick(2), 1));
+        }
+
+        private static void ResetObservationRegistry() {
+            var reset = typeof(ObservationRegistry).GetMethod("ResetForPlaySession",
+                BindingFlags.NonPublic | BindingFlags.Static);
+            Assert.IsNotNull(reset);
+            reset.Invoke(null, null);
+            CoreKit.Observations.Declared();
         }
 
         private ObservationReading ReadOne(ObservationKey key) {

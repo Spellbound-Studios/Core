@@ -5,9 +5,10 @@ using UnityEngine;
 namespace Spellbound.Core.Logging {
     public static class UnityLogCapture {
         private const string SourceName = "Unity";
+        private const LogLevel DefaultMinimumLevel = LogLevel.Error;
 
         private static readonly object Gate = new object();
-        private static volatile LogLevel _minimumLevel = LogLevel.Error;
+        private static volatile LogLevel _minimumLevel = DefaultMinimumLevel;
         private static volatile bool _started;
 
         public static bool IsStarted => _started;
@@ -36,6 +37,11 @@ namespace Spellbound.Core.Logging {
                 Application.logMessageReceivedThreaded -= OnLogMessageReceived;
                 _started = false;
             }
+        }
+
+        internal static void Reset() {
+            Stop();
+            _minimumLevel = DefaultMinimumLevel;
         }
 
         public static LogLevel ToLogLevel(LogType type) =>
