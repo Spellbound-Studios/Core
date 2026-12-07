@@ -84,6 +84,32 @@ namespace Spellbound.Core.Operations.Editor {
             return (created ? "wrote " : "updated ") + path;
         }
 
+        [Operation("context-write", "Writes one package's AGENTS.md with its generated blocks refreshed from the "
+                                    + "live catalog; the text outside the blocks keeps every byte.",
+            OperationEffect.Writes)]
+        public static string ContextWrite(OperationContext context,
+            [Argument("The operation group or package id whose AGENTS.md to write.")] string package) {
+            var catalog = context.Host.Catalog;
+            var group = Resolve(catalog, package.Trim(), out var owner);
+
+            if (owner == null) {
+                throw new OperationException("no package holds the group " + group.Name, "Run: core context");
+            }
+
+            var path = AgentContextFile.PathFor(owner.Path);
+
+            if (path == null || !File.Exists(path)) {
+                throw new OperationException("no " + AgentContextFile.FileName + " at " + path,
+                    "Write its headings first: " + string.Join(", ", AgentContextFile.Headings) + ".");
+            }
+
+            if (!RefreshFile(path, group, owner, DoorsOf(BridgeDoors.Find(), owner), context.DryRun)) {
+                return path + " is current";
+            }
+
+            return (context.DryRun ? "would write " : "wrote ") + path;
+        }
+
         [Operation("ledger", "Lists every installed Spellbound package's Ledger rows: the Unity types it builds on and what moved out of it.",
             OperationEffect.Reads, Audience = OperationAudiences.Anyone)]
         public static OperationTable Ledger() {
@@ -132,16 +158,52 @@ namespace Spellbound.Core.Operations.Editor {
             return refreshed;
         }
 
-        private static string OnePackage(OperationCatalog catalog, IReadOnlyList<InstalledPackageDescription> packages, IReadOnlyList<BridgeDoor> doors,
-            string wanted) {
-            var group = catalog.Group(wanted);
-            var package = group != null ? PackageOf(group) : InstalledPackages.Find(wanted) ?? FolderPackageNamed(catalog, wanted);
+        internal static bool RefreshFile(string path, OperationGroupDescription group,
+            InstalledPackageDescription package, IReadOnlyList<BridgeDoor> doors, bool dryRun) {
+            var bytes = File.ReadAllBytes(path);
+            var preamble = Encoding.UTF8.GetPreamble();
+            var marked = StartsWith(bytes, preamble);
+            var encoding = new UTF8Encoding(marked, true);
+            var offset = marked ? preamble.Length : 0;
+            string text;
 
-            if (group == null && package == null) {
-                throw new OperationException("no group or package '" + wanted + "'", "Run: core context");
+            try {
+                text = encoding.GetString(bytes, offset, bytes.Length - offset);
+            }
+            catch (DecoderFallbackException) {
+                throw new OperationException(path + " is not UTF-8", "Save it as UTF-8 and run again.");
             }
 
-            group ??= GroupOf(catalog, package);
+            var refreshed = Refresh(text, group, package, doors);
+
+            if (string.Equals(text, refreshed, StringComparison.Ordinal)) {
+                return false;
+            }
+
+            if (!dryRun) {
+                File.WriteAllText(path, refreshed, encoding);
+            }
+
+            return true;
+        }
+
+        private static bool StartsWith(byte[] bytes, byte[] prefix) {
+            if (bytes.Length < prefix.Length) {
+                return false;
+            }
+
+            for (var index = 0; index < prefix.Length; index++) {
+                if (bytes[index] != prefix[index]) {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        private static string OnePackage(OperationCatalog catalog, IReadOnlyList<InstalledPackageDescription> packages, IReadOnlyList<BridgeDoor> doors,
+            string wanted) {
+            var group = Resolve(catalog, wanted, out var package);
             var packageDoors = package != null ? DoorsOf(doors, package) : new List<BridgeDoor>();
 
             if (package == null) {
@@ -156,6 +218,20 @@ namespace Spellbound.Core.Operations.Editor {
             }
 
             return path + "\n" + Refresh(text, group, package, packageDoors).TrimEnd('\r', '\n');
+        }
+
+        private static OperationGroupDescription Resolve(OperationCatalog catalog, string wanted,
+            out InstalledPackageDescription package) {
+            var group = catalog.Group(wanted);
+            package = group != null
+                ? PackageOf(group)
+                : InstalledPackages.Find(wanted) ?? FolderPackageNamed(catalog, wanted);
+
+            if (group == null && package == null) {
+                throw new OperationException("no group or package '" + wanted + "'", "Run: core context");
+            }
+
+            return group ?? GroupOf(catalog, package);
         }
 
         private static InstalledPackageDescription FolderPackageNamed(OperationCatalog catalog, string wanted) {

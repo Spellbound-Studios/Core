@@ -1000,6 +1000,7 @@ member Spellbound.Core.Operations.Editor.ContextInstaller.RelativePath(Spellboun
 member Spellbound.Core.Operations.Editor.ContextInstaller.SkillRelativePath : static readonly System.String
 member Spellbound.Core.Operations.Editor.CoreEditorOperations.Context(Spellbound.Core.Operations.OperationContext, System.String) : static System.String
 member Spellbound.Core.Operations.Editor.CoreEditorOperations.ContextInstall(Spellbound.Core.Operations.OperationContext, Spellbound.Core.Operations.Editor.ContextInstallTarget) : static System.String
+member Spellbound.Core.Operations.Editor.CoreEditorOperations.ContextWrite(Spellbound.Core.Operations.OperationContext, System.String) : static System.String
 member Spellbound.Core.Operations.Editor.CoreEditorOperations.Ledger() : static Spellbound.Core.Operations.OperationTable
 member Spellbound.Core.Operations.Editor.CoreEditorOperations.Refresh(System.String, Spellbound.Core.Operations.OperationGroupDescription, Spellbound.Core.Operations.InstalledPackageDescription, System.Collections.Generic.IReadOnlyList<Spellbound.Core.Operations.BridgeDoor>) : static System.String
 member Spellbound.Core.Operations.Editor.EditorAssemblies.IsConstrainedOnTests(System.String) : static System.Boolean

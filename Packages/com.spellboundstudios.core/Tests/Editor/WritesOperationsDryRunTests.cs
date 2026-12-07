@@ -44,7 +44,7 @@ namespace Spellbound.Core.Editor.Tests {
 
         [Test]
         public void EveryWritesOperationOfCoreIsCoveredHere() {
-            var covered = new[] { "approve", "context-install", "history-write", "revise" };
+            var covered = new[] { "approve", "context-install", "context-write", "history-write", "revise" };
             var declared = new List<string>();
 
             foreach (var operation in _host.Catalog.Group("core").Operations) {
@@ -98,6 +98,16 @@ namespace Spellbound.Core.Editor.Tests {
                     Directory.Delete(claudeFolder, true);
                 }
             }
+        }
+
+        [Test]
+        public void ContextWriteUnderDryRunWritesNothing() {
+            var path = AgentContextFile.PathFor(InstalledPackages.Find("com.spellboundstudios.core").Path);
+            var original = File.ReadAllBytes(path);
+
+            AssertWritesNothing("core context-write --package core --dry-run", null);
+
+            CollectionAssert.AreEqual(original, File.ReadAllBytes(path));
         }
 
         private void AssertWritesNothing(string line, OperationCaller caller) {
