@@ -1,3 +1,9 @@
+## [2.0.0-beta.9] - 2026-12-07
+
+### Fixes
+
+* **core:** every static resets on a play session and the tests run with domain reload off ([#295](https://github.com/Spellbound-Studios/Core/issues/295)) ([ef80e57](https://github.com/Spellbound-Studios/Core/commit/ef80e5756a81e452311e66e6ee64d67dbbe5f75f))
+
 ## [2.0.0-beta.8] - 2026-12-07
 
 ### ⚠ BREAKING CHANGES
