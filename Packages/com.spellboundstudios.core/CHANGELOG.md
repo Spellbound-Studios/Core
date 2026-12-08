@@ -1,3 +1,13 @@
+## [2.0.0-beta.12] - 2026-12-08
+
+### ⚠ BREAKING CHANGES
+
+* **core:** settings lookup, operations page, participant id, exact ledgers and packing for 2.0 (#322)
+
+### Features
+
+* **core:** settings lookup, operations page, participant id, exact ledgers and packing for 2.0 ([#322](https://github.com/Spellbound-Studios/Core/issues/322)) ([8653ee3](https://github.com/Spellbound-Studios/Core/commit/8653ee3074503299bc333900fd815f17b7787342))
+
 ## Unreleased
 
 ### Added
