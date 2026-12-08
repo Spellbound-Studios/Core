@@ -5,16 +5,16 @@ using System.Collections.Generic;
 using UnityEngine;
 
 namespace Spellbound.Core.Viewpoints {
-    public sealed class Viewpoints {
+    public sealed class ViewpointRegistry {
         public const int DefaultCapacity = 4;
 
         private Viewpoint[] _viewpoints;
         private int _count;
         private uint _lastIssued;
 
-        public Viewpoints() : this(DefaultCapacity) { }
+        public ViewpointRegistry() : this(DefaultCapacity) { }
 
-        public Viewpoints(int capacity) {
+        public ViewpointRegistry(int capacity) {
             if (capacity < 0) {
                 throw new ArgumentOutOfRangeException(nameof(capacity), capacity, "Capacity cannot be negative.");
             }

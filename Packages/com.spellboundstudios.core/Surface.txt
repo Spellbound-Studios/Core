@@ -1826,19 +1826,19 @@ member Spellbound.Core.Viewpoints.ViewpointId.Value : readonly System.UInt32
 member Spellbound.Core.Viewpoints.ViewpointId.new(System.UInt32)
 member Spellbound.Core.Viewpoints.ViewpointId.op_Equality(Spellbound.Core.Viewpoints.ViewpointId, Spellbound.Core.Viewpoints.ViewpointId) : static System.Boolean
 member Spellbound.Core.Viewpoints.ViewpointId.op_Inequality(Spellbound.Core.Viewpoints.ViewpointId, Spellbound.Core.Viewpoints.ViewpointId) : static System.Boolean
-member Spellbound.Core.Viewpoints.Viewpoints.Add(UnityEngine.Vector3, System.Single, System.Single) : Spellbound.Core.Viewpoints.ViewpointId
-member Spellbound.Core.Viewpoints.Viewpoints.Added : event Spellbound.Core.Viewpoints.ViewpointHandler
-member Spellbound.Core.Viewpoints.Viewpoints.All : System.ReadOnlySpan<Spellbound.Core.Viewpoints.Viewpoint> { get; }
-member Spellbound.Core.Viewpoints.Viewpoints.Count : System.Int32 { get; }
-member Spellbound.Core.Viewpoints.Viewpoints.DefaultCapacity : const System.Int32 = 4
-member Spellbound.Core.Viewpoints.Viewpoints.Move(Spellbound.Core.Viewpoints.ViewpointId, UnityEngine.Vector3) : System.Boolean
-member Spellbound.Core.Viewpoints.Viewpoints.Moved : event Spellbound.Core.Viewpoints.ViewpointHandler
-member Spellbound.Core.Viewpoints.Viewpoints.Read(System.Collections.Generic.List<Spellbound.Core.Viewpoints.Viewpoint>) : System.Void
-member Spellbound.Core.Viewpoints.Viewpoints.Remove(Spellbound.Core.Viewpoints.ViewpointId) : System.Boolean
-member Spellbound.Core.Viewpoints.Viewpoints.Removed : event Spellbound.Core.Viewpoints.ViewpointHandler
-member Spellbound.Core.Viewpoints.Viewpoints.Update(Spellbound.Core.Viewpoints.ViewpointId, UnityEngine.Vector3, System.Single, System.Single) : System.Boolean
-member Spellbound.Core.Viewpoints.Viewpoints.new()
-member Spellbound.Core.Viewpoints.Viewpoints.new(System.Int32)
+member Spellbound.Core.Viewpoints.ViewpointRegistry.Add(UnityEngine.Vector3, System.Single, System.Single) : Spellbound.Core.Viewpoints.ViewpointId
+member Spellbound.Core.Viewpoints.ViewpointRegistry.Added : event Spellbound.Core.Viewpoints.ViewpointHandler
+member Spellbound.Core.Viewpoints.ViewpointRegistry.All : System.ReadOnlySpan<Spellbound.Core.Viewpoints.Viewpoint> { get; }
+member Spellbound.Core.Viewpoints.ViewpointRegistry.Count : System.Int32 { get; }
+member Spellbound.Core.Viewpoints.ViewpointRegistry.DefaultCapacity : const System.Int32 = 4
+member Spellbound.Core.Viewpoints.ViewpointRegistry.Move(Spellbound.Core.Viewpoints.ViewpointId, UnityEngine.Vector3) : System.Boolean
+member Spellbound.Core.Viewpoints.ViewpointRegistry.Moved : event Spellbound.Core.Viewpoints.ViewpointHandler
+member Spellbound.Core.Viewpoints.ViewpointRegistry.Read(System.Collections.Generic.List<Spellbound.Core.Viewpoints.Viewpoint>) : System.Void
+member Spellbound.Core.Viewpoints.ViewpointRegistry.Remove(Spellbound.Core.Viewpoints.ViewpointId) : System.Boolean
+member Spellbound.Core.Viewpoints.ViewpointRegistry.Removed : event Spellbound.Core.Viewpoints.ViewpointHandler
+member Spellbound.Core.Viewpoints.ViewpointRegistry.Update(Spellbound.Core.Viewpoints.ViewpointId, UnityEngine.Vector3, System.Single, System.Single) : System.Boolean
+member Spellbound.Core.Viewpoints.ViewpointRegistry.new()
+member Spellbound.Core.Viewpoints.ViewpointRegistry.new(System.Int32)
 member Spellbound.Core.Window.Editor.OperationsPage.CreateContent() : override UnityEngine.UIElements.VisualElement
 member Spellbound.Core.Window.Editor.OperationsPage.Hidden() : override System.Void
 member Spellbound.Core.Window.Editor.OperationsPage.Shown() : override System.Void
@@ -2178,7 +2178,7 @@ type Spellbound.Core.UnityLedger.LedgerVerdicts : static class
 type Spellbound.Core.Viewpoints.Viewpoint : readonly struct
 type Spellbound.Core.Viewpoints.ViewpointHandler : delegate
 type Spellbound.Core.Viewpoints.ViewpointId : readonly struct : System.IEquatable<Spellbound.Core.Viewpoints.ViewpointId>
-type Spellbound.Core.Viewpoints.Viewpoints : sealed class
+type Spellbound.Core.Viewpoints.ViewpointRegistry : sealed class
 type Spellbound.Core.Window.Editor.OperationsPage : sealed class : Spellbound.Core.Window.Editor.WindowPage
 type Spellbound.Core.Window.Editor.SpellboundWindow : class : UnityEditor.EditorWindow
 type Spellbound.Core.Window.Editor.WindowPage : abstract class

@@ -10,13 +10,13 @@ using UnityEngine.TestTools.Constraints;
 using Is = UnityEngine.TestTools.Constraints.Is;
 
 namespace Spellbound.Core.Editor.Tests {
-    public class ViewpointsTests {
+    public class ViewpointRegistryTests {
         private static readonly Vector3 Origin = new Vector3(1f, 2f, 3f);
         private static readonly Vector3 Destination = new Vector3(-4f, 5f, 6f);
 
         [Test]
         public void Add_IssuesIdsFromOneAndNeverReusesThem() {
-            var registry = new Viewpoints.Viewpoints();
+            var registry = new ViewpointRegistry();
             var first = registry.Add(Origin, 50f, 200f);
             var second = registry.Add(Origin, 50f, 200f);
             Assert.IsTrue(registry.Remove(first));
@@ -30,7 +30,7 @@ namespace Spellbound.Core.Editor.Tests {
 
         [Test]
         public void Add_RefusesANegativeOrUndefinedRadius() {
-            var registry = new Viewpoints.Viewpoints();
+            var registry = new ViewpointRegistry();
             Assert.Throws<ArgumentOutOfRangeException>(() => registry.Add(Origin, -1f, 10f));
             Assert.Throws<ArgumentOutOfRangeException>(() => registry.Add(Origin, 10f, float.NaN));
             Assert.Throws<ArgumentOutOfRangeException>(() => registry.Add(Origin, float.PositiveInfinity, 10f));
@@ -39,7 +39,7 @@ namespace Spellbound.Core.Editor.Tests {
 
         [Test]
         public void Add_RefusesAPositionThatIsNotFinite() {
-            var registry = new Viewpoints.Viewpoints();
+            var registry = new ViewpointRegistry();
             Assert.Throws<ArgumentOutOfRangeException>(() => registry.Add(new Vector3(float.NaN, 0f, 0f), 1f, 1f));
             Assert.Throws<ArgumentOutOfRangeException>(
                 () => registry.Add(new Vector3(0f, float.PositiveInfinity, 0f), 1f, 1f));
@@ -50,7 +50,7 @@ namespace Spellbound.Core.Editor.Tests {
 
         [Test]
         public void Move_RefusesAPositionThatIsNotFinite() {
-            var registry = new Viewpoints.Viewpoints();
+            var registry = new ViewpointRegistry();
             var id = registry.Add(Origin, 50f, 200f);
             Assert.Throws<ArgumentOutOfRangeException>(() => registry.Move(id, new Vector3(0f, float.NaN, 0f)));
             Assert.Throws<ArgumentOutOfRangeException>(
@@ -60,7 +60,7 @@ namespace Spellbound.Core.Editor.Tests {
 
         [Test]
         public void Update_ChangesThePositionAndRadiiAndRaisesMovedOnce() {
-            var registry = new Viewpoints.Viewpoints();
+            var registry = new ViewpointRegistry();
             var moved = new List<Viewpoint>();
             var id = registry.Add(Origin, 50f, 200f);
             registry.Moved += (in Viewpoint viewpoint) => moved.Add(viewpoint);
@@ -74,7 +74,7 @@ namespace Spellbound.Core.Editor.Tests {
 
         [Test]
         public void Update_AnswersFalseForAnUnknownIdAndRefusesWhatAddRefuses() {
-            var registry = new Viewpoints.Viewpoints();
+            var registry = new ViewpointRegistry();
             var id = registry.Add(Origin, 50f, 200f);
             var moved = 0;
             registry.Moved += (in Viewpoint viewpoint) => moved++;
@@ -100,7 +100,7 @@ namespace Spellbound.Core.Editor.Tests {
 
         [Test]
         public void Move_AnswersFalseForAnUnknownId() {
-            var registry = new Viewpoints.Viewpoints();
+            var registry = new ViewpointRegistry();
             registry.Add(Origin, 50f, 200f);
             Assert.IsFalse(registry.Move(new ViewpointId(99), Destination));
             Assert.IsFalse(registry.Move(ViewpointId.None, Destination));
@@ -109,7 +109,7 @@ namespace Spellbound.Core.Editor.Tests {
 
         [Test]
         public void Remove_AnswersFalseTheSecondTime() {
-            var registry = new Viewpoints.Viewpoints();
+            var registry = new ViewpointRegistry();
             var id = registry.Add(Origin, 50f, 200f);
             Assert.IsTrue(registry.Remove(id));
             Assert.IsFalse(registry.Remove(id));
@@ -119,7 +119,7 @@ namespace Spellbound.Core.Editor.Tests {
 
         [Test]
         public void Events_FireOnceEachWithTheViewpointsValues() {
-            var registry = new Viewpoints.Viewpoints();
+            var registry = new ViewpointRegistry();
             var added = new List<Viewpoint>();
             var moved = new List<Viewpoint>();
             var removed = new List<Viewpoint>();
@@ -141,7 +141,7 @@ namespace Spellbound.Core.Editor.Tests {
 
         [Test]
         public void Read_FillsTheCallersList() {
-            var registry = new Viewpoints.Viewpoints();
+            var registry = new ViewpointRegistry();
             var first = registry.Add(Origin, 50f, 200f);
             var second = registry.Add(Destination, 10f, 20f);
             var into = new List<Viewpoint> { default, default, default };
@@ -156,7 +156,7 @@ namespace Spellbound.Core.Editor.Tests {
 
         [Test]
         public void All_IsASpanOfCountEntries() {
-            var registry = new Viewpoints.Viewpoints(1);
+            var registry = new ViewpointRegistry(1);
             var ids = new List<ViewpointId>();
 
             for (var i = 0; i < 6; i++) {
@@ -180,7 +180,7 @@ namespace Spellbound.Core.Editor.Tests {
 
         [Test]
         public void All_NoAllocation() {
-            var registry = new Viewpoints.Viewpoints();
+            var registry = new ViewpointRegistry();
             var id = registry.Add(Origin, 50f, 200f);
             registry.Add(Destination, 10f, 20f);
             var into = new List<Viewpoint> { default, default, default, default };
@@ -210,8 +210,8 @@ namespace Spellbound.Core.Editor.Tests {
 
         [Test]
         public void TwoRegistriesShareNothing() {
-            var first = new Viewpoints.Viewpoints();
-            var second = new Viewpoints.Viewpoints();
+            var first = new ViewpointRegistry();
+            var second = new ViewpointRegistry();
             var secondEvents = 0;
             second.Added += (in Viewpoint viewpoint) => secondEvents++;
             second.Moved += (in Viewpoint viewpoint) => secondEvents++;
@@ -236,8 +236,8 @@ namespace Spellbound.Core.Editor.Tests {
 
         [Test]
         public void ACrossingIsRemovedFromOneRegistryThenAddedToTheOther() {
-            var leaving = new Viewpoints.Viewpoints();
-            var entering = new Viewpoints.Viewpoints();
+            var leaving = new ViewpointRegistry();
+            var entering = new ViewpointRegistry();
             var order = new List<string>();
             leaving.Removed += (in Viewpoint viewpoint) => order.Add("removed " + viewpoint.Position);
             entering.Added += (in Viewpoint viewpoint) => order.Add("added " + viewpoint.Position);

@@ -21,15 +21,5 @@ MonoBehaviour:
     endsAt: 2.0.0
     handle: Judsin1349
     grouped: 0
-  - rule: C4
-    revision: 1
-    subjects:
-    - Runtime/Settings/SettingsLookup.cs
-    - Runtime/Registries/AssetRegistry.cs
-    - Editor/Registries/UnlistedDefinitionsBuildStep.cs
-    reason: three notices that run before or beside the logger, which reads its own settings through the same lookup, so they cannot go through it; a queued notice the logger prints when it starts replaces them (Core#324, against Core#283)
-    endsAt: 2.1.0
-    handle: Judsin1349
-    grouped: 0
   answers: []
   gates: []

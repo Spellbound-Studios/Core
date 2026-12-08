@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using Spellbound.Core.Logging;
 using UnityEngine;
 
 namespace Spellbound.Core.Settings {
@@ -110,8 +111,8 @@ namespace Spellbound.Core.Settings {
             }
 
             if (previous != null) {
-                Debug.LogWarning("Two " + type.FullName + " settings assets were announced: '" + asset.name
-                                 + "' now applies in place of '" + previous.name + "'.", asset);
+                Log.Emit(LogLevel.Warning, "Two " + type.FullName + " settings assets were announced: '" + asset.name
+                    + "' now applies in place of '" + previous.name + "'.", asset);
             }
 
             Announced[type] = asset;

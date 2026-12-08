@@ -1,7 +1,7 @@
 // Copyright (c) Spellbound Studios. All rights reserved.
 
-using System.Text.RegularExpressions;
 using NUnit.Framework;
+using Spellbound.Core.Logging;
 using Spellbound.Core.Registries.Editor;
 using UnityEditor;
 using UnityEngine;
@@ -35,10 +35,16 @@ namespace Spellbound.Core.Editor.Tests {
         [Test]
         public void AnUnlistedDefinitionLogsOneWarningNamingItsPathAndTheBuildGoesOn() {
             var path = AssetDatabase.GetAssetPath(_unlisted);
-            LogAssert.Expect(LogType.Warning, new Regex(Regex.Escape("'" + path + "'")));
+            var sink = new RecordingLogSink(LogLevel.Verbose);
 
-            Assert.DoesNotThrow(() => new UnlistedDefinitionsBuildStep().OnPreprocessBuild(default));
+            using (Log.SuspendSinks())
+            using (Log.AddScopedSink(sink, null, LogLevel.Verbose))
+                Assert.DoesNotThrow(() => new UnlistedDefinitionsBuildStep().OnPreprocessBuild(default));
 
+            Assert.AreEqual(1, sink.Count);
+            Assert.AreEqual(LogLevel.Warning, sink.Entries[0].Level);
+            StringAssert.Contains("'" + path + "'", sink.Entries[0].Message);
+            Assert.AreSame(_unlisted, sink.Entries[0].Context);
             LogAssert.NoUnexpectedReceived();
         }
 
