@@ -6,6 +6,7 @@ namespace Spellbound.Core.Logging {
     public interface ILogSink {
         string DisplayName { get; }
         void Initialize(LogConfig config);
-        void Emit(LogLevel level, string source, string message, string member, int line, Object context);
+        void Emit(LogLevel level, string world, string source, string message, string member, int line,
+            Object context);
     }
 }

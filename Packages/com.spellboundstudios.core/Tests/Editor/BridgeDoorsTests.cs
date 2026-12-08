@@ -2,6 +2,7 @@
 
 using NUnit.Framework;
 using Spellbound.Core.Operations;
+using Spellbound.Core.Tooling;
 using Spellbound.Core.Editor.Tests.OperationFixture;
 using Spellbound.Core.Editor.Tests.BridgeDoorFixture;
 
@@ -47,10 +48,11 @@ namespace Spellbound.Core.Editor.Tests {
 
         [Test]
         public void TypeNamesReadAsCSharp() {
-            Assert.AreEqual("int?", BridgeDoors.TypeName(typeof(int?)));
-            Assert.AreEqual("string[]", BridgeDoors.TypeName(typeof(string[])));
-            Assert.AreEqual("Dictionary<string, float>", BridgeDoors.TypeName(typeof(System.Collections.Generic.Dictionary<string, float>)));
-            Assert.AreEqual("void", BridgeDoors.TypeName(typeof(void)));
+            Assert.AreEqual("int?", TypeNames.Readable(typeof(int?)));
+            Assert.AreEqual("string[]", TypeNames.Readable(typeof(string[])));
+            Assert.AreEqual("Dictionary<string, float>",
+                TypeNames.Readable(typeof(System.Collections.Generic.Dictionary<string, float>)));
+            Assert.AreEqual("void", TypeNames.Readable(typeof(void)));
         }
     }
 }

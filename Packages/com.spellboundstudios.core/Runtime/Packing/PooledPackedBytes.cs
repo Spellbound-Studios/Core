@@ -4,8 +4,8 @@ using System;
 using System.Buffers;
 
 namespace Spellbound.Core.Packing {
-    public sealed class PooledPackedBytes : IDisposable {
-        private byte[] _array;
+    public readonly struct PooledPackedBytes : IDisposable {
+        private readonly byte[] _array;
         private readonly int _length;
 
         internal PooledPackedBytes(byte[] array, int length) {
@@ -20,14 +20,9 @@ namespace Spellbound.Core.Packing {
         public ReadOnlySpan<byte> Bytes => _array == null ? default : new ReadOnlySpan<byte>(_array, 0, _length);
 
         public void Dispose() {
-            var array = _array;
-
-            if (array == null) {
-                return;
+            if (_array != null) {
+                ArrayPool<byte>.Shared.Return(_array);
             }
-
-            _array = null;
-            ArrayPool<byte>.Shared.Return(array);
         }
     }
 }

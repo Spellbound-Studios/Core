@@ -33,6 +33,20 @@
     flex-direction: row;
 }
 
+.sb-report__finding {
+    margin-bottom: 4px;
+    padding-top: 2px;
+    padding-bottom: 2px;
+    padding-left: 6px;
+    border-left-width: 3px;
+    border-left-color: rgba(128, 128, 128, 0.5);
+}
+
+.sb-report__finding--error {
+    border-left-color: rgb(217, 83, 79);
+    background-color: rgba(217, 83, 79, 0.12);
+}
+
 .sb-type-picker-drawer__fields {
     margin-left: 14px;
 }
@@ -100,4 +114,18 @@
 .sb-log-settings__apply {
     margin-top: 8px;
     height: 28px;
+}
+
+.sb-settings-page {
+    padding-left: 9px;
+    padding-right: 4px;
+}
+
+.sb-settings-page__row {
+    margin-top: 4px;
+}
+
+.sb-settings-page__owner,
+.sb-settings-page__asset {
+    white-space: normal;
 }

@@ -41,7 +41,19 @@ namespace Spellbound.Core.Editor.Tests {
         [Test]
         public void TheMessageNamesTheVersionAndTheRanges() {
             var message = PipelineBridgeCheck.Describe("0.7.0-exp.1", false, new[] { "[0.8.0-exp.1,0.9.0-exp.1)", "[0.9.0-exp.1,0.10.0-exp.1)" });
-            Assert.AreEqual("Spellbound agent road off: com.unity.pipeline 0.7.0-exp.1 is outside the supported [0.8.0-exp.1,0.9.0-exp.1) or [0.9.0-exp.1,0.10.0-exp.1); update Spellbound.Core or install a Pipeline inside [0.8.0-exp.1,0.9.0-exp.1) or [0.9.0-exp.1,0.10.0-exp.1).", message);
+            Assert.AreEqual("The Spellbound command-line bridge is off: com.unity.pipeline 0.7.0-exp.1 is outside the"
+                            + " supported [0.8.0-exp.1,0.9.0-exp.1) or [0.9.0-exp.1,0.10.0-exp.1), so the Unity command"
+                            + " line cannot run operation lines. To fix it, install a Pipeline inside"
+                            + " [0.8.0-exp.1,0.9.0-exp.1) or [0.9.0-exp.1,0.10.0-exp.1), or update Spellbound.Core.",
+                message);
+        }
+
+        [Test]
+        public void TheMessageSaysInPlainWordsThatTheBridgeIsOffAndNamesTheFix() {
+            var message = PipelineBridgeCheck.Describe("0.11.0-exp.1", false, PipelineBridgeRanges.Read());
+            StringAssert.StartsWith("The Spellbound command-line bridge is off: ", message);
+            StringAssert.Contains("To fix it, install a Pipeline inside ", message);
+            StringAssert.DoesNotContain("road", message);
         }
 
         [Test]

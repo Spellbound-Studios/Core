@@ -12,12 +12,12 @@ namespace Spellbound.Core.Observations {
             Declaration = declaration ?? throw new ArgumentNullException(nameof(declaration));
         }
 
-        public void Record(ObservationContext context, double amount) {
+        public ObservationReport Record(ObservationContext context, double amount) {
             if (context == null) {
                 throw new ArgumentNullException(nameof(context));
             }
 
-            context.RecordCost(Declaration, amount);
+            return context.RecordCost(Declaration, amount);
         }
 
         public CostScope Measure(ObservationContext context) {

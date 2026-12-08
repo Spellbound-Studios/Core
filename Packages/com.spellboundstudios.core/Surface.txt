@@ -36,6 +36,9 @@ member Spellbound.Core.Authoring.Editor.DefinitionAssets.FindInFolder(System.Str
 member Spellbound.Core.Authoring.Editor.DefinitionAssets.IsDefinition(UnityEngine.ScriptableObject) : static System.Boolean
 member Spellbound.Core.Authoring.Editor.DefinitionAssets.IsDefinitionPath(System.String) : static System.Boolean
 member Spellbound.Core.Authoring.Editor.DefinitionAssets.ResolveFolder(System.String) : static System.String
+member Spellbound.Core.Authoring.Editor.DefinitionBanner.Asset : UnityEngine.ScriptableObject { get; }
+member Spellbound.Core.Authoring.Editor.DefinitionBanner.AssetPath : System.String { get; }
+member Spellbound.Core.Authoring.Editor.DefinitionBanner.new(UnityEngine.ScriptableObject)
 member Spellbound.Core.Authoring.Editor.DefinitionCheckDescription.AppliesTo(System.Type) : System.Boolean
 member Spellbound.Core.Authoring.Editor.DefinitionCheckDescription.CheckType : System.Type { get; }
 member Spellbound.Core.Authoring.Editor.DefinitionCheckDescription.DefinitionType : System.Type { get; }
@@ -72,9 +75,9 @@ member Spellbound.Core.Authoring.Editor.DefinitionDrafts.Revise(UnityEngine.Scri
 member Spellbound.Core.Authoring.Editor.DefinitionDrafts.RevisionLabel : const System.String = "spellbound-revision"
 member Spellbound.Core.Authoring.Editor.DefinitionDrafts.RevisionSuffix : const System.String = "-revision"
 member Spellbound.Core.Authoring.Editor.DefinitionDrafts.TryApprove(UnityEngine.ScriptableObject, System.String, Spellbound.Core.Operations.OperationSettings, out System.String, out System.String, Spellbound.Core.Authoring.Editor.DefinitionValidationRunner) : static System.Boolean
-member Spellbound.Core.Authoring.Editor.DefinitionInspectorBanner.Build(UnityEngine.ScriptableObject, System.String) : static UnityEngine.UIElements.VisualElement
 member Spellbound.Core.Authoring.Editor.DefinitionInspectorBanner.ClassName : const System.String = "sb-definition-banner"
 member Spellbound.Core.Authoring.Editor.DefinitionInspectorBanner.ElementName : const System.String = "spellbound-definition-banner"
+member Spellbound.Core.Authoring.Editor.DefinitionInspectorBanner.InspectedAsset(UnityEditor.EditorWindow) : static UnityEngine.ScriptableObject
 member Spellbound.Core.Authoring.Editor.DefinitionInspectorBanner.InspectorWindowTypeName : const System.String = "UnityEditor.InspectorWindow"
 member Spellbound.Core.Authoring.Editor.DefinitionInspectorBanner.InspectorWindows() : static System.Collections.Generic.IReadOnlyList<UnityEditor.EditorWindow>
 member Spellbound.Core.Authoring.Editor.DefinitionInspectorBanner.NotRunText : const System.String = "Validation: not run yet"
@@ -237,58 +240,6 @@ member Spellbound.Core.Authoring.ValidationReport.ToString() : override System.S
 member Spellbound.Core.Authoring.ValidationReport.ToText() : System.String
 member Spellbound.Core.Authoring.ValidationReport.Warning(System.String, System.String, System.String, System.String) : Spellbound.Core.Authoring.ValidationFinding
 member Spellbound.Core.Authoring.ValidationReport.new(System.String)
-member Spellbound.Core.Console.AttributeCommandRegistry.Clear() : static System.Void
-member Spellbound.Core.Console.AttributeCommandRegistry.ExecuteUtilityCommand(System.String, System.String[]) : static Spellbound.Core.Console.CommandResult
-member Spellbound.Core.Console.AttributeCommandRegistry.GetUtilityCommandsByClass(System.Type) : static System.Collections.Generic.IEnumerable<System.ValueTuple<System.String, System.String>>
-member Spellbound.Core.Console.AttributeCommandRegistry.GetUtilityCommandsByClassName(System.String) : static System.Collections.Generic.IEnumerable<System.ValueTuple<System.String, System.String>>
-member Spellbound.Core.Console.AttributeCommandRegistry.HasUtilityCommand(System.String) : static System.Boolean
-member Spellbound.Core.Console.AttributeCommandRegistry.Initialize() : static System.Void
-member Spellbound.Core.Console.ClearCommand.Description : System.String { get; }
-member Spellbound.Core.Console.ClearCommand.Execute(System.String[]) : Spellbound.Core.Console.CommandResult
-member Spellbound.Core.Console.ClearCommand.Name : System.String { get; }
-member Spellbound.Core.Console.ClearCommand.Usage : System.String { get; }
-member Spellbound.Core.Console.ClearCommand.new()
-member Spellbound.Core.Console.CommandRegistry.AutoRegisterCommands() : System.Void
-member Spellbound.Core.Console.CommandRegistry.AutoRegisterCommandsFromAssembly(System.Reflection.Assembly) : System.Void
-member Spellbound.Core.Console.CommandRegistry.Clear() : System.Void
-member Spellbound.Core.Console.CommandRegistry.CreateInstance() : static Spellbound.Core.Console.CommandRegistry
-member Spellbound.Core.Console.CommandRegistry.ExecuteCommand(System.String) : Spellbound.Core.Console.CommandResult
-member Spellbound.Core.Console.CommandRegistry.GetAllCommands() : System.Collections.Generic.IEnumerable<Spellbound.Core.Console.ICommand>
-member Spellbound.Core.Console.CommandRegistry.Instance : static Spellbound.Core.Console.CommandRegistry { get; }
-member Spellbound.Core.Console.CommandRegistry.Register(Spellbound.Core.Console.ICommand, System.String[]) : System.Void
-member Spellbound.Core.Console.CommandRegistry.TryGetCommand(System.String, out Spellbound.Core.Console.ICommand) : System.Boolean
-member Spellbound.Core.Console.CommandRegistry.Unregister(System.String) : System.Boolean
-member Spellbound.Core.Console.CommandResult.Fail(System.String) : static Spellbound.Core.Console.CommandResult
-member Spellbound.Core.Console.CommandResult.Message : readonly System.String { get; }
-member Spellbound.Core.Console.CommandResult.Ok(System.String) : static Spellbound.Core.Console.CommandResult
-member Spellbound.Core.Console.CommandResult.Success : readonly System.Boolean { get; }
-member Spellbound.Core.Console.CommandResult.new(System.Boolean, System.String)
-member Spellbound.Core.Console.ConsoleCommandClassAttribute.Aliases : System.String[] { get; }
-member Spellbound.Core.Console.ConsoleCommandClassAttribute.Name : System.String { get; }
-member Spellbound.Core.Console.ConsoleCommandClassAttribute.new(System.String, System.String[])
-member Spellbound.Core.Console.ConsoleLogger.Clear() : static System.Void
-member Spellbound.Core.Console.ConsoleLogger.Cleared : static event System.Action
-member Spellbound.Core.Console.ConsoleLogger.ErrorPrinted : static event System.Action<System.String>
-member Spellbound.Core.Console.ConsoleLogger.IsInitialized : static System.Boolean { get; }
-member Spellbound.Core.Console.ConsoleLogger.LinePrinted : static event System.Action<System.String>
-member Spellbound.Core.Console.ConsoleLogger.PrintError(System.String) : static System.Void
-member Spellbound.Core.Console.ConsoleLogger.PrintToConsole(System.String) : static System.Void
-member Spellbound.Core.Console.ConsoleUtilityCommandAttribute.CommandName : System.String { get; }
-member Spellbound.Core.Console.ConsoleUtilityCommandAttribute.Description : System.String { get; }
-member Spellbound.Core.Console.ConsoleUtilityCommandAttribute.new(System.String, System.String)
-member Spellbound.Core.Console.HelpCommand.Description : System.String { get; }
-member Spellbound.Core.Console.HelpCommand.Execute(System.String[]) : Spellbound.Core.Console.CommandResult
-member Spellbound.Core.Console.HelpCommand.Name : System.String { get; }
-member Spellbound.Core.Console.HelpCommand.Usage : System.String { get; }
-member Spellbound.Core.Console.HelpCommand.new()
-member Spellbound.Core.Console.ICommand.Description : System.String { get; }
-member Spellbound.Core.Console.ICommand.Execute(System.String[]) : Spellbound.Core.Console.CommandResult
-member Spellbound.Core.Console.ICommand.Name : System.String { get; }
-member Spellbound.Core.Console.ICommand.Usage : System.String { get; }
-member Spellbound.Core.Console.MethodCommandInfo.DeclaringClass : System.Type { get; set; }
-member Spellbound.Core.Console.MethodCommandInfo.Description : System.String { get; set; }
-member Spellbound.Core.Console.MethodCommandInfo.Method : System.Reflection.MethodInfo { get; set; }
-member Spellbound.Core.Console.MethodCommandInfo.new()
 member Spellbound.Core.Controls.Editor.ButtonVariants.ClassName : const System.String = "sb-button"
 member Spellbound.Core.Controls.Editor.ButtonVariants.DestructiveClassName : const System.String = "sb-button--destructive"
 member Spellbound.Core.Controls.Editor.ButtonVariants.PrimaryClassName : const System.String = "sb-button--primary"
@@ -323,6 +274,7 @@ member Spellbound.Core.Controls.Editor.EditorLook.Strip(UnityEngine.UIElements.V
 member Spellbound.Core.Controls.Editor.EditorLook.ThemeClassName : const System.String = "sb-theme"
 member Spellbound.Core.Controls.Editor.EditorLookSettings.Excludes(System.String) : System.Boolean
 member Spellbound.Core.Controls.Editor.EditorLookSettings.Find() : static Spellbound.Core.Controls.Editor.EditorLookSettings
+member Spellbound.Core.Controls.Editor.EditorLookSettings.Validate(Spellbound.Core.Authoring.ValidationReport) : System.Void
 member Spellbound.Core.Controls.Editor.EditorLookSettings.excludedKeys : System.String[]
 member Spellbound.Core.Controls.Editor.EditorLookSettings.new()
 member Spellbound.Core.Controls.Editor.EditorLookSettings.styleSheets : UnityEngine.UIElements.StyleSheet[]
@@ -466,7 +418,7 @@ member Spellbound.Core.Controls.Editor.TypePickerField.new()
 member Spellbound.Core.Controls.Editor.TypePickerField.new(System.String, System.Type)
 member Spellbound.Core.CoreKit.Intents.CreateLedger(Spellbound.Core.Intents.IntentLedgerSettings, Spellbound.Core.Simulation.TickRate, Spellbound.Core.Observations.ObservationContext) : static Spellbound.Core.Intents.IntentLedger
 member Spellbound.Core.CoreKit.Intents.CreateLedger(Spellbound.Core.Simulation.TickRate, Spellbound.Core.Observations.ObservationContext) : static Spellbound.Core.Intents.IntentLedger
-member Spellbound.Core.CoreKit.Intents.Sequence(Spellbound.Core.Intents.IntentActor) : static Spellbound.Core.Intents.IntentSequence
+member Spellbound.Core.CoreKit.Intents.Sequence(Spellbound.Core.Participants.ParticipantId) : static Spellbound.Core.Intents.IntentSequence
 member Spellbound.Core.CoreKit.Observations.Compare(System.Collections.Generic.IReadOnlyList<Spellbound.Core.Observations.ObservationReading>, System.Collections.Generic.IReadOnlyList<Spellbound.Core.Observations.ObservationReading>, System.Collections.Generic.List<Spellbound.Core.Observations.ObservationRatio>) : static System.Int32
 member Spellbound.Core.CoreKit.Observations.Cost(System.String, System.String) : static Spellbound.Core.Observations.Cost
 member Spellbound.Core.CoreKit.Observations.Cost(System.String, System.String, Spellbound.Core.Observations.ObservationUnit) : static Spellbound.Core.Observations.Cost
@@ -487,6 +439,9 @@ member Spellbound.Core.CoreKit.Observations.Reason(System.String) : static Spell
 member Spellbound.Core.CoreKit.Observations.ReasonName(System.UInt32) : static System.String
 member Spellbound.Core.CoreKit.Operations : static Spellbound.Core.Operations.OperationHost { get; }
 member Spellbound.Core.CoreKit.Packing.Describe(System.Type) : static System.String
+member Spellbound.Core.CoreKit.Packing.Fingerprint(System.Type) : static System.UInt64
+member Spellbound.Core.CoreKit.Packing.Fingerprint(System.Type, out System.Boolean) : static System.UInt64
+member Spellbound.Core.CoreKit.Packing.FromBytes<T>(System.ReadOnlySpan<System.Byte>, in Spellbound.Core.Packing.PackingLimits) : static T
 member Spellbound.Core.CoreKit.Packing.PackDelta(System.ReadOnlySpan<System.Byte>, System.ReadOnlySpan<System.Byte>, System.Span<System.Byte>, out System.Int32) : static System.Boolean
 member Spellbound.Core.CoreKit.Packing.PackPooled(Spellbound.Core.Packing.Packer.PackWriter) : static Spellbound.Core.Packing.PooledPackedBytes
 member Spellbound.Core.CoreKit.Packing.PackPooled<T>(in T) : static Spellbound.Core.Packing.PooledPackedBytes
@@ -494,6 +449,10 @@ member Spellbound.Core.CoreKit.Packing.PackPooled<T>(in T, in Spellbound.Core.Pa
 member Spellbound.Core.CoreKit.Packing.TryPack<T>(in T, System.Span<System.Byte>, out System.Int32) : static System.Boolean
 member Spellbound.Core.CoreKit.Packing.TryUnpack<T>(System.ReadOnlySpan<System.Byte>, out T) : static System.Boolean
 member Spellbound.Core.CoreKit.Packing.TryUnpackDelta(System.ReadOnlySpan<System.Byte>, System.ReadOnlySpan<System.Byte>, System.Span<System.Byte>, out System.Int32) : static System.Boolean
+member Spellbound.Core.CoreKit.Settings.Changed : static event System.Action<System.Type, Spellbound.Core.Settings.SettingsAsset>
+member Spellbound.Core.CoreKit.Settings.Get<T>() : static T
+member Spellbound.Core.CoreKit.Settings.Override<T>(T) : static System.IDisposable
+member Spellbound.Core.CoreKit.Settings.TryGet<T>(out T) : static System.Boolean
 member Spellbound.Core.CoreKit.Time.StartClock(Spellbound.Core.Simulation.ITickSource, UnityEngine.SceneManagement.Scene, Spellbound.Core.Observations.ObservationContext) : static Spellbound.Core.Simulation.TickClock
 member Spellbound.Core.CoreKit.Time.StartClock(Spellbound.Core.Simulation.TickRate, UnityEngine.SceneManagement.Scene, Spellbound.Core.Observations.ObservationContext) : static Spellbound.Core.Simulation.TickClock
 member Spellbound.Core.CoreKit.Time.StopClock(Spellbound.Core.Simulation.TickClock) : static System.Void
@@ -522,38 +481,31 @@ member Spellbound.Core.Hashing.StableHash.Fnv1A64(System.ReadOnlySpan<System.Byt
 member Spellbound.Core.Hashing.StableHash.Fnv1A64(System.String) : static System.UInt64
 member Spellbound.Core.Hashing.StableHash.Fnv1A64Offset : const System.UInt64 = 14695981039346656037
 member Spellbound.Core.Hashing.StableHash.Fnv1A64Prime : const System.UInt64 = 1099511628211
-member Spellbound.Core.Intents.IntentActor.Equals(Spellbound.Core.Intents.IntentActor) : System.Boolean
-member Spellbound.Core.Intents.IntentActor.Equals(System.Object) : override System.Boolean
-member Spellbound.Core.Intents.IntentActor.GetHashCode() : override System.Int32
-member Spellbound.Core.Intents.IntentActor.None : static Spellbound.Core.Intents.IntentActor { get; }
-member Spellbound.Core.Intents.IntentActor.ToString() : override System.String
-member Spellbound.Core.Intents.IntentActor.Value : readonly System.UInt64
-member Spellbound.Core.Intents.IntentActor.new(System.UInt64)
-member Spellbound.Core.Intents.IntentActor.op_Equality(Spellbound.Core.Intents.IntentActor, Spellbound.Core.Intents.IntentActor) : static System.Boolean
-member Spellbound.Core.Intents.IntentActor.op_Inequality(Spellbound.Core.Intents.IntentActor, Spellbound.Core.Intents.IntentActor) : static System.Boolean
-member Spellbound.Core.Intents.IntentKey.Actor : readonly Spellbound.Core.Intents.IntentActor
 member Spellbound.Core.Intents.IntentKey.Equals(Spellbound.Core.Intents.IntentKey) : readonly System.Boolean
 member Spellbound.Core.Intents.IntentKey.Equals(System.Object) : override readonly System.Boolean
 member Spellbound.Core.Intents.IntentKey.GetHashCode() : override readonly System.Int32
 member Spellbound.Core.Intents.IntentKey.IsNone : readonly System.Boolean { get; }
 member Spellbound.Core.Intents.IntentKey.None : static Spellbound.Core.Intents.IntentKey { get; }
 member Spellbound.Core.Intents.IntentKey.Pack(ref System.Span<System.Byte>) : readonly System.Void
+member Spellbound.Core.Intents.IntentKey.Participant : readonly Spellbound.Core.Participants.ParticipantId
 member Spellbound.Core.Intents.IntentKey.Sequence : readonly System.UInt32
 member Spellbound.Core.Intents.IntentKey.ToString() : override readonly System.String
 member Spellbound.Core.Intents.IntentKey.TryRead(ref Spellbound.Core.Packing.BitReader, out Spellbound.Core.Intents.IntentKey) : static System.Boolean
 member Spellbound.Core.Intents.IntentKey.TryUnpack(ref System.ReadOnlySpan<System.Byte>, out Spellbound.Core.Intents.IntentKey) : static System.Boolean
 member Spellbound.Core.Intents.IntentKey.Unpack(ref System.ReadOnlySpan<System.Byte>) : System.Void
 member Spellbound.Core.Intents.IntentKey.Write(ref Spellbound.Core.Packing.BitWriter) : readonly System.Void
-member Spellbound.Core.Intents.IntentKey.new(Spellbound.Core.Intents.IntentActor, System.UInt32)
+member Spellbound.Core.Intents.IntentKey.new(Spellbound.Core.Participants.ParticipantId, System.UInt32)
 member Spellbound.Core.Intents.IntentKey.op_Equality(Spellbound.Core.Intents.IntentKey, Spellbound.Core.Intents.IntentKey) : static System.Boolean
 member Spellbound.Core.Intents.IntentKey.op_Inequality(Spellbound.Core.Intents.IntentKey, Spellbound.Core.Intents.IntentKey) : static System.Boolean
-member Spellbound.Core.Intents.IntentLedger.ActorCount : System.Int32 { get; }
 member Spellbound.Core.Intents.IntentLedger.Bytes : System.Int64 { get; }
 member Spellbound.Core.Intents.IntentLedger.Check(in Spellbound.Core.Intents.IntentKey, out Spellbound.Core.Intents.IntentReceipt) : Spellbound.Core.Intents.IntentLedgerCheck
-member Spellbound.Core.Intents.IntentLedger.Depart(Spellbound.Core.Intents.IntentActor, Spellbound.Core.Simulation.Tick) : System.Void
+member Spellbound.Core.Intents.IntentLedger.Depart(Spellbound.Core.Participants.ParticipantId, Spellbound.Core.Simulation.Tick) : System.Void
 member Spellbound.Core.Intents.IntentLedger.Expire(Spellbound.Core.Simulation.Tick) : System.Int32
+member Spellbound.Core.Intents.IntentLedger.NextSequence(Spellbound.Core.Participants.ParticipantId) : System.UInt32
+member Spellbound.Core.Intents.IntentLedger.ParticipantCount : System.Int32 { get; }
 member Spellbound.Core.Intents.IntentLedger.Record(in Spellbound.Core.Intents.IntentKey, in Spellbound.Core.Intents.IntentReceipt) : System.Boolean
-member Spellbound.Core.Intents.IntentLedger.Return(Spellbound.Core.Intents.IntentActor) : System.Void
+member Spellbound.Core.Intents.IntentLedger.Rejoin(Spellbound.Core.Participants.ParticipantId) : System.Void
+member Spellbound.Core.Intents.IntentLedger.Return(Spellbound.Core.Participants.ParticipantId) : System.Void
 member Spellbound.Core.Intents.IntentLedger.new(System.Int32, Spellbound.Core.Simulation.TickSpan, Spellbound.Core.Observations.ObservationContext)
 member Spellbound.Core.Intents.IntentLedgerCheck.Applied : Spellbound.Core.Intents.IntentLedgerCheck = 1
 member Spellbound.Core.Intents.IntentLedgerCheck.Stale : Spellbound.Core.Intents.IntentLedgerCheck = 2
@@ -572,19 +524,20 @@ member Spellbound.Core.Intents.IntentReceipt.Equals(Spellbound.Core.Intents.Inte
 member Spellbound.Core.Intents.IntentReceipt.Equals(System.Object) : override System.Boolean
 member Spellbound.Core.Intents.IntentReceipt.GetHashCode() : override System.Int32
 member Spellbound.Core.Intents.IntentReceipt.None : static Spellbound.Core.Intents.IntentReceipt { get; }
-member Spellbound.Core.Intents.IntentReceipt.Reason : readonly Spellbound.Core.Observations.ObservationReason
+member Spellbound.Core.Intents.IntentReceipt.Reason : Spellbound.Core.Observations.ObservationReason { get; }
+member Spellbound.Core.Intents.IntentReceipt.ReasonId : readonly System.UInt32
 member Spellbound.Core.Intents.IntentReceipt.ToString() : override System.String
 member Spellbound.Core.Intents.IntentReceipt.new(Spellbound.Core.Observations.ObservationReason, System.UInt32)
 member Spellbound.Core.Intents.IntentReceipt.op_Equality(Spellbound.Core.Intents.IntentReceipt, Spellbound.Core.Intents.IntentReceipt) : static System.Boolean
 member Spellbound.Core.Intents.IntentReceipt.op_Inequality(Spellbound.Core.Intents.IntentReceipt, Spellbound.Core.Intents.IntentReceipt) : static System.Boolean
-member Spellbound.Core.Intents.IntentSequence.Actor : Spellbound.Core.Intents.IntentActor { get; }
 member Spellbound.Core.Intents.IntentSequence.Next() : Spellbound.Core.Intents.IntentKey
 member Spellbound.Core.Intents.IntentSequence.NextSequence : System.UInt32 { get; }
-member Spellbound.Core.Intents.IntentSequence.new(Spellbound.Core.Intents.IntentActor)
-member Spellbound.Core.Intents.IntentSequence.new(Spellbound.Core.Intents.IntentActor, System.UInt32)
+member Spellbound.Core.Intents.IntentSequence.Participant : Spellbound.Core.Participants.ParticipantId { get; }
+member Spellbound.Core.Intents.IntentSequence.new(Spellbound.Core.Participants.ParticipantId)
+member Spellbound.Core.Intents.IntentSequence.new(Spellbound.Core.Participants.ParticipantId, System.UInt32)
 member Spellbound.Core.Logging.CallSiteLogSink.DisplayName : System.String { get; }
 member Spellbound.Core.Logging.CallSiteLogSink.DroppedOffThread : System.Int32 { get; }
-member Spellbound.Core.Logging.CallSiteLogSink.Emit(Spellbound.Core.Logging.LogLevel, System.String, System.String, System.String, System.Int32, UnityEngine.Object) : System.Void
+member Spellbound.Core.Logging.CallSiteLogSink.Emit(Spellbound.Core.Logging.LogLevel, System.String, System.String, System.String, System.String, System.Int32, UnityEngine.Object) : System.Void
 member Spellbound.Core.Logging.CallSiteLogSink.Initialize(Spellbound.Core.Logging.LogConfig) : System.Void
 member Spellbound.Core.Logging.CallSiteLogSink.Observations : Spellbound.Core.Observations.ObservationContext { get; }
 member Spellbound.Core.Logging.CallSiteLogSink.new(Spellbound.Core.Observations.ObservationContext)
@@ -621,43 +574,55 @@ member Spellbound.Core.Logging.Editor.LogSinkDiscovery.AppendMissing(Spellbound.
 member Spellbound.Core.Logging.Editor.LogSinkDiscovery.Discover() : static System.Collections.Generic.IReadOnlyList<Spellbound.Core.Logging.Editor.LogSinkDescription>
 member Spellbound.Core.Logging.FileSink.DisplayName : System.String { get; }
 member Spellbound.Core.Logging.FileSink.Dispose() : System.Void
-member Spellbound.Core.Logging.FileSink.Emit(Spellbound.Core.Logging.LogLevel, System.String, System.String, System.String, System.Int32, UnityEngine.Object) : System.Void
+member Spellbound.Core.Logging.FileSink.Emit(Spellbound.Core.Logging.LogLevel, System.String, System.String, System.String, System.String, System.Int32, UnityEngine.Object) : System.Void
 member Spellbound.Core.Logging.FileSink.Initialize(Spellbound.Core.Logging.LogConfig) : System.Void
 member Spellbound.Core.Logging.FileSink.new()
-member Spellbound.Core.Logging.GameConsoleSink.DisplayName : System.String { get; }
-member Spellbound.Core.Logging.GameConsoleSink.Emit(Spellbound.Core.Logging.LogLevel, System.String, System.String, System.String, System.Int32, UnityEngine.Object) : System.Void
-member Spellbound.Core.Logging.GameConsoleSink.Initialize(Spellbound.Core.Logging.LogConfig) : System.Void
-member Spellbound.Core.Logging.GameConsoleSink.Output : static Spellbound.Core.Logging.IGameConsoleOutput { get; set; }
-member Spellbound.Core.Logging.GameConsoleSink.new()
-member Spellbound.Core.Logging.IGameConsoleOutput.PrintError(System.String) : System.Void
-member Spellbound.Core.Logging.IGameConsoleOutput.PrintLine(System.String) : System.Void
 member Spellbound.Core.Logging.ILogSink.DisplayName : System.String { get; }
-member Spellbound.Core.Logging.ILogSink.Emit(Spellbound.Core.Logging.LogLevel, System.String, System.String, System.String, System.Int32, UnityEngine.Object) : System.Void
+member Spellbound.Core.Logging.ILogSink.Emit(Spellbound.Core.Logging.LogLevel, System.String, System.String, System.String, System.String, System.Int32, UnityEngine.Object) : System.Void
 member Spellbound.Core.Logging.ILogSink.Initialize(Spellbound.Core.Logging.LogConfig) : System.Void
 member Spellbound.Core.Logging.Log.AddScopedSink(Spellbound.Core.Logging.ILogSink, Spellbound.Core.Logging.LogConfig, Spellbound.Core.Logging.LogLevel) : static Spellbound.Core.Logging.LogSinkScope
 member Spellbound.Core.Logging.Log.AddSink(Spellbound.Core.Logging.ILogSink, Spellbound.Core.Logging.LogConfig, Spellbound.Core.Logging.LogLevel) : static System.Void
 member Spellbound.Core.Logging.Log.ClearSinks() : static System.Void
+member Spellbound.Core.Logging.Log.Debug(Spellbound.Core.Observations.ObservationContext, System.String, System.String, System.String, System.Int32) : static System.Void
+member Spellbound.Core.Logging.Log.Debug(Spellbound.Core.Observations.ObservationContext, System.String, UnityEngine.Object, System.String, System.String, System.Int32) : static System.Void
 member Spellbound.Core.Logging.Log.Debug(System.String, System.String, System.String, System.Int32) : static System.Void
 member Spellbound.Core.Logging.Log.Debug(System.String, UnityEngine.Object, System.String, System.String, System.Int32) : static System.Void
 member Spellbound.Core.Logging.Log.Emit(Spellbound.Core.Logging.LogLevel, System.String, System.String, System.String, System.Int32) : static System.Void
 member Spellbound.Core.Logging.Log.Emit(Spellbound.Core.Logging.LogLevel, System.String, UnityEngine.Object, System.String, System.String, System.Int32) : static System.Void
+member Spellbound.Core.Logging.Log.Emit(Spellbound.Core.Observations.ObservationContext, Spellbound.Core.Logging.LogLevel, System.String, System.String, System.String, System.Int32) : static System.Void
+member Spellbound.Core.Logging.Log.Emit(Spellbound.Core.Observations.ObservationContext, Spellbound.Core.Logging.LogLevel, System.String, UnityEngine.Object, System.String, System.String, System.Int32) : static System.Void
+member Spellbound.Core.Logging.Log.Error(Spellbound.Core.Observations.ObservationContext, System.String, System.String, System.String, System.Int32) : static System.Void
+member Spellbound.Core.Logging.Log.Error(Spellbound.Core.Observations.ObservationContext, System.String, UnityEngine.Object, System.String, System.String, System.Int32) : static System.Void
 member Spellbound.Core.Logging.Log.Error(System.String, System.String, System.String, System.Int32) : static System.Void
 member Spellbound.Core.Logging.Log.Error(System.String, UnityEngine.Object, System.String, System.String, System.Int32) : static System.Void
+member Spellbound.Core.Logging.Log.Info(Spellbound.Core.Observations.ObservationContext, System.String, System.String, System.String, System.Int32) : static System.Void
+member Spellbound.Core.Logging.Log.Info(Spellbound.Core.Observations.ObservationContext, System.String, UnityEngine.Object, System.String, System.String, System.Int32) : static System.Void
 member Spellbound.Core.Logging.Log.Info(System.String, System.String, System.String, System.Int32) : static System.Void
 member Spellbound.Core.Logging.Log.Info(System.String, UnityEngine.Object, System.String, System.String, System.Int32) : static System.Void
 member Spellbound.Core.Logging.Log.RemoveSink(Spellbound.Core.Logging.ILogSink) : static System.Boolean
 member Spellbound.Core.Logging.Log.SinkSuspension.Dispose() : System.Void
 member Spellbound.Core.Logging.Log.SuspendSinks() : static Spellbound.Core.Logging.Log.SinkSuspension
+member Spellbound.Core.Logging.Log.Verbose(Spellbound.Core.Observations.ObservationContext, System.String, System.String, System.String, System.Int32) : static System.Void
+member Spellbound.Core.Logging.Log.Verbose(Spellbound.Core.Observations.ObservationContext, System.String, UnityEngine.Object, System.String, System.String, System.Int32) : static System.Void
 member Spellbound.Core.Logging.Log.Verbose(System.String, System.String, System.String, System.Int32) : static System.Void
 member Spellbound.Core.Logging.Log.Verbose(System.String, UnityEngine.Object, System.String, System.String, System.Int32) : static System.Void
+member Spellbound.Core.Logging.Log.Warn(Spellbound.Core.Observations.ObservationContext, System.String, System.String, System.String, System.Int32) : static System.Void
+member Spellbound.Core.Logging.Log.Warn(Spellbound.Core.Observations.ObservationContext, System.String, UnityEngine.Object, System.String, System.String, System.Int32) : static System.Void
 member Spellbound.Core.Logging.Log.Warn(System.String, System.String, System.String, System.Int32) : static System.Void
 member Spellbound.Core.Logging.Log.Warn(System.String, UnityEngine.Object, System.String, System.String, System.Int32) : static System.Void
 member Spellbound.Core.Logging.LogBootstrap.EditModeSink : static Spellbound.Core.Logging.ILogSink { get; }
+member Spellbound.Core.Logging.LogBootstrap.LogFilePath : static System.String { get; }
+member Spellbound.Core.Logging.LogBootstrap.ProcessName : static System.String { get; set; }
 member Spellbound.Core.Logging.LogBootstrap.RegisterEditModeSink() : static System.Void
+member Spellbound.Core.Logging.LogBootstrap.RegisterEditModeSink(Spellbound.Core.Logging.ILogSink) : static System.Void
+member Spellbound.Core.Logging.LogBootstrap.UnregisterEditModeSink(Spellbound.Core.Logging.ILogSink) : static System.Void
+member Spellbound.Core.Logging.LogConfig.Validate(Spellbound.Core.Authoring.ValidationReport) : System.Void
 member Spellbound.Core.Logging.LogConfig.captureUnityLog : System.Boolean
+member Spellbound.Core.Logging.LogConfig.fileQueueLimit : System.Int32
 member Spellbound.Core.Logging.LogConfig.globalLevel : Spellbound.Core.Logging.LogLevel
-member Spellbound.Core.Logging.LogConfig.logFileName : System.String
+member Spellbound.Core.Logging.LogConfig.maximumFileBytes : System.Int32
 member Spellbound.Core.Logging.LogConfig.new()
+member Spellbound.Core.Logging.LogConfig.processName : System.String
 member Spellbound.Core.Logging.LogConfig.sinks : Spellbound.Core.Logging.SinkEntry[]
 member Spellbound.Core.Logging.LogLevel.Debug : Spellbound.Core.Logging.LogLevel = 1
 member Spellbound.Core.Logging.LogLevel.Error : Spellbound.Core.Logging.LogLevel = 4
@@ -684,13 +649,14 @@ member Spellbound.Core.Logging.RecordedLogEntry.Member : readonly System.String
 member Spellbound.Core.Logging.RecordedLogEntry.Message : readonly System.String
 member Spellbound.Core.Logging.RecordedLogEntry.Source : readonly System.String
 member Spellbound.Core.Logging.RecordedLogEntry.ToString() : override System.String
-member Spellbound.Core.Logging.RecordedLogEntry.new(Spellbound.Core.Logging.LogLevel, System.String, System.String, System.String, System.Int32, UnityEngine.Object)
+member Spellbound.Core.Logging.RecordedLogEntry.World : readonly System.String
+member Spellbound.Core.Logging.RecordedLogEntry.new(Spellbound.Core.Logging.LogLevel, System.String, System.String, System.String, System.String, System.Int32, UnityEngine.Object)
 member Spellbound.Core.Logging.RecordingLogSink.Clear() : System.Void
 member Spellbound.Core.Logging.RecordingLogSink.Contains(Spellbound.Core.Logging.LogLevel, System.String) : System.Boolean
 member Spellbound.Core.Logging.RecordingLogSink.Count : System.Int32 { get; }
 member Spellbound.Core.Logging.RecordingLogSink.CountOf(Spellbound.Core.Logging.LogLevel) : System.Int32
 member Spellbound.Core.Logging.RecordingLogSink.DisplayName : System.String { get; }
-member Spellbound.Core.Logging.RecordingLogSink.Emit(Spellbound.Core.Logging.LogLevel, System.String, System.String, System.String, System.Int32, UnityEngine.Object) : System.Void
+member Spellbound.Core.Logging.RecordingLogSink.Emit(Spellbound.Core.Logging.LogLevel, System.String, System.String, System.String, System.String, System.Int32, UnityEngine.Object) : System.Void
 member Spellbound.Core.Logging.RecordingLogSink.Entries : Spellbound.Core.Logging.RecordedLogEntry[] { get; }
 member Spellbound.Core.Logging.RecordingLogSink.Initialize(Spellbound.Core.Logging.LogConfig) : System.Void
 member Spellbound.Core.Logging.RecordingLogSink.new(Spellbound.Core.Logging.LogLevel)
@@ -703,12 +669,12 @@ member Spellbound.Core.Logging.TallyingLogSink.DistinctCount : System.Int32 { ge
 member Spellbound.Core.Logging.TallyingLogSink.Drain() : Spellbound.Core.Logging.LogMessageTally[]
 member Spellbound.Core.Logging.TallyingLogSink.Drain(out System.Int32) : Spellbound.Core.Logging.LogMessageTally[]
 member Spellbound.Core.Logging.TallyingLogSink.DroppedCount : System.Int32 { get; }
-member Spellbound.Core.Logging.TallyingLogSink.Emit(Spellbound.Core.Logging.LogLevel, System.String, System.String, System.String, System.Int32, UnityEngine.Object) : System.Void
+member Spellbound.Core.Logging.TallyingLogSink.Emit(Spellbound.Core.Logging.LogLevel, System.String, System.String, System.String, System.String, System.Int32, UnityEngine.Object) : System.Void
 member Spellbound.Core.Logging.TallyingLogSink.Initialize(Spellbound.Core.Logging.LogConfig) : System.Void
 member Spellbound.Core.Logging.TallyingLogSink.MaximumDistinctEntries : System.Int32 { get; }
 member Spellbound.Core.Logging.TallyingLogSink.new(System.Int32)
 member Spellbound.Core.Logging.UnityConsoleSink.DisplayName : System.String { get; }
-member Spellbound.Core.Logging.UnityConsoleSink.Emit(Spellbound.Core.Logging.LogLevel, System.String, System.String, System.String, System.Int32, UnityEngine.Object) : System.Void
+member Spellbound.Core.Logging.UnityConsoleSink.Emit(Spellbound.Core.Logging.LogLevel, System.String, System.String, System.String, System.String, System.Int32, UnityEngine.Object) : System.Void
 member Spellbound.Core.Logging.UnityConsoleSink.Initialize(Spellbound.Core.Logging.LogConfig) : System.Void
 member Spellbound.Core.Logging.UnityConsoleSink.new()
 member Spellbound.Core.Logging.UnityLogCapture.IsStarted : static System.Boolean { get; }
@@ -717,15 +683,6 @@ member Spellbound.Core.Logging.UnityLogCapture.Start(Spellbound.Core.Logging.Log
 member Spellbound.Core.Logging.UnityLogCapture.Start(Spellbound.Core.Logging.LogLevel) : static System.Void
 member Spellbound.Core.Logging.UnityLogCapture.Stop() : static System.Void
 member Spellbound.Core.Logging.UnityLogCapture.ToLogLevel(UnityEngine.LogType) : static Spellbound.Core.Logging.LogLevel
-member Spellbound.Core.ObjectPooling.ObjectPool<T>.Available : System.Int32 { get; }
-member Spellbound.Core.ObjectPooling.ObjectPool<T>.Create() : abstract T
-member Spellbound.Core.ObjectPooling.ObjectPool<T>.Discard(T) : virtual System.Void
-member Spellbound.Core.ObjectPooling.ObjectPool<T>.MaximumRetained : System.Int32 { get; set; }
-member Spellbound.Core.ObjectPooling.ObjectPool<T>.Prewarm(System.Int32) : System.Void
-member Spellbound.Core.ObjectPooling.ObjectPool<T>.Rent() : T
-member Spellbound.Core.ObjectPooling.ObjectPool<T>.Reset(T) : virtual System.Void
-member Spellbound.Core.ObjectPooling.ObjectPool<T>.Return(T) : System.Void
-member Spellbound.Core.ObjectPooling.ObjectPool<T>.new()
 member Spellbound.Core.Observations.CoreObservations.ClockHeld : static readonly Spellbound.Core.Observations.Counter
 member Spellbound.Core.Observations.CoreObservations.ClockRateChanged : static readonly Spellbound.Core.Observations.Counter
 member Spellbound.Core.Observations.CoreObservations.IntentLedgerBytes : static readonly Spellbound.Core.Observations.Gauge
@@ -733,6 +690,7 @@ member Spellbound.Core.Observations.CoreObservations.IntentRepeats : static read
 member Spellbound.Core.Observations.CoreObservations.IntentStale : static readonly Spellbound.Core.Observations.Counter
 member Spellbound.Core.Observations.CoreObservations.IntentWindowsDropped : static readonly Spellbound.Core.Observations.Counter
 member Spellbound.Core.Observations.CoreObservations.LogDebug : static readonly Spellbound.Core.Observations.Counter
+member Spellbound.Core.Observations.CoreObservations.LogDroppedLines : static readonly Spellbound.Core.Observations.Gauge
 member Spellbound.Core.Observations.CoreObservations.LogError : static readonly Spellbound.Core.Observations.Counter
 member Spellbound.Core.Observations.CoreObservations.LogInfo : static readonly Spellbound.Core.Observations.Counter
 member Spellbound.Core.Observations.CoreObservations.LogVerbose : static readonly Spellbound.Core.Observations.Counter
@@ -743,13 +701,13 @@ member Spellbound.Core.Observations.CoreObservations.ReferenceFrameUpVaries : st
 member Spellbound.Core.Observations.Cost.Declaration : Spellbound.Core.Observations.ObservationDeclaration { get; }
 member Spellbound.Core.Observations.Cost.Key : Spellbound.Core.Observations.ObservationKey { get; }
 member Spellbound.Core.Observations.Cost.Measure(Spellbound.Core.Observations.ObservationContext) : Spellbound.Core.Observations.CostScope
-member Spellbound.Core.Observations.Cost.Record(Spellbound.Core.Observations.ObservationContext, System.Double) : System.Void
+member Spellbound.Core.Observations.Cost.Record(Spellbound.Core.Observations.ObservationContext, System.Double) : Spellbound.Core.Observations.ObservationReport
 member Spellbound.Core.Observations.Cost.ToString() : override System.String
 member Spellbound.Core.Observations.CostScope.Dispose() : System.Void
-member Spellbound.Core.Observations.Counter.Add(Spellbound.Core.Observations.ObservationContext) : System.Void
-member Spellbound.Core.Observations.Counter.Add(Spellbound.Core.Observations.ObservationContext, Spellbound.Core.Observations.ObservationReason) : System.Void
-member Spellbound.Core.Observations.Counter.Add(Spellbound.Core.Observations.ObservationContext, Spellbound.Core.Observations.ObservationReason, System.Int64) : System.Void
-member Spellbound.Core.Observations.Counter.Add(Spellbound.Core.Observations.ObservationContext, System.Int64) : System.Void
+member Spellbound.Core.Observations.Counter.Add(Spellbound.Core.Observations.ObservationContext) : Spellbound.Core.Observations.ObservationReport
+member Spellbound.Core.Observations.Counter.Add(Spellbound.Core.Observations.ObservationContext, Spellbound.Core.Observations.ObservationReason) : Spellbound.Core.Observations.ObservationReport
+member Spellbound.Core.Observations.Counter.Add(Spellbound.Core.Observations.ObservationContext, Spellbound.Core.Observations.ObservationReason, System.Int64) : Spellbound.Core.Observations.ObservationReport
+member Spellbound.Core.Observations.Counter.Add(Spellbound.Core.Observations.ObservationContext, System.Int64) : Spellbound.Core.Observations.ObservationReport
 member Spellbound.Core.Observations.Counter.Declaration : Spellbound.Core.Observations.ObservationDeclaration { get; }
 member Spellbound.Core.Observations.Counter.Key : Spellbound.Core.Observations.ObservationKey { get; }
 member Spellbound.Core.Observations.Counter.ToString() : override System.String
@@ -760,7 +718,7 @@ member Spellbound.Core.Observations.FlightRecorder.LatestTick : Spellbound.Core.
 member Spellbound.Core.Observations.FlightRecorder.Read(System.Collections.Generic.List<Spellbound.Core.Observations.RecordedOccurrence>) : System.Int32
 member Spellbound.Core.Observations.Gauge.Declaration : Spellbound.Core.Observations.ObservationDeclaration { get; }
 member Spellbound.Core.Observations.Gauge.Key : Spellbound.Core.Observations.ObservationKey { get; }
-member Spellbound.Core.Observations.Gauge.Set(Spellbound.Core.Observations.ObservationContext, System.Double) : System.Void
+member Spellbound.Core.Observations.Gauge.Set(Spellbound.Core.Observations.ObservationContext, System.Double) : Spellbound.Core.Observations.ObservationReport
 member Spellbound.Core.Observations.Gauge.ToString() : override System.String
 member Spellbound.Core.Observations.Guard.Check(Spellbound.Core.Observations.ObservationContext, System.Boolean, System.UInt64, Spellbound.Core.Simulation.Tick) : Spellbound.Core.Observations.GuardVerdict
 member Spellbound.Core.Observations.Guard.Declaration : Spellbound.Core.Observations.ObservationDeclaration { get; }
@@ -801,6 +759,7 @@ member Spellbound.Core.Observations.ObservationContext.Discard : static Spellbou
 member Spellbound.Core.Observations.ObservationContext.Dispose() : System.Void
 member Spellbound.Core.Observations.ObservationContext.IsDiscard : System.Boolean { get; }
 member Spellbound.Core.Observations.ObservationContext.IsDisposed : System.Boolean { get; }
+member Spellbound.Core.Observations.ObservationContext.Kind : Spellbound.Core.Observations.ObservationContextKind { get; }
 member Spellbound.Core.Observations.ObservationContext.Name : System.String { get; }
 member Spellbound.Core.Observations.ObservationContext.PackageVersion(System.String) : System.UInt32
 member Spellbound.Core.Observations.ObservationContext.QualityLevel(Spellbound.Core.Observations.ObservationKey) : System.Int32
@@ -814,6 +773,9 @@ member Spellbound.Core.Observations.ObservationContext.SetQualityLevel(Spellboun
 member Spellbound.Core.Observations.ObservationContext.ToString() : override System.String
 member Spellbound.Core.Observations.ObservationContext.TryRead(Spellbound.Core.Observations.ObservationKey, out Spellbound.Core.Observations.ObservationReading) : System.Boolean
 member Spellbound.Core.Observations.ObservationContext.Version(Spellbound.Core.Observations.ObservationKey) : System.UInt32
+member Spellbound.Core.Observations.ObservationContextKind.Discard : Spellbound.Core.Observations.ObservationContextKind = 2
+member Spellbound.Core.Observations.ObservationContextKind.Editor : Spellbound.Core.Observations.ObservationContextKind = 1
+member Spellbound.Core.Observations.ObservationContextKind.World : Spellbound.Core.Observations.ObservationContextKind = 0
 member Spellbound.Core.Observations.ObservationContexts.All : static System.Collections.Generic.IReadOnlyList<Spellbound.Core.Observations.ObservationContext> { get; }
 member Spellbound.Core.Observations.ObservationContexts.TryResolve(System.String, out Spellbound.Core.Observations.ObservationContext, out System.String) : static System.Boolean
 member Spellbound.Core.Observations.ObservationDeclaration.DefaultBudget : System.Double { get; }
@@ -878,6 +840,9 @@ member Spellbound.Core.Observations.ObservationReason.None : static Spellbound.C
 member Spellbound.Core.Observations.ObservationReason.ToString() : override System.String
 member Spellbound.Core.Observations.ObservationReason.op_Equality(Spellbound.Core.Observations.ObservationReason, Spellbound.Core.Observations.ObservationReason) : static System.Boolean
 member Spellbound.Core.Observations.ObservationReason.op_Inequality(Spellbound.Core.Observations.ObservationReason, Spellbound.Core.Observations.ObservationReason) : static System.Boolean
+member Spellbound.Core.Observations.ObservationReport.Accepted : Spellbound.Core.Observations.ObservationReport = 0
+member Spellbound.Core.Observations.ObservationReport.Discarded : Spellbound.Core.Observations.ObservationReport = 1
+member Spellbound.Core.Observations.ObservationReport.WorldClosed : Spellbound.Core.Observations.ObservationReport = 2
 member Spellbound.Core.Observations.ObservationSettings.DefaultRecorderCells : static readonly System.Int32
 member Spellbound.Core.Observations.ObservationSettings.KeyUnparsedCode : const System.String = "core.observation-key-unparsed"
 member Spellbound.Core.Observations.ObservationSettings.RateCapNegativeCode : const System.String = "core.rate-cap-negative"
@@ -904,9 +869,9 @@ member Spellbound.Core.Observations.ObservationUnit.op_Equality(Spellbound.Core.
 member Spellbound.Core.Observations.ObservationUnit.op_Inequality(Spellbound.Core.Observations.ObservationUnit, Spellbound.Core.Observations.ObservationUnit) : static System.Boolean
 member Spellbound.Core.Observations.Occurrence.Declaration : Spellbound.Core.Observations.ObservationDeclaration { get; }
 member Spellbound.Core.Observations.Occurrence.Key : Spellbound.Core.Observations.ObservationKey { get; }
-member Spellbound.Core.Observations.Occurrence.Record(Spellbound.Core.Observations.ObservationContext, Spellbound.Core.Simulation.Tick, System.UInt64) : System.Void
-member Spellbound.Core.Observations.Occurrence.Record(Spellbound.Core.Observations.ObservationContext, Spellbound.Core.Simulation.Tick, System.UInt64, System.ReadOnlySpan<System.UInt32>) : System.Void
-member Spellbound.Core.Observations.Occurrence.Record(Spellbound.Core.Observations.ObservationContext, Spellbound.Core.Simulation.Tick, System.UInt64, System.UInt64) : System.Void
+member Spellbound.Core.Observations.Occurrence.Record(Spellbound.Core.Observations.ObservationContext, Spellbound.Core.Simulation.Tick, System.UInt64) : Spellbound.Core.Observations.ObservationReport
+member Spellbound.Core.Observations.Occurrence.Record(Spellbound.Core.Observations.ObservationContext, Spellbound.Core.Simulation.Tick, System.UInt64, System.ReadOnlySpan<System.UInt32>) : Spellbound.Core.Observations.ObservationReport
+member Spellbound.Core.Observations.Occurrence.Record(Spellbound.Core.Observations.ObservationContext, Spellbound.Core.Simulation.Tick, System.UInt64, System.UInt64) : Spellbound.Core.Observations.ObservationReport
 member Spellbound.Core.Observations.Occurrence.ToString() : override System.String
 member Spellbound.Core.Observations.ProfilerCounterMirror.Refresh() : System.Void
 member Spellbound.Core.Observations.ReasonCount.Count : readonly System.Int64
@@ -970,15 +935,14 @@ member Spellbound.Core.Operations.BridgeDoors.Find(System.Collections.Generic.IE
 member Spellbound.Core.Operations.BridgeDoors.RootNamespace : const System.String = "Spellbound"
 member Spellbound.Core.Operations.BridgeDoors.Signature(System.Reflection.MethodInfo) : static System.String
 member Spellbound.Core.Operations.BridgeDoors.Signature(System.Reflection.PropertyInfo) : static System.String
-member Spellbound.Core.Operations.BridgeDoors.TypeName(System.Type) : static System.String
 member Spellbound.Core.Operations.CoreOperations.About(Spellbound.Core.Operations.OperationContext) : static System.String
 member Spellbound.Core.Operations.CoreOperations.Help(Spellbound.Core.Operations.OperationContext, System.String, System.Boolean) : static System.String
 member Spellbound.Core.Operations.CoreOperations.History(Spellbound.Core.Operations.OperationContext, System.Int32, System.Int32) : static Spellbound.Core.Operations.OperationTable
 member Spellbound.Core.Operations.CoreOperations.HistoryWrite(Spellbound.Core.Operations.OperationContext, System.String) : static System.String
 member Spellbound.Core.Operations.CoreOperations.Statistics(Spellbound.Core.Operations.OperationContext) : static Spellbound.Core.Operations.OperationTable
 member Spellbound.Core.Operations.Editor.AgentContextStub.BlockBody() : static System.String
-member Spellbound.Core.Operations.Editor.AgentContextStub.Body : const System.String = "Everything the installed packages can do is an operation. Run one with the Unity CLI:\n\n    unity command --query spellbound\n\nThe command it finds takes one operation line. If the search finds nothing, read the console with: unity command console --level warning\nCore says there why the Spellbound command is off.\n\nOperation lines (give each to that command):\n\n1. core help lists the installed groups and what each is for.\n2. core context --package <group> prints that package's rules, front door and operations for the installed version. Read it before using the package.\n3. Make content as assets in the drafts folder, then run core validate --drafts and core preview. To change content a person already approved, run core revise on it and edit the revision. When core validate reports core.unknown-key, copy the stored value it shows into the new field first and save nothing else on that asset before it. create_asset and set_serialized_field write plain fields only; a definition that holds a list of references to different types is made with run_script or the package front door.\n4. Never edit files inside a package. If a package cannot do the task, say what is missing and stop.\n5. You cannot approve drafts. Report the validation, the preview and the test, and ask a person.\n6. To read a running build, ask a person first: the build's server is off by default, needs a development player for a standalone target, and answers this machine only."
-member Spellbound.Core.Operations.Editor.AgentContextStub.SkillFile() : static System.String
+member Spellbound.Core.Operations.Editor.AgentContextStub.Body() : static System.String
+member Spellbound.Core.Operations.Editor.AgentContextStub.SkillBody() : static System.String
 member Spellbound.Core.Operations.Editor.AgentContextStub.SkillFrontmatter : const System.String = "---\nname: spellbound\ndescription: Use when a Unity project has Spellbound packages installed and the task touches them: find out what they offer, author or change their content, test it. Not for editing the packages.\n---\n"
 member Spellbound.Core.Operations.Editor.AgentContextStub.SkillName : const System.String = "spellbound"
 member Spellbound.Core.Operations.Editor.AgentContextStub.Title : const System.String = "Spellbound packages in this project"
@@ -994,9 +958,11 @@ member Spellbound.Core.Operations.Editor.ContextInstaller.AgentsFileName : const
 member Spellbound.Core.Operations.Editor.ContextInstaller.BlockName : const System.String = "context"
 member Spellbound.Core.Operations.Editor.ContextInstaller.ClaudeFileName : const System.String = "CLAUDE.md"
 member Spellbound.Core.Operations.Editor.ContextInstaller.Install(Spellbound.Core.Operations.Editor.ContextInstallTarget, System.String, out System.Boolean) : static System.String
+member Spellbound.Core.Operations.Editor.ContextInstaller.InstalledCoreVersion() : static System.String
 member Spellbound.Core.Operations.Editor.ContextInstaller.PathFor(Spellbound.Core.Operations.Editor.ContextInstallTarget, System.String) : static System.String
 member Spellbound.Core.Operations.Editor.ContextInstaller.ProjectRoot() : static System.String
 member Spellbound.Core.Operations.Editor.ContextInstaller.RelativePath(Spellbound.Core.Operations.Editor.ContextInstallTarget) : static System.String
+member Spellbound.Core.Operations.Editor.ContextInstaller.Review(System.String) : static System.Collections.Generic.IReadOnlyList<System.String>
 member Spellbound.Core.Operations.Editor.ContextInstaller.SkillRelativePath : static readonly System.String
 member Spellbound.Core.Operations.Editor.CoreEditorOperations.Context(Spellbound.Core.Operations.OperationContext, System.String) : static System.String
 member Spellbound.Core.Operations.Editor.CoreEditorOperations.ContextInstall(Spellbound.Core.Operations.OperationContext, Spellbound.Core.Operations.Editor.ContextInstallTarget) : static System.String
@@ -1017,7 +983,7 @@ member Spellbound.Core.Operations.Editor.EditorInstalledPackages.Installed() : s
 member Spellbound.Core.Operations.Editor.EditorInstalledPackages.IsRegistered(Spellbound.Core.Operations.InstalledPackageDescription) : static System.Boolean
 member Spellbound.Core.Operations.Editor.EditorInstalledPackages.ManifestFileName : const System.String = "package.json"
 member Spellbound.Core.Operations.Editor.EditorInstalledPackages.VersionOf(System.String) : static System.String
-member Spellbound.Core.Operations.Editor.LedgerOperations.UnityLedger(Spellbound.Core.Operations.OperationContext, System.Boolean) : static Spellbound.Core.Operations.OperationResult
+member Spellbound.Core.Operations.Editor.LedgerOperations.UnityLedger(Spellbound.Core.Operations.OperationContext, System.Boolean, System.String) : static Spellbound.Core.Operations.OperationResult
 member Spellbound.Core.Operations.Editor.PipelineBridgeCheck.BridgeLoaded() : static System.Boolean
 member Spellbound.Core.Operations.Editor.PipelineBridgeCheck.Describe(System.String, System.Boolean, System.Collections.Generic.IReadOnlyList<System.String>) : static System.String
 member Spellbound.Core.Operations.Editor.PipelineBridgeRanges.AssemblyDefinitionPath() : static System.String
@@ -1027,6 +993,7 @@ member Spellbound.Core.Operations.Editor.PipelineBridgeRanges.PipelinePackageNam
 member Spellbound.Core.Operations.Editor.PipelineBridgeRanges.Read() : static System.Collections.Generic.IReadOnlyList<System.String>
 member Spellbound.Core.Operations.Editor.PipelineBridgeRanges.Read(System.String) : static System.Collections.Generic.IReadOnlyList<System.String>
 member Spellbound.Core.Operations.Editor.PipelineBridgeRanges.Supports(System.String, System.Collections.Generic.IReadOnlyList<System.String>) : static System.Boolean
+member Spellbound.Core.Operations.IArgumentFormatter.Format(System.Object) : System.String
 member Spellbound.Core.Operations.IArgumentParser<T>.Expected : System.String { get; }
 member Spellbound.Core.Operations.IArgumentParser<T>.TryParse(System.String, out T) : System.Boolean
 member Spellbound.Core.Operations.IArgumentTypeParser.CanParse(System.Type) : System.Boolean
@@ -1066,7 +1033,9 @@ member Spellbound.Core.Operations.OperationCaller.Audiences : System.Collections
 member Spellbound.Core.Operations.OperationCaller.Development() : static Spellbound.Core.Operations.OperationCaller
 member Spellbound.Core.Operations.OperationCaller.Holds(System.String) : System.Boolean
 member Spellbound.Core.Operations.OperationCaller.Name : System.String { get; }
+member Spellbound.Core.Operations.OperationCaller.Participant : Spellbound.Core.Participants.ParticipantId { get; }
 member Spellbound.Core.Operations.OperationCaller.ToString() : override System.String
+member Spellbound.Core.Operations.OperationCaller.new(System.String, Spellbound.Core.Participants.ParticipantId, System.String[])
 member Spellbound.Core.Operations.OperationCaller.new(System.String, System.String[])
 member Spellbound.Core.Operations.OperationCatalog.Describe(System.String, System.String) : Spellbound.Core.Operations.OperationDescription
 member Spellbound.Core.Operations.OperationCatalog.Describe(System.UInt32) : Spellbound.Core.Operations.OperationDescription
@@ -1091,6 +1060,7 @@ member Spellbound.Core.Operations.OperationContext.Report(System.String) : Syste
 member Spellbound.Core.Operations.OperationDescription.Arguments : System.Collections.Generic.IReadOnlyList<Spellbound.Core.Operations.ArgumentDescription> { get; }
 member Spellbound.Core.Operations.OperationDescription.Audience : System.String { get; }
 member Spellbound.Core.Operations.OperationDescription.Availability : Spellbound.Core.Operations.OperationAvailability { get; }
+member Spellbound.Core.Operations.OperationDescription.CanPreview : System.Boolean { get; }
 member Spellbound.Core.Operations.OperationDescription.ComputeIdentifier(System.String, System.String) : static System.UInt32
 member Spellbound.Core.Operations.OperationDescription.Effect : Spellbound.Core.Operations.OperationEffect { get; }
 member Spellbound.Core.Operations.OperationDescription.Group : System.String { get; }
@@ -1148,6 +1118,7 @@ member Spellbound.Core.Operations.OperationInvocation.Line : System.String { get
 member Spellbound.Core.Operations.OperationInvocation.Target : System.Object { get; }
 member Spellbound.Core.Operations.OperationInvocation.Values : System.Collections.Generic.IReadOnlyList<System.Object> { get; }
 member Spellbound.Core.Operations.OperationInvocation.new(System.UInt32, System.Object[], System.String, System.Boolean, System.Boolean, System.Object)
+member Spellbound.Core.Operations.OperationLineFormatter.Format(Spellbound.Core.Operations.OperationDescription, System.Collections.Generic.IReadOnlyList<System.Object>, Spellbound.Core.Operations.ArgumentParserRegistry, System.Boolean, System.Boolean) : static System.String
 member Spellbound.Core.Operations.OperationResult.Failed(System.String) : static Spellbound.Core.Operations.OperationResult
 member Spellbound.Core.Operations.OperationResult.Invalid(System.String) : static Spellbound.Core.Operations.OperationResult
 member Spellbound.Core.Operations.OperationResult.Previewed(System.String, System.Object) : static Spellbound.Core.Operations.OperationResult
@@ -1172,12 +1143,12 @@ member Spellbound.Core.Operations.OperationRun.Results : System.Collections.Gene
 member Spellbound.Core.Operations.OperationRun.WhenDone(System.Action<Spellbound.Core.Operations.OperationResult>) : System.Void
 member Spellbound.Core.Operations.OperationRun.keepWaiting : override System.Boolean { get; }
 member Spellbound.Core.Operations.OperationRun.new()
+member Spellbound.Core.Operations.OperationSettings.AssetName : const System.String = "OperationSettings"
 member Spellbound.Core.Operations.OperationSettings.DefaultDraftsFolder : const System.String = "Assets/Drafts"
 member Spellbound.Core.Operations.OperationSettings.DefaultLedgerFolder : const System.String = "Assets/_Project/Ledger"
 member Spellbound.Core.Operations.OperationSettings.IsGroupDisabled(System.String) : System.Boolean
 member Spellbound.Core.Operations.OperationSettings.Load() : static Spellbound.Core.Operations.OperationSettings
-member Spellbound.Core.Operations.OperationSettings.ResourceName : const System.String = "OperationSettings"
-member Spellbound.Core.Operations.OperationSettings.bridgeAudiences : System.String[]
+member Spellbound.Core.Operations.OperationSettings.Validate(Spellbound.Core.Authoring.ValidationReport) : System.Void
 member Spellbound.Core.Operations.OperationSettings.checkBudgetMilliseconds : System.Int32
 member Spellbound.Core.Operations.OperationSettings.disabledGroups : System.String[]
 member Spellbound.Core.Operations.OperationSettings.draftsFolder : System.String
@@ -1189,6 +1160,7 @@ member Spellbound.Core.Operations.OperationSettings.maximumStoredValueLength : S
 member Spellbound.Core.Operations.OperationSettings.new()
 member Spellbound.Core.Operations.OperationSettings.stillnessDelayMilliseconds : System.Int32
 member Spellbound.Core.Operations.OperationSettings.trace : System.Boolean
+member Spellbound.Core.Operations.OperationSettings.windowAudiences : System.String[]
 member Spellbound.Core.Operations.OperationSeverity.Error : Spellbound.Core.Operations.OperationSeverity = 2
 member Spellbound.Core.Operations.OperationSeverity.Information : Spellbound.Core.Operations.OperationSeverity = 0
 member Spellbound.Core.Operations.OperationSeverity.Warning : Spellbound.Core.Operations.OperationSeverity = 1
@@ -1264,8 +1236,6 @@ member Spellbound.Core.Packages.Editor.PackageIdentityInspector.MustNotOwnCardNa
 member Spellbound.Core.Packages.Editor.PackageIdentityInspector.MustNotOwnCardTitle : const System.String = "What it must not own"
 member Spellbound.Core.Packages.Editor.PackageIdentityInspector.PackageCardName : const System.String = "spellbound-identity-package"
 member Spellbound.Core.Packages.Editor.PackageIdentityInspector.PackageCardTitle : const System.String = "What the package is"
-member Spellbound.Core.Packages.Editor.PackageIdentityInspector.ReportClassName : const System.String = "sb-package-identity__report"
-member Spellbound.Core.Packages.Editor.PackageIdentityInspector.ReportName : const System.String = "spellbound-identity-report"
 member Spellbound.Core.Packages.Editor.PackageIdentityInspector.SkeletonCardName : const System.String = "spellbound-identity-skeleton"
 member Spellbound.Core.Packages.Editor.PackageIdentityInspector.SkeletonCardTitle : const System.String = "Skeleton"
 member Spellbound.Core.Packages.Editor.PackageIdentityInspector.TextClassName : const System.String = "sb-package-identity__text"
@@ -1313,10 +1283,14 @@ member Spellbound.Core.Packing.DecodeLimits.new(System.Int32, System.Int32, Syst
 member Spellbound.Core.Packing.IPacker.Pack(ref System.Span<System.Byte>) : System.Void
 member Spellbound.Core.Packing.IPacker.Unpack(ref System.ReadOnlySpan<System.Byte>) : System.Void
 member Spellbound.Core.Packing.ISmartPacker.CreateNewInstance() : Spellbound.Core.Packing.ISmartPacker
+member Spellbound.Core.Packing.PackedLayoutFingerprint.Of(System.Type) : static System.UInt64
+member Spellbound.Core.Packing.PackedLayoutFingerprint.Of(System.Type, out System.Boolean) : static System.UInt64
 member Spellbound.Core.Packing.Packer.AreBytesEqual(System.Byte[], System.Byte[]) : static System.Boolean
 member Spellbound.Core.Packing.Packer.BuildPayload(Spellbound.Core.Packing.Packer.PackWriter) : static System.Byte[]
 member Spellbound.Core.Packing.Packer.BuildPayload(Spellbound.Core.Packing.Packer.PackWriter, in Spellbound.Core.Packing.PackingLimits) : static System.Byte[]
+member Spellbound.Core.Packing.Packer.EnsureRoom(ref System.Span<System.Byte>, System.Int32) : static System.Void
 member Spellbound.Core.Packing.Packer.FromBytes<T>(System.ReadOnlySpan<System.Byte>) : static T
+member Spellbound.Core.Packing.Packer.FromBytes<T>(System.ReadOnlySpan<System.Byte>, in Spellbound.Core.Packing.PackingLimits) : static T
 member Spellbound.Core.Packing.Packer.PackArray<T>(ref System.Span<System.Byte>, T[]) : static System.Void
 member Spellbound.Core.Packing.Packer.PackArrayToBytes<T>(T[]) : static System.Byte[]
 member Spellbound.Core.Packing.Packer.PackArrayToBytes<T>(T[], in Spellbound.Core.Packing.PackingLimits) : static System.Byte[]
@@ -1350,6 +1324,7 @@ member Spellbound.Core.Packing.Packer.ReadVarULong(ref System.ReadOnlySpan<Syste
 member Spellbound.Core.Packing.Packer.ReadVector2(ref System.ReadOnlySpan<System.Byte>) : static UnityEngine.Vector2
 member Spellbound.Core.Packing.Packer.ReadVector3(ref System.ReadOnlySpan<System.Byte>) : static UnityEngine.Vector3
 member Spellbound.Core.Packing.Packer.SmartListFromBytes<T>(System.Byte[]) : static System.Collections.Generic.List<T>
+member Spellbound.Core.Packing.Packer.SmartListFromBytes<T>(System.Byte[], in Spellbound.Core.Packing.PackingLimits) : static System.Collections.Generic.List<T>
 member Spellbound.Core.Packing.Packer.SmartListToBytes<T>(System.Collections.Generic.IReadOnlyList<T>) : static System.Byte[]
 member Spellbound.Core.Packing.Packer.SmartListToBytes<T>(System.Collections.Generic.IReadOnlyList<T>, in Spellbound.Core.Packing.PackingLimits) : static System.Byte[]
 member Spellbound.Core.Packing.Packer.SmartToBytes<T>(in T) : static System.Byte[]
@@ -1379,7 +1354,9 @@ member Spellbound.Core.Packing.Packer.TryReadVarUInt(ref System.ReadOnlySpan<Sys
 member Spellbound.Core.Packing.Packer.TryReadVarULong(ref System.ReadOnlySpan<System.Byte>, out System.UInt64) : static System.Boolean
 member Spellbound.Core.Packing.Packer.TryReadVector2(ref System.ReadOnlySpan<System.Byte>, out UnityEngine.Vector2) : static System.Boolean
 member Spellbound.Core.Packing.Packer.TryReadVector3(ref System.ReadOnlySpan<System.Byte>, out UnityEngine.Vector3) : static System.Boolean
+member Spellbound.Core.Packing.Packer.TrySmartUnpack<T>(System.Byte[], in Spellbound.Core.Packing.PackingLimits, out T) : static System.Boolean
 member Spellbound.Core.Packing.Packer.TrySmartUnpack<T>(System.Byte[], out T) : static System.Boolean
+member Spellbound.Core.Packing.Packer.TryUnpack<T>(System.ReadOnlySpan<System.Byte>, in Spellbound.Core.Packing.PackingLimits, out T) : static System.Boolean
 member Spellbound.Core.Packing.Packer.TryUnpack<T>(System.ReadOnlySpan<System.Byte>, out T) : static System.Boolean
 member Spellbound.Core.Packing.Packer.TryUnpackArray<T>(ref System.ReadOnlySpan<System.Byte>, System.Int32, out T[]) : static System.Boolean
 member Spellbound.Core.Packing.Packer.TryUnpackArray<T>(ref System.ReadOnlySpan<System.Byte>, in Spellbound.Core.Packing.DecodeLimits, out T[]) : static System.Boolean
@@ -1389,9 +1366,11 @@ member Spellbound.Core.Packing.Packer.TryUnpackList<T>(ref System.ReadOnlySpan<S
 member Spellbound.Core.Packing.Packer.TryUnpackList<T>(ref System.ReadOnlySpan<System.Byte>, in Spellbound.Core.Packing.DecodeLimits, out System.Collections.Generic.List<T>) : static System.Boolean
 member Spellbound.Core.Packing.Packer.UnpackArray<T>(ref System.ReadOnlySpan<System.Byte>) : static T[]
 member Spellbound.Core.Packing.Packer.UnpackArrayFromBytes<T>(System.Byte[]) : static T[]
+member Spellbound.Core.Packing.Packer.UnpackArrayFromBytes<T>(System.Byte[], in Spellbound.Core.Packing.PackingLimits) : static T[]
 member Spellbound.Core.Packing.Packer.UnpackIntList(ref System.ReadOnlySpan<System.Byte>) : static System.Collections.Generic.List<System.Int32>
 member Spellbound.Core.Packing.Packer.UnpackList<T>(ref System.ReadOnlySpan<System.Byte>) : static System.Collections.Generic.List<T>
 member Spellbound.Core.Packing.Packer.UnpackListFromBytes<T>(System.Byte[]) : static System.Collections.Generic.List<T>
+member Spellbound.Core.Packing.Packer.UnpackListFromBytes<T>(System.Byte[], in Spellbound.Core.Packing.PackingLimits) : static System.Collections.Generic.List<T>
 member Spellbound.Core.Packing.Packer.VarIntBytesOf(System.Int32) : static System.Int32
 member Spellbound.Core.Packing.Packer.VarIntBytesOf(System.Int64) : static System.Int32
 member Spellbound.Core.Packing.Packer.VarIntBytesOf(System.UInt32) : static System.Int32
@@ -1429,6 +1408,9 @@ member Spellbound.Core.Packing.PayloadDelta.LargestDeltaBytes(System.Int32) : st
 member Spellbound.Core.Packing.PayloadDelta.Pack(System.ReadOnlySpan<System.Byte>, System.ReadOnlySpan<System.Byte>, System.Span<System.Byte>, out System.Int32) : static System.Boolean
 member Spellbound.Core.Packing.PayloadDelta.TryReadUnpackedLength(System.ReadOnlySpan<System.Byte>, out System.Int32) : static System.Boolean
 member Spellbound.Core.Packing.PayloadDelta.TryUnpack(System.ReadOnlySpan<System.Byte>, System.ReadOnlySpan<System.Byte>, System.Span<System.Byte>, out System.Int32) : static System.Boolean
+member Spellbound.Core.Packing.PayloadLimitException.MaximumPayloadBytes : System.Int32 { get; }
+member Spellbound.Core.Packing.PayloadLimitException.PayloadType : System.Type { get; }
+member Spellbound.Core.Packing.PayloadLimitException.new(System.Type, System.Int32)
 member Spellbound.Core.Packing.PooledPackedBytes.Array : System.Byte[] { get; }
 member Spellbound.Core.Packing.PooledPackedBytes.Bytes : System.ReadOnlySpan<System.Byte> { get; }
 member Spellbound.Core.Packing.PooledPackedBytes.Dispose() : System.Void
@@ -1444,11 +1426,22 @@ member Spellbound.Core.Packing.Quantization.Step : System.Single { get; }
 member Spellbound.Core.Packing.SmartPackerExtensions.SmartPack(Spellbound.Core.Packing.ISmartPacker) : static System.Byte[]
 member Spellbound.Core.Packing.SmartPackerExtensions.SmartPack(Spellbound.Core.Packing.ISmartPacker, in Spellbound.Core.Packing.PackingLimits) : static System.Byte[]
 member Spellbound.Core.Packing.SmartPackerExtensions.SmartUnpack(System.Byte[]) : static Spellbound.Core.Packing.ISmartPacker
+member Spellbound.Core.Packing.SmartPackerExtensions.SmartUnpack(System.Byte[], in Spellbound.Core.Packing.PackingLimits) : static Spellbound.Core.Packing.ISmartPacker
 member Spellbound.Core.Packing.SmartPackerRegistry.GetHash(System.Type) : static System.UInt32
 member Spellbound.Core.Packing.SmartPackerRegistry.GetHash<T>() : static System.UInt32
 member Spellbound.Core.Packing.SmartPackerRegistry.TryCreateInstance(System.UInt32, out Spellbound.Core.Packing.ISmartPacker) : static System.Boolean
+member Spellbound.Core.Participants.ParticipantId.Equals(Spellbound.Core.Participants.ParticipantId) : System.Boolean
+member Spellbound.Core.Participants.ParticipantId.Equals(System.Object) : override System.Boolean
+member Spellbound.Core.Participants.ParticipantId.GetHashCode() : override System.Int32
+member Spellbound.Core.Participants.ParticipantId.IsNone : System.Boolean { get; }
+member Spellbound.Core.Participants.ParticipantId.None : static Spellbound.Core.Participants.ParticipantId { get; }
+member Spellbound.Core.Participants.ParticipantId.ToString() : override System.String
+member Spellbound.Core.Participants.ParticipantId.Value : readonly System.UInt64
+member Spellbound.Core.Participants.ParticipantId.new(System.UInt64)
+member Spellbound.Core.Participants.ParticipantId.op_Equality(Spellbound.Core.Participants.ParticipantId, Spellbound.Core.Participants.ParticipantId) : static System.Boolean
+member Spellbound.Core.Participants.ParticipantId.op_Inequality(Spellbound.Core.Participants.ParticipantId, Spellbound.Core.Participants.ParticipantId) : static System.Boolean
 member Spellbound.Core.Pipeline.PipelineCaller.Current : static Spellbound.Core.Operations.OperationCaller { get; }
-member Spellbound.Core.Pipeline.PipelineCaller.From(Spellbound.Core.Operations.OperationSettings) : static Spellbound.Core.Operations.OperationCaller
+member Spellbound.Core.Pipeline.PipelineCaller.GrantKey : const System.String = "Spellbound.Core.Bridge.Audiences"
 member Spellbound.Core.Pipeline.PipelineCaller.Name : const System.String = "pipeline"
 member Spellbound.Core.Pipeline.SpellboundRunCommand.Description : const System.String = "Runs one Spellbound operation line, the same text the in-game console accepts. Start with: core help"
 member Spellbound.Core.Pipeline.SpellboundRunCommand.LineDescription : const System.String = "The operation line, for example: core help"
@@ -1457,6 +1450,7 @@ member Spellbound.Core.Pipeline.SpellboundRunCommand.Tag : const System.String =
 member Spellbound.Core.Pipeline.SpellboundRunCommand.WorldDescription : const System.String = "The live world whose observations the operation records; leave it out to record into the one live world, or nowhere when several are live"
 member Spellbound.Core.Pipeline.SpellboundRunCommandPipeline08.CommandName : const System.String = "spellbound_run"
 member Spellbound.Core.Pipeline.SpellboundRunCommandPipeline08.Run(System.String, System.String) : static System.Threading.Tasks.Task<System.String>
+member Spellbound.Core.Pooling.PoolExtensions.Prewarm<T>(UnityEngine.Pool.IObjectPool<T>, System.Int32) : static System.Void
 member Spellbound.Core.ReferenceFrames.ConstantUpProvider.Field(in UnityEngine.Bounds) : Spellbound.Core.ReferenceFrames.UpField
 member Spellbound.Core.ReferenceFrames.ConstantUpProvider.UpAt(UnityEngine.Vector3) : UnityEngine.Vector3
 member Spellbound.Core.ReferenceFrames.ConstantUpProvider.new()
@@ -1525,6 +1519,23 @@ member Spellbound.Core.ReferenceFrames.UpGrid.OriginY : readonly System.Single
 member Spellbound.Core.ReferenceFrames.UpGrid.OriginZ : readonly System.Single
 member Spellbound.Core.ReferenceFrames.UpGrid.TryIndexOf(System.Single, System.Single, System.Single, out System.Int32) : System.Boolean
 member Spellbound.Core.ReferenceFrames.UpGrid.new(Unity.Collections.NativeArray<Spellbound.Core.ReferenceFrames.UpDirection>, System.Single, System.Single, System.Single, System.Single, System.Int32, System.Int32, System.Int32)
+member Spellbound.Core.Registries.AssetRegistry<TEntry>.All : System.Collections.Generic.IReadOnlyList<TEntry> { get; }
+member Spellbound.Core.Registries.AssetRegistry<TEntry>.Contains(System.UInt32) : System.Boolean
+member Spellbound.Core.Registries.AssetRegistry<TEntry>.Count : System.Int32 { get; }
+member Spellbound.Core.Registries.AssetRegistry<TEntry>.Dispose() : System.Void
+member Spellbound.Core.Registries.AssetRegistry<TEntry>.EnsureLoaded() : System.Void
+member Spellbound.Core.Registries.AssetRegistry<TEntry>.FromEntriesAsset<TEntries>(System.Func<TEntry, System.String>, System.Action<TEntry>) : static Spellbound.Core.Registries.AssetRegistry<TEntry>
+member Spellbound.Core.Registries.AssetRegistry<TEntry>.Get(System.String) : TEntry
+member Spellbound.Core.Registries.AssetRegistry<TEntry>.Get(System.UInt32) : TEntry
+member Spellbound.Core.Registries.AssetRegistry<TEntry>.GetHash(System.String) : System.UInt32
+member Spellbound.Core.Registries.AssetRegistry<TEntry>.GetName(System.UInt32) : System.String
+member Spellbound.Core.Registries.AssetRegistry<TEntry>.IsRegistered(System.String) : System.Boolean
+member Spellbound.Core.Registries.AssetRegistry<TEntry>.Reload() : System.Void
+member Spellbound.Core.Registries.AssetRegistry<TEntry>.Reset() : System.Void
+member Spellbound.Core.Registries.AssetRegistry<TEntry>.TryGet(System.UInt32, out TEntry) : System.Boolean
+member Spellbound.Core.Registries.AssetRegistry<TEntry>.TryGetHash(System.String, out System.UInt32) : System.Boolean
+member Spellbound.Core.Registries.AssetRegistry<TEntry>.TryGetName(System.UInt32, out System.String) : System.Boolean
+member Spellbound.Core.Registries.AssetRegistry<TEntry>.new(System.Func<System.Collections.Generic.IReadOnlyList<TEntry>>, System.Func<TEntry, System.String>, System.Action<TEntry>)
 member Spellbound.Core.Registries.HashRegistry<TEntry>.Add(TEntry) : System.Void
 member Spellbound.Core.Registries.HashRegistry<TEntry>.AddRange(System.Collections.Generic.IReadOnlyList<TEntry>) : System.Void
 member Spellbound.Core.Registries.HashRegistry<TEntry>.All : System.Collections.Generic.IReadOnlyList<TEntry> { get; }
@@ -1544,23 +1555,11 @@ member Spellbound.Core.Registries.IRegistry<TEntry>.Count : System.Int32 { get; 
 member Spellbound.Core.Registries.IRegistry<TEntry>.Get(System.UInt32) : TEntry
 member Spellbound.Core.Registries.IRegistry<TEntry>.TryGet(System.UInt32, out TEntry) : System.Boolean
 member Spellbound.Core.Registries.IRegistryEntry.Hash : System.UInt32 { get; }
+member Spellbound.Core.Registries.RegistryEntries<TEntry>.Entries : System.Collections.Generic.IReadOnlyList<TEntry> { get; }
+member Spellbound.Core.Registries.RegistryEntries<TEntry>.Excluded : System.Collections.Generic.IReadOnlyList<System.String> { get; }
+member Spellbound.Core.Registries.RegistryEntries<TEntry>.new()
 member Spellbound.Core.Registries.RegistryPacker.Read<TEntry>(ref System.ReadOnlySpan<System.Byte>, Spellbound.Core.Registries.IRegistry<TEntry>) : static TEntry
 member Spellbound.Core.Registries.RegistryPacker.Write(ref System.Span<System.Byte>, Spellbound.Core.Registries.IRegistryEntry) : static System.Void
-member Spellbound.Core.Registries.ResourceRegistry<TEntry>.All : System.Collections.Generic.IReadOnlyList<TEntry> { get; }
-member Spellbound.Core.Registries.ResourceRegistry<TEntry>.Contains(System.UInt32) : System.Boolean
-member Spellbound.Core.Registries.ResourceRegistry<TEntry>.Count : System.Int32 { get; }
-member Spellbound.Core.Registries.ResourceRegistry<TEntry>.EnsureLoaded() : System.Void
-member Spellbound.Core.Registries.ResourceRegistry<TEntry>.Get(System.String) : TEntry
-member Spellbound.Core.Registries.ResourceRegistry<TEntry>.Get(System.UInt32) : TEntry
-member Spellbound.Core.Registries.ResourceRegistry<TEntry>.GetHash(System.String) : System.UInt32
-member Spellbound.Core.Registries.ResourceRegistry<TEntry>.GetName(System.UInt32) : System.String
-member Spellbound.Core.Registries.ResourceRegistry<TEntry>.IsRegistered(System.String) : System.Boolean
-member Spellbound.Core.Registries.ResourceRegistry<TEntry>.Reload() : System.Void
-member Spellbound.Core.Registries.ResourceRegistry<TEntry>.Reset() : System.Void
-member Spellbound.Core.Registries.ResourceRegistry<TEntry>.TryGet(System.UInt32, out TEntry) : System.Boolean
-member Spellbound.Core.Registries.ResourceRegistry<TEntry>.TryGetHash(System.String, out System.UInt32) : System.Boolean
-member Spellbound.Core.Registries.ResourceRegistry<TEntry>.TryGetName(System.UInt32, out System.String) : System.Boolean
-member Spellbound.Core.Registries.ResourceRegistry<TEntry>.new(System.String, System.Func<TEntry, System.String>, System.Action<TEntry>, System.Func<System.String, TEntry[]>)
 member Spellbound.Core.Sampling.WeightedEntry<T>.candidate : T
 member Spellbound.Core.Sampling.WeightedEntry<T>.weight : System.Int32
 member Spellbound.Core.Sampling.WeightedTable<T>.Define(System.Collections.Generic.IEnumerable<Spellbound.Core.Sampling.WeightedEntry<T>>, System.Int32) : System.Void
@@ -1578,6 +1577,8 @@ member Spellbound.Core.Sampling.WeightedTableAsset<T>.TryPick(System.Random, out
 member Spellbound.Core.Sampling.WeightedTableAsset<T>.new()
 member Spellbound.Core.Sections.SectionAttribute.Name : System.String { get; }
 member Spellbound.Core.Sections.SectionAttribute.new(System.String)
+member Spellbound.Core.Settings.SettingsAsset.new()
+member Spellbound.Core.Settings.SettingsManifest.new()
 member Spellbound.Core.Simulation.GameTimeTickSource.Current() : Spellbound.Core.Simulation.Tick
 member Spellbound.Core.Simulation.GameTimeTickSource.ElapsedMicroseconds : System.Int64 { get; }
 member Spellbound.Core.Simulation.GameTimeTickSource.ElapsedSeconds : System.Double { get; }
@@ -1738,6 +1739,7 @@ member Spellbound.Core.Tooling.SingletonManager.GetSingletonInstance<T>() : stat
 member Spellbound.Core.Tooling.SingletonManager.RegisterSingleton<T>(T) : static System.Void
 member Spellbound.Core.Tooling.SingletonManager.TryGetSingletonInstance<T>(out T) : static System.Boolean
 member Spellbound.Core.Tooling.SingletonManager.UnregisterSingleton<T>() : static System.Void
+member Spellbound.Core.Tooling.TypeNames.Readable(System.Type) : static System.String
 member Spellbound.Core.UnityLedger.ChangelogScan.LinesBetween(System.String, System.String, System.String, System.Collections.Generic.IReadOnlyList<System.String>) : static System.Collections.Generic.IReadOnlyList<System.String>
 member Spellbound.Core.UnityLedger.LedgerCheck.ChangelogFileName : const System.String = "CHANGELOG.md"
 member Spellbound.Core.UnityLedger.LedgerCheck.ChangelogIndent : const System.String = "  "
@@ -1782,9 +1784,11 @@ member Spellbound.Core.UnityLedger.LedgerRowResult.Lines : System.Collections.Ge
 member Spellbound.Core.UnityLedger.LedgerRowResult.Row : Spellbound.Core.UnityLedger.LedgerRow { get; }
 member Spellbound.Core.UnityLedger.LedgerRowResult.new(Spellbound.Core.UnityLedger.LedgerRow, System.Boolean, System.Boolean, System.Collections.Generic.IReadOnlyList<System.String>)
 member Spellbound.Core.UnityLedger.LedgerSources.All(Spellbound.Core.Operations.OperationSettings, System.Collections.Generic.ICollection<System.String>) : static System.Collections.Generic.IReadOnlyList<Spellbound.Core.UnityLedger.LedgerRow>
+member Spellbound.Core.UnityLedger.LedgerSources.Package(Spellbound.Core.Operations.InstalledPackageDescription, System.Collections.Generic.ICollection<System.String>) : static System.Collections.Generic.IReadOnlyList<Spellbound.Core.UnityLedger.LedgerRow>
 member Spellbound.Core.UnityLedger.LedgerSources.ProjectFolder(Spellbound.Core.Operations.OperationSettings) : static System.String
 member Spellbound.Core.UnityLedger.LedgerSources.ProjectLedgerPattern : const System.String = "*.md"
 member Spellbound.Core.UnityLedger.LedgerSources.RowsIn(System.String) : static System.Collections.Generic.IReadOnlyList<System.String>
+member Spellbound.Core.UnityLedger.LedgerSources.SourceNames(Spellbound.Core.Operations.InstalledPackageDescription) : static System.Collections.Generic.IReadOnlyList<System.String>
 member Spellbound.Core.UnityLedger.LedgerSources.SourceNames(Spellbound.Core.Operations.OperationSettings) : static System.Collections.Generic.IReadOnlyList<System.String>
 member Spellbound.Core.UnityLedger.LedgerStaleness.DefaultSearch : const System.String = "What's new"
 member Spellbound.Core.UnityLedger.LedgerStaleness.DocumentationAddress : const System.String = "https://docs.unity3d.com/"
@@ -1800,40 +1804,45 @@ member Spellbound.Core.UnityLedger.LedgerTypePresence.Absent : Spellbound.Core.U
 member Spellbound.Core.UnityLedger.LedgerTypePresence.AssemblyNotLoaded : Spellbound.Core.UnityLedger.LedgerTypePresence = 2
 member Spellbound.Core.UnityLedger.LedgerTypePresence.Present : Spellbound.Core.UnityLedger.LedgerTypePresence = 0
 member Spellbound.Core.UnityLedger.LedgerVerdict.BuildsOn : Spellbound.Core.UnityLedger.LedgerVerdict = 1
+member Spellbound.Core.UnityLedger.LedgerVerdict.Decided : Spellbound.Core.UnityLedger.LedgerVerdict = 4
 member Spellbound.Core.UnityLedger.LedgerVerdict.Keeps : Spellbound.Core.UnityLedger.LedgerVerdict = 2
 member Spellbound.Core.UnityLedger.LedgerVerdict.Moved : Spellbound.Core.UnityLedger.LedgerVerdict = 0
 member Spellbound.Core.UnityLedger.LedgerVerdict.Watch : Spellbound.Core.UnityLedger.LedgerVerdict = 3
 member Spellbound.Core.UnityLedger.LedgerVerdicts.Text(Spellbound.Core.UnityLedger.LedgerVerdict) : static System.String
 member Spellbound.Core.UnityLedger.LedgerVerdicts.TryParse(System.String, out Spellbound.Core.UnityLedger.LedgerVerdict) : static System.Boolean
-member Spellbound.Core.Viewers.Viewer.CollisionRadius : readonly System.Single
-member Spellbound.Core.Viewers.Viewer.DetailRadius : readonly System.Single
-member Spellbound.Core.Viewers.Viewer.Id : readonly Spellbound.Core.Viewers.ViewerId
-member Spellbound.Core.Viewers.Viewer.Position : readonly UnityEngine.Vector3
-member Spellbound.Core.Viewers.Viewer.new(Spellbound.Core.Viewers.ViewerId, UnityEngine.Vector3, System.Single, System.Single)
-member Spellbound.Core.Viewers.ViewerHandler.Invoke(in Spellbound.Core.Viewers.Viewer) : System.Void
-member Spellbound.Core.Viewers.ViewerId.Equals(Spellbound.Core.Viewers.ViewerId) : System.Boolean
-member Spellbound.Core.Viewers.ViewerId.Equals(System.Object) : override System.Boolean
-member Spellbound.Core.Viewers.ViewerId.GetHashCode() : override System.Int32
-member Spellbound.Core.Viewers.ViewerId.IsNone : System.Boolean { get; }
-member Spellbound.Core.Viewers.ViewerId.None : static Spellbound.Core.Viewers.ViewerId { get; }
-member Spellbound.Core.Viewers.ViewerId.ToString() : override System.String
-member Spellbound.Core.Viewers.ViewerId.Value : readonly System.UInt32
-member Spellbound.Core.Viewers.ViewerId.new(System.UInt32)
-member Spellbound.Core.Viewers.ViewerId.op_Equality(Spellbound.Core.Viewers.ViewerId, Spellbound.Core.Viewers.ViewerId) : static System.Boolean
-member Spellbound.Core.Viewers.ViewerId.op_Inequality(Spellbound.Core.Viewers.ViewerId, Spellbound.Core.Viewers.ViewerId) : static System.Boolean
-member Spellbound.Core.Viewers.ViewerRegistry.Add(UnityEngine.Vector3, System.Single, System.Single) : Spellbound.Core.Viewers.ViewerId
-member Spellbound.Core.Viewers.ViewerRegistry.Added : event Spellbound.Core.Viewers.ViewerHandler
-member Spellbound.Core.Viewers.ViewerRegistry.Count : System.Int32 { get; }
-member Spellbound.Core.Viewers.ViewerRegistry.DefaultCapacity : const System.Int32 = 4
-member Spellbound.Core.Viewers.ViewerRegistry.Move(Spellbound.Core.Viewers.ViewerId, UnityEngine.Vector3) : System.Boolean
-member Spellbound.Core.Viewers.ViewerRegistry.Moved : event Spellbound.Core.Viewers.ViewerHandler
-member Spellbound.Core.Viewers.ViewerRegistry.Read(System.Collections.Generic.List<Spellbound.Core.Viewers.Viewer>) : System.Void
-member Spellbound.Core.Viewers.ViewerRegistry.Remove(Spellbound.Core.Viewers.ViewerId) : System.Boolean
-member Spellbound.Core.Viewers.ViewerRegistry.Removed : event Spellbound.Core.Viewers.ViewerHandler
-member Spellbound.Core.Viewers.ViewerRegistry.Update(Spellbound.Core.Viewers.ViewerId, UnityEngine.Vector3, System.Single, System.Single) : System.Boolean
-member Spellbound.Core.Viewers.ViewerRegistry.Viewers : System.ReadOnlySpan<Spellbound.Core.Viewers.Viewer> { get; }
-member Spellbound.Core.Viewers.ViewerRegistry.new()
-member Spellbound.Core.Viewers.ViewerRegistry.new(System.Int32)
+member Spellbound.Core.Viewpoints.Viewpoint.CollisionRadius : readonly System.Single
+member Spellbound.Core.Viewpoints.Viewpoint.DetailRadius : readonly System.Single
+member Spellbound.Core.Viewpoints.Viewpoint.Id : readonly Spellbound.Core.Viewpoints.ViewpointId
+member Spellbound.Core.Viewpoints.Viewpoint.Position : readonly UnityEngine.Vector3
+member Spellbound.Core.Viewpoints.Viewpoint.new(Spellbound.Core.Viewpoints.ViewpointId, UnityEngine.Vector3, System.Single, System.Single)
+member Spellbound.Core.Viewpoints.ViewpointHandler.Invoke(in Spellbound.Core.Viewpoints.Viewpoint) : System.Void
+member Spellbound.Core.Viewpoints.ViewpointId.Equals(Spellbound.Core.Viewpoints.ViewpointId) : System.Boolean
+member Spellbound.Core.Viewpoints.ViewpointId.Equals(System.Object) : override System.Boolean
+member Spellbound.Core.Viewpoints.ViewpointId.GetHashCode() : override System.Int32
+member Spellbound.Core.Viewpoints.ViewpointId.IsNone : System.Boolean { get; }
+member Spellbound.Core.Viewpoints.ViewpointId.None : static Spellbound.Core.Viewpoints.ViewpointId { get; }
+member Spellbound.Core.Viewpoints.ViewpointId.ToString() : override System.String
+member Spellbound.Core.Viewpoints.ViewpointId.Value : readonly System.UInt32
+member Spellbound.Core.Viewpoints.ViewpointId.new(System.UInt32)
+member Spellbound.Core.Viewpoints.ViewpointId.op_Equality(Spellbound.Core.Viewpoints.ViewpointId, Spellbound.Core.Viewpoints.ViewpointId) : static System.Boolean
+member Spellbound.Core.Viewpoints.ViewpointId.op_Inequality(Spellbound.Core.Viewpoints.ViewpointId, Spellbound.Core.Viewpoints.ViewpointId) : static System.Boolean
+member Spellbound.Core.Viewpoints.Viewpoints.Add(UnityEngine.Vector3, System.Single, System.Single) : Spellbound.Core.Viewpoints.ViewpointId
+member Spellbound.Core.Viewpoints.Viewpoints.Added : event Spellbound.Core.Viewpoints.ViewpointHandler
+member Spellbound.Core.Viewpoints.Viewpoints.All : System.ReadOnlySpan<Spellbound.Core.Viewpoints.Viewpoint> { get; }
+member Spellbound.Core.Viewpoints.Viewpoints.Count : System.Int32 { get; }
+member Spellbound.Core.Viewpoints.Viewpoints.DefaultCapacity : const System.Int32 = 4
+member Spellbound.Core.Viewpoints.Viewpoints.Move(Spellbound.Core.Viewpoints.ViewpointId, UnityEngine.Vector3) : System.Boolean
+member Spellbound.Core.Viewpoints.Viewpoints.Moved : event Spellbound.Core.Viewpoints.ViewpointHandler
+member Spellbound.Core.Viewpoints.Viewpoints.Read(System.Collections.Generic.List<Spellbound.Core.Viewpoints.Viewpoint>) : System.Void
+member Spellbound.Core.Viewpoints.Viewpoints.Remove(Spellbound.Core.Viewpoints.ViewpointId) : System.Boolean
+member Spellbound.Core.Viewpoints.Viewpoints.Removed : event Spellbound.Core.Viewpoints.ViewpointHandler
+member Spellbound.Core.Viewpoints.Viewpoints.Update(Spellbound.Core.Viewpoints.ViewpointId, UnityEngine.Vector3, System.Single, System.Single) : System.Boolean
+member Spellbound.Core.Viewpoints.Viewpoints.new()
+member Spellbound.Core.Viewpoints.Viewpoints.new(System.Int32)
+member Spellbound.Core.Window.Editor.OperationsPage.CreateContent() : override UnityEngine.UIElements.VisualElement
+member Spellbound.Core.Window.Editor.OperationsPage.Hidden() : override System.Void
+member Spellbound.Core.Window.Editor.OperationsPage.Shown() : override System.Void
+member Spellbound.Core.Window.Editor.OperationsPage.new()
 member Spellbound.Core.Window.Editor.SpellboundWindow.CreateShell(Spellbound.Core.Window.Editor.WindowPages, System.String) : virtual Spellbound.Core.Window.Editor.WindowShell
 member Spellbound.Core.Window.Editor.SpellboundWindow.CurrentPage : Spellbound.Core.Window.Editor.WindowPage { get; }
 member Spellbound.Core.Window.Editor.SpellboundWindow.MenuPath : const System.String = "Window/Spellbound"
@@ -1910,6 +1919,7 @@ type Spellbound.Core.Authoring.Editor.AuthoredKeyScan : sealed class
 type Spellbound.Core.Authoring.Editor.AuthoringOperations : static class
 type Spellbound.Core.Authoring.Editor.BannerSchedule : sealed class
 type Spellbound.Core.Authoring.Editor.DefinitionAssets : static class
+type Spellbound.Core.Authoring.Editor.DefinitionBanner : sealed class : UnityEngine.UIElements.VisualElement
 type Spellbound.Core.Authoring.Editor.DefinitionCheckDescription : sealed class
 type Spellbound.Core.Authoring.Editor.DefinitionCheckRegistry : sealed class
 type Spellbound.Core.Authoring.Editor.DefinitionDrafts : static class
@@ -1936,21 +1946,11 @@ type Spellbound.Core.Authoring.FindingSeverity : enum
 type Spellbound.Core.Authoring.IAuthoredDefinition : interface
 type Spellbound.Core.Authoring.ValidationFinding : sealed class
 type Spellbound.Core.Authoring.ValidationReport : sealed class
-type Spellbound.Core.Console.AttributeCommandRegistry : static class
-type Spellbound.Core.Console.ClearCommand : class : Spellbound.Core.Console.ICommand
-type Spellbound.Core.Console.CommandRegistry : class
-type Spellbound.Core.Console.CommandResult : struct
-type Spellbound.Core.Console.ConsoleCommandClassAttribute : class : System.Attribute
-type Spellbound.Core.Console.ConsoleLogger : static class
-type Spellbound.Core.Console.ConsoleUtilityCommandAttribute : class : System.Attribute
-type Spellbound.Core.Console.HelpCommand : class : Spellbound.Core.Console.ICommand
-type Spellbound.Core.Console.ICommand : interface
-type Spellbound.Core.Console.MethodCommandInfo : class
 type Spellbound.Core.Controls.Editor.ButtonVariants : static class
 type Spellbound.Core.Controls.Editor.ChipTones : static class
 type Spellbound.Core.Controls.Editor.ControlStyleSheet : static class
 type Spellbound.Core.Controls.Editor.EditorLook : static class
-type Spellbound.Core.Controls.Editor.EditorLookSettings : sealed class : UnityEngine.ScriptableObject
+type Spellbound.Core.Controls.Editor.EditorLookSettings : sealed class : UnityEngine.ScriptableObject, Spellbound.Core.Authoring.IAuthoredDefinition
 type Spellbound.Core.Controls.Editor.EditorLookSettingsWatcher : sealed class : UnityEditor.AssetPostprocessor
 type Spellbound.Core.Controls.Editor.EditorSkin : readonly struct : System.IEquatable<Spellbound.Core.Controls.Editor.EditorSkin>
 type Spellbound.Core.Controls.Editor.FindingAction : sealed class
@@ -1969,6 +1969,7 @@ type Spellbound.Core.CoreKit : static class
 type Spellbound.Core.CoreKit.Intents : static class
 type Spellbound.Core.CoreKit.Observations : static class
 type Spellbound.Core.CoreKit.Packing : static class
+type Spellbound.Core.CoreKit.Settings : static class
 type Spellbound.Core.CoreKit.Time : static class
 type Spellbound.Core.Ground.IOccupancySource : interface
 type Spellbound.Core.Ground.ISurfaceSource : interface
@@ -1978,7 +1979,6 @@ type Spellbound.Core.Ground.SurfaceSample : struct
 type Spellbound.Core.Ground.SurfaceScheduleResult : readonly struct
 type Spellbound.Core.Ground.SurfaceSourceExtensions : static class
 type Spellbound.Core.Hashing.StableHash : static class
-type Spellbound.Core.Intents.IntentActor : readonly struct : System.IEquatable<Spellbound.Core.Intents.IntentActor>
 type Spellbound.Core.Intents.IntentKey : struct : Spellbound.Core.Packing.IPacker, System.IEquatable<Spellbound.Core.Intents.IntentKey>
 type Spellbound.Core.Intents.IntentLedger : sealed class
 type Spellbound.Core.Intents.IntentLedgerCheck : enum
@@ -1991,13 +1991,11 @@ type Spellbound.Core.Logging.Editor.LogSettingsInspector : sealed class : UnityE
 type Spellbound.Core.Logging.Editor.LogSinkDescription : sealed class
 type Spellbound.Core.Logging.Editor.LogSinkDiscovery : static class
 type Spellbound.Core.Logging.FileSink : class : Spellbound.Core.Logging.ILogSink, System.IDisposable
-type Spellbound.Core.Logging.GameConsoleSink : class : Spellbound.Core.Logging.ILogSink
-type Spellbound.Core.Logging.IGameConsoleOutput : interface
 type Spellbound.Core.Logging.ILogSink : interface
 type Spellbound.Core.Logging.Log : static class
 type Spellbound.Core.Logging.Log.SinkSuspension : readonly struct : System.IDisposable
 type Spellbound.Core.Logging.LogBootstrap : static class
-type Spellbound.Core.Logging.LogConfig : class : UnityEngine.ScriptableObject
+type Spellbound.Core.Logging.LogConfig : class : Spellbound.Core.Settings.SettingsAsset, Spellbound.Core.Authoring.IAuthoredDefinition
 type Spellbound.Core.Logging.LogLevel : enum
 type Spellbound.Core.Logging.LogMessageTally : readonly struct
 type Spellbound.Core.Logging.LogSinkScope : readonly struct : System.IDisposable
@@ -2008,7 +2006,6 @@ type Spellbound.Core.Logging.SinkEntry : struct
 type Spellbound.Core.Logging.TallyingLogSink : class : Spellbound.Core.Logging.ILogSink
 type Spellbound.Core.Logging.UnityConsoleSink : class : Spellbound.Core.Logging.ILogSink
 type Spellbound.Core.Logging.UnityLogCapture : static class
-type Spellbound.Core.ObjectPooling.ObjectPool<T> : abstract class
 type Spellbound.Core.Observations.CoreObservations : static class
 type Spellbound.Core.Observations.Cost : sealed class
 type Spellbound.Core.Observations.CostScope : readonly struct : System.IDisposable
@@ -2023,6 +2020,7 @@ type Spellbound.Core.Observations.NativeObservationQueue : sealed class : System
 type Spellbound.Core.Observations.NativeObservationWriter : struct
 type Spellbound.Core.Observations.ObservationBudgetOverride : struct
 type Spellbound.Core.Observations.ObservationContext : sealed class : System.IDisposable
+type Spellbound.Core.Observations.ObservationContextKind : enum
 type Spellbound.Core.Observations.ObservationContexts : static class
 type Spellbound.Core.Observations.ObservationDeclaration : sealed class : Spellbound.Core.Registries.IRegistryEntry
 type Spellbound.Core.Observations.ObservationGuardPolicyOverride : struct
@@ -2034,6 +2032,7 @@ type Spellbound.Core.Observations.ObservationRateCap : struct
 type Spellbound.Core.Observations.ObservationRatio : readonly struct
 type Spellbound.Core.Observations.ObservationReading : readonly struct
 type Spellbound.Core.Observations.ObservationReason : readonly struct : System.IEquatable<Spellbound.Core.Observations.ObservationReason>
+type Spellbound.Core.Observations.ObservationReport : enum
 type Spellbound.Core.Observations.ObservationSettings : sealed class : UnityEngine.ScriptableObject, Spellbound.Core.Authoring.IAuthoredDefinition
 type Spellbound.Core.Observations.ObservationUnit : readonly struct : System.IEquatable<Spellbound.Core.Observations.ObservationUnit>
 type Spellbound.Core.Observations.Occurrence : sealed class
@@ -2059,6 +2058,7 @@ type Spellbound.Core.Operations.Editor.EditorInstalledPackages : static class
 type Spellbound.Core.Operations.Editor.LedgerOperations : static class
 type Spellbound.Core.Operations.Editor.PipelineBridgeCheck : static class
 type Spellbound.Core.Operations.Editor.PipelineBridgeRanges : static class
+type Spellbound.Core.Operations.IArgumentFormatter : interface
 type Spellbound.Core.Operations.IArgumentParser<T> : interface
 type Spellbound.Core.Operations.IArgumentTypeParser : interface
 type Spellbound.Core.Operations.IOperationRouter : interface
@@ -2080,9 +2080,10 @@ type Spellbound.Core.Operations.OperationGroupDescription : sealed class
 type Spellbound.Core.Operations.OperationHistoryEntry : sealed class
 type Spellbound.Core.Operations.OperationHost : sealed class
 type Spellbound.Core.Operations.OperationInvocation : sealed class
+type Spellbound.Core.Operations.OperationLineFormatter : static class
 type Spellbound.Core.Operations.OperationResult : sealed class
 type Spellbound.Core.Operations.OperationRun : sealed class : UnityEngine.CustomYieldInstruction
-type Spellbound.Core.Operations.OperationSettings : class : UnityEngine.ScriptableObject
+type Spellbound.Core.Operations.OperationSettings : class : Spellbound.Core.Settings.SettingsAsset, Spellbound.Core.Authoring.IAuthoredDefinition
 type Spellbound.Core.Operations.OperationSeverity : enum
 type Spellbound.Core.Operations.OperationStatistic : sealed class
 type Spellbound.Core.Operations.OperationStatus : enum
@@ -2096,18 +2097,22 @@ type Spellbound.Core.Packing.BitWriter : struct
 type Spellbound.Core.Packing.DecodeLimits : readonly struct
 type Spellbound.Core.Packing.IPacker : interface
 type Spellbound.Core.Packing.ISmartPacker : interface : Spellbound.Core.Packing.IPacker, Spellbound.Core.Registries.IRegistryEntry
+type Spellbound.Core.Packing.PackedLayoutFingerprint : static class
 type Spellbound.Core.Packing.Packer : static class
 type Spellbound.Core.Packing.Packer.PackWriter : delegate
 type Spellbound.Core.Packing.PackerIdAttribute : sealed class : System.Attribute
 type Spellbound.Core.Packing.PackingLimits : readonly struct
 type Spellbound.Core.Packing.PayloadDelta : static class
-type Spellbound.Core.Packing.PooledPackedBytes : sealed class : System.IDisposable
+type Spellbound.Core.Packing.PayloadLimitException : sealed class : System.InvalidOperationException
+type Spellbound.Core.Packing.PooledPackedBytes : readonly struct : System.IDisposable
 type Spellbound.Core.Packing.Quantization : readonly struct
 type Spellbound.Core.Packing.SmartPackerExtensions : static class
 type Spellbound.Core.Packing.SmartPackerRegistry : static class
+type Spellbound.Core.Participants.ParticipantId : readonly struct : System.IEquatable<Spellbound.Core.Participants.ParticipantId>
 type Spellbound.Core.Pipeline.PipelineCaller : static class
 type Spellbound.Core.Pipeline.SpellboundRunCommand : static class
 type Spellbound.Core.Pipeline.SpellboundRunCommandPipeline08 : static class
+type Spellbound.Core.Pooling.PoolExtensions : static class
 type Spellbound.Core.ReferenceFrames.ConstantUpProvider : sealed class : Spellbound.Core.ReferenceFrames.IUpProvider
 type Spellbound.Core.ReferenceFrames.IReferenceFrame : interface
 type Spellbound.Core.ReferenceFrames.IUpProvider : interface
@@ -2119,17 +2124,20 @@ type Spellbound.Core.ReferenceFrames.UpDirection : readonly struct
 type Spellbound.Core.ReferenceFrames.UpField : readonly struct
 type Spellbound.Core.ReferenceFrames.UpFieldForm : enum
 type Spellbound.Core.ReferenceFrames.UpGrid : readonly struct
+type Spellbound.Core.Registries.AssetRegistry<TEntry> : sealed class : Spellbound.Core.Registries.IRegistry<TEntry>, System.IDisposable
 type Spellbound.Core.Registries.HashRegistry<TEntry> : class : Spellbound.Core.Registries.IRegistry<TEntry>
 type Spellbound.Core.Registries.HashedAssetTools : static class
 type Spellbound.Core.Registries.HashedScriptableObject : abstract class : UnityEngine.ScriptableObject, Spellbound.Core.Registries.IRegistryEntry
 type Spellbound.Core.Registries.IRegistry<TEntry> : interface
 type Spellbound.Core.Registries.IRegistryEntry : interface
+type Spellbound.Core.Registries.RegistryEntries<TEntry> : abstract class : Spellbound.Core.Settings.SettingsAsset
 type Spellbound.Core.Registries.RegistryPacker : static class
-type Spellbound.Core.Registries.ResourceRegistry<TEntry> : sealed class : Spellbound.Core.Registries.IRegistry<TEntry>
 type Spellbound.Core.Sampling.WeightedEntry<T> : struct
 type Spellbound.Core.Sampling.WeightedTable<T> : class : UnityEngine.ISerializationCallbackReceiver
 type Spellbound.Core.Sampling.WeightedTableAsset<T> : abstract class : UnityEngine.ScriptableObject
 type Spellbound.Core.Sections.SectionAttribute : sealed class : System.Attribute
+type Spellbound.Core.Settings.SettingsAsset : abstract class : UnityEngine.ScriptableObject
+type Spellbound.Core.Settings.SettingsManifest : sealed class : UnityEngine.ScriptableObject
 type Spellbound.Core.Simulation.GameTimeTickSource : sealed class : Spellbound.Core.Simulation.IFixedStepTickSource, Spellbound.Core.Simulation.ITickSource
 type Spellbound.Core.Simulation.IFixedStepTickSource : interface : Spellbound.Core.Simulation.ITickSource
 type Spellbound.Core.Simulation.IIdentityAllocator : interface
@@ -2154,6 +2162,7 @@ type Spellbound.Core.Tooling.ObservableArrayChange<T> : readonly struct
 type Spellbound.Core.Tooling.ObservableArrayOperation : enum
 type Spellbound.Core.Tooling.SerializeReferenceDropdownAttribute : sealed class : UnityEngine.PropertyAttribute
 type Spellbound.Core.Tooling.SingletonManager : static class
+type Spellbound.Core.Tooling.TypeNames : static class
 type Spellbound.Core.UnityLedger.ChangelogScan : static class
 type Spellbound.Core.UnityLedger.LedgerCheck : sealed class
 type Spellbound.Core.UnityLedger.LedgerCheckResult : sealed class
@@ -2166,27 +2175,47 @@ type Spellbound.Core.UnityLedger.LedgerTable : static class
 type Spellbound.Core.UnityLedger.LedgerTypePresence : enum
 type Spellbound.Core.UnityLedger.LedgerVerdict : enum
 type Spellbound.Core.UnityLedger.LedgerVerdicts : static class
-type Spellbound.Core.Viewers.Viewer : readonly struct
-type Spellbound.Core.Viewers.ViewerHandler : delegate
-type Spellbound.Core.Viewers.ViewerId : readonly struct : System.IEquatable<Spellbound.Core.Viewers.ViewerId>
-type Spellbound.Core.Viewers.ViewerRegistry : sealed class
+type Spellbound.Core.Viewpoints.Viewpoint : readonly struct
+type Spellbound.Core.Viewpoints.ViewpointHandler : delegate
+type Spellbound.Core.Viewpoints.ViewpointId : readonly struct : System.IEquatable<Spellbound.Core.Viewpoints.ViewpointId>
+type Spellbound.Core.Viewpoints.Viewpoints : sealed class
+type Spellbound.Core.Window.Editor.OperationsPage : sealed class : Spellbound.Core.Window.Editor.WindowPage
 type Spellbound.Core.Window.Editor.SpellboundWindow : class : UnityEditor.EditorWindow
 type Spellbound.Core.Window.Editor.WindowPage : abstract class
 type Spellbound.Core.Window.Editor.WindowPageAttribute : sealed class : System.Attribute
 type Spellbound.Core.Window.Editor.WindowPageDescription : sealed class
 type Spellbound.Core.Window.Editor.WindowPages : sealed class
 type Spellbound.Core.Window.Editor.WindowShell : class : UnityEngine.UIElements.VisualElement
-stored Spellbound.Core.Intents.IntentKey a215907e
+stored Spellbound.Core.Intents.IntentKey 2e7cd802
+EditorLookSettings.excludedKeys : string list
+EditorLookSettings.styleSheets : PPtr<$StyleSheet> list
 GuardPolicy.holdSeconds : double
 GuardPolicy.repairs : int
 GuardPolicy.windowSeconds : double
 IntentLedgerSettings.departureGraceSeconds : double
 IntentLedgerSettings.windowSize : int
+LogConfig.captureUnityLog : bool
+LogConfig.fileQueueLimit : int
+LogConfig.globalLevel : Enum
+LogConfig.maximumFileBytes : int
+LogConfig.processName : string
+LogConfig.sinks : SinkEntry list
 ObservationSettings.budgets : ObservationBudgetOverride list
 ObservationSettings.guardPolicies : ObservationGuardPolicyOverride list
 ObservationSettings.qualityLevels : ObservationQualityLevelOverride list
 ObservationSettings.rateCaps : ObservationRateCap list
 ObservationSettings.recorderCells : int
+OperationSettings.checkBudgetMilliseconds : int
+OperationSettings.disabledGroups : string list
+OperationSettings.draftsFolder : string
+OperationSettings.ledgerFolder : string
+OperationSettings.maximumHistoryEntries : int
+OperationSettings.maximumLineLength : int
+OperationSettings.maximumResultLines : int
+OperationSettings.maximumStoredValueLength : int
+OperationSettings.stillnessDelayMilliseconds : int
+OperationSettings.trace : bool
+OperationSettings.windowAudiences : string list
 PackageIdentity.deterministicOutput : bool
 PackageIdentity.frontDoor : string
 PackageIdentity.hotPath : bool

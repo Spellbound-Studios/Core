@@ -13,11 +13,37 @@ namespace Spellbound.Core.Operations.Editor {
         [Operation("unity-ledger", UnityLedgerDescription, OperationEffect.Reads, Audience = OperationAudiences.Anyone)]
         public static OperationResult UnityLedger(OperationContext context,
             [Argument("True to print the lines for the Move issue form instead of the report.")]
-            bool moveForm = false) {
+            bool moveForm = false,
+            [Argument("The one installed package whose ledger to check; leave it out to check every installed "
+                      + "package's ledger and this project's own.")]
+            string package = null) {
             var settings = context.Host.Settings;
             var problems = new List<string>();
-            var rows = LedgerSources.All(settings, problems);
-            var sourceCount = LedgerSources.SourceNames(settings).Count;
+            IReadOnlyList<LedgerRow> rows;
+            int sourceCount;
+
+            if (string.IsNullOrWhiteSpace(package)) {
+                rows = LedgerSources.All(settings, problems);
+                sourceCount = LedgerSources.SourceNames(settings).Count;
+            }
+            else {
+                var installed = InstalledPackages.Find(package.Trim());
+
+                if (installed == null) {
+                    return OperationResult.Refused("the package " + package.Trim()
+                                                   + " is not a Spellbound package installed here");
+                }
+
+                rows = LedgerSources.Package(installed, problems);
+                sourceCount = LedgerSources.SourceNames(installed).Count;
+
+                if (sourceCount == 0) {
+                    problems.Add(AgentContextFile.PathFor(installed.Path) + ": the package " + installed.Name
+                                 + " has no Ledger section; the expected header is "
+                                 + string.Join(" | ", LedgerTable.Columns));
+                }
+            }
+
             var result = LedgerCheck.ForThisEditor().Run(rows, problems, sourceCount);
             var text = result.ToText();
 

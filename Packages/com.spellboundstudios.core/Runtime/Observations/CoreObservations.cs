@@ -13,7 +13,8 @@ namespace Spellbound.Core.Observations {
             + " for that step.");
 
         public static readonly Gauge IntentLedgerBytes = CoreKit.Observations.Gauge("core.intent.ledger_bytes",
-            "The bytes an intent ledger's windows hold: the actors held times the window size times twelve.",
+            "The bytes the intent windows' arrays hold: the windows of the actors held and the free windows kept"
+            + " for reuse.",
             ObservationUnit.Bytes);
 
         public static readonly Counter IntentRepeats = CoreKit.Observations.Counter("core.intent.repeats",
@@ -52,6 +53,11 @@ namespace Spellbound.Core.Observations {
 
         public static readonly Counter LogError = CoreKit.Observations.Counter("core.log.error",
             "A line was logged at the Error level. The reason is the call site.");
+
+        public static readonly Gauge LogDroppedLines = CoreKit.Observations.Gauge("core.log.dropped_lines",
+            "The lines this process's log file sink dropped, because its queue was full or the sink was closed."
+            + " The value is the total for the whole process since it started, set on every live world by the next"
+            + " line logged on the main thread.");
 
         internal static Counter LogCounter(LogLevel level) {
             switch (level) {

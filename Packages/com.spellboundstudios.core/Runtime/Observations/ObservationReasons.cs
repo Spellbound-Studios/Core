@@ -4,7 +4,6 @@ using System;
 using Spellbound.Core.Hashing;
 using Spellbound.Core.Logging;
 using Spellbound.Core.Registries;
-using UnityEngine;
 
 namespace Spellbound.Core.Observations {
     internal static class ObservationReasons {
@@ -46,11 +45,6 @@ namespace Spellbound.Core.Observations {
 
         internal static string Name(uint id) {
             return Names.TryGet(id, out var entry) ? entry.Name : null;
-        }
-
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetForPlaySession() {
-            Names.Clear();
         }
     }
 }

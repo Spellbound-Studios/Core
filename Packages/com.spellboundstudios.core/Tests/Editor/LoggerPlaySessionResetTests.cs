@@ -13,14 +13,12 @@ namespace Spellbound.Core.Editor.Tests {
         private ILogSink _editModeSinkBefore;
         private bool _captureStartedBefore;
         private LogLevel _captureLevelBefore;
-        private IGameConsoleOutput _gameConsoleOutputBefore;
 
         [SetUp]
         public void SuspendLogging() {
             _editModeSinkBefore = LogBootstrap.EditModeSink;
             _captureStartedBefore = UnityLogCapture.IsStarted;
             _captureLevelBefore = UnityLogCapture.MinimumLevel;
-            _gameConsoleOutputBefore = GameConsoleSink.Output;
             _suspension = Log.SuspendSinks();
         }
 
@@ -28,7 +26,6 @@ namespace Spellbound.Core.Editor.Tests {
         public void RestoreLogging() {
             Log.ClearSinks();
             _suspension.Dispose();
-            GameConsoleSink.Output = _gameConsoleOutputBefore;
             typeof(LogBootstrap).GetProperty(nameof(LogBootstrap.EditModeSink)).SetValue(null, _editModeSinkBefore);
             UnityLogCapture.Start(_captureLevelBefore);
 
@@ -68,15 +65,6 @@ namespace Spellbound.Core.Editor.Tests {
             Assert.IsNull(LogBootstrap.EditModeSink, "The play session reset kept the edit-mode sink.");
         }
 
-        [Test]
-        public void APlaySessionResetForgetsTheGameConsoleOutput() {
-            GameConsoleSink.Output = new SilentOutput();
-
-            ResetForPlaySession();
-
-            Assert.IsNull(GameConsoleSink.Output, "The play session reset kept the previous session's output.");
-        }
-
         private static void ResetForPlaySession() {
             var reset = typeof(LogBootstrap).GetMethod("Reset", PrivateStatic);
             Assert.IsNotNull(reset, "The log bootstrap has no play session reset.");
@@ -94,14 +82,8 @@ namespace Spellbound.Core.Editor.Tests {
 
             public void Initialize(LogConfig config) { }
 
-            public void Emit(LogLevel level, string source, string message, string member, int line,
+            public void Emit(LogLevel level, string world, string source, string message, string member, int line,
                 UnityEngine.Object context) { }
-        }
-
-        private sealed class SilentOutput : IGameConsoleOutput {
-            public void PrintLine(string message) { }
-
-            public void PrintError(string message) { }
         }
     }
 }

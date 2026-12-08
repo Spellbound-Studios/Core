@@ -6,6 +6,7 @@ using NUnit.Framework.Constraints;
 using Spellbound.Core.Intents;
 using Spellbound.Core.Observations;
 using Spellbound.Core.Packing;
+using Spellbound.Core.Participants;
 using UnityEngine.TestTools.Constraints;
 using Is = UnityEngine.TestTools.Constraints.Is;
 
@@ -15,40 +16,25 @@ namespace Spellbound.Core.Editor.Tests {
             0x08, 0x07, 0x06, 0x05, 0x04, 0x03, 0x02, 0x01, 0x0D, 0x0C, 0x0B, 0x0A
         };
 
-        private static readonly IntentKey GoldenKey = new IntentKey(new IntentActor(0x0102030405060708UL), 0x0A0B0C0Du);
-
-        [Test]
-        public void ActorNoneIsZero() {
-            Assert.AreEqual(0UL, IntentActor.None.Value);
-            Assert.AreEqual(IntentActor.None, default(IntentActor));
-            Assert.AreEqual("none", IntentActor.None.ToString());
-            Assert.AreEqual("42", new IntentActor(42).ToString());
-        }
-
-        [Test]
-        public void ActorsCompareByValue() {
-            Assert.AreEqual(new IntentActor(7), new IntentActor(7));
-            Assert.IsTrue(new IntentActor(7) == new IntentActor(7));
-            Assert.IsTrue(new IntentActor(7) != new IntentActor(8));
-            Assert.AreEqual(new IntentActor(7).GetHashCode(), new IntentActor(7).GetHashCode());
-        }
+        private static readonly IntentKey GoldenKey =
+            new IntentKey(new ParticipantId(0x0102030405060708UL), 0x0A0B0C0Du);
 
         [Test]
         public void KeyNoneIsTheDefault() {
             Assert.IsTrue(IntentKey.None.IsNone);
             Assert.AreEqual(IntentKey.None, default(IntentKey));
-            Assert.IsFalse(new IntentKey(new IntentActor(1), 1).IsNone);
-            Assert.IsFalse(new IntentKey(IntentActor.None, 1).IsNone);
+            Assert.IsFalse(new IntentKey(new ParticipantId(1), 1).IsNone);
+            Assert.IsFalse(new IntentKey(ParticipantId.None, 1).IsNone);
         }
 
         [Test]
-        public void KeysCompareByActorAndSequence() {
-            var key = new IntentKey(new IntentActor(3), 9);
-            Assert.AreEqual(key, new IntentKey(new IntentActor(3), 9));
-            Assert.IsTrue(key == new IntentKey(new IntentActor(3), 9));
-            Assert.IsTrue(key != new IntentKey(new IntentActor(3), 10));
-            Assert.IsTrue(key != new IntentKey(new IntentActor(4), 9));
-            Assert.AreEqual(key.GetHashCode(), new IntentKey(new IntentActor(3), 9).GetHashCode());
+        public void KeysCompareByParticipantAndSequence() {
+            var key = new IntentKey(new ParticipantId(3), 9);
+            Assert.AreEqual(key, new IntentKey(new ParticipantId(3), 9));
+            Assert.IsTrue(key == new IntentKey(new ParticipantId(3), 9));
+            Assert.IsTrue(key != new IntentKey(new ParticipantId(3), 10));
+            Assert.IsTrue(key != new IntentKey(new ParticipantId(4), 9));
+            Assert.AreEqual(key.GetHashCode(), new IntentKey(new ParticipantId(3), 9).GetHashCode());
         }
 
         [Test]

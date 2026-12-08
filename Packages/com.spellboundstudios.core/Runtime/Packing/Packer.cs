@@ -13,21 +13,33 @@ namespace Spellbound.Core.Packing {
         public delegate void PackWriter(ref Span<byte> buffer);
 
         private interface IPackStep {
+            Type PayloadType { get; }
+
             void Pack(ref Span<byte> buffer);
         }
 
         private readonly struct ValueStep<T> : IPackStep where T : IPacker {
+            private static readonly bool NamedByRuntimeType = typeof(T).IsInterface || typeof(T).IsAbstract;
+
             private readonly T _value;
 
             public ValueStep(T value) => _value = value;
+
+            public Type PayloadType => NamedByRuntimeType ? _value?.GetType() ?? typeof(T) : typeof(T);
 
             public void Pack(ref Span<byte> buffer) => _value.Pack(ref buffer);
         }
 
         private readonly struct WriterStep : IPackStep {
             private readonly PackWriter _writer;
+            private readonly Type _payloadType;
 
-            public WriterStep(PackWriter writer) => _writer = writer;
+            public WriterStep(PackWriter writer, Type payloadType) {
+                _writer = writer;
+                _payloadType = payloadType ?? typeof(PackWriter);
+            }
+
+            public Type PayloadType => _payloadType;
 
             public void Pack(ref Span<byte> buffer) => _writer(ref buffer);
         }
@@ -37,6 +49,8 @@ namespace Spellbound.Core.Packing {
 
             public ArrayStep(T[] items) => _items = items;
 
+            public Type PayloadType => typeof(T[]);
+
             public void Pack(ref Span<byte> buffer) => PackArray(ref buffer, _items);
         }
 
@@ -45,10 +59,14 @@ namespace Spellbound.Core.Packing {
 
             public ListStep(List<T> items) => _items = items;
 
+            public Type PayloadType => typeof(List<T>);
+
             public void Pack(ref Span<byte> buffer) => PackList(ref buffer, _items);
         }
 
         private readonly struct SmartStep<T> : IPackStep where T : ISmartPacker {
+            private static readonly bool NamedByRuntimeType = typeof(T).IsInterface || typeof(T).IsAbstract;
+
             private readonly T _value;
             private readonly uint _tag;
 
@@ -56,6 +74,8 @@ namespace Spellbound.Core.Packing {
                 _value = value;
                 _tag = tag;
             }
+
+            public Type PayloadType => NamedByRuntimeType ? _value?.GetType() ?? typeof(T) : typeof(T);
 
             public void Pack(ref Span<byte> buffer) {
                 WriteUInt(ref buffer, _tag);
@@ -68,11 +88,26 @@ namespace Spellbound.Core.Packing {
 
             public SmartListStep(IReadOnlyList<T> items) => _items = items;
 
+            public Type PayloadType => _items?.GetType() ?? typeof(IReadOnlyList<T>);
+
             public void Pack(ref Span<byte> buffer) => WriteSmartList(ref buffer, _items);
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static void EnsureRoom(ref Span<byte> buffer, int byteCount) {
+            if (buffer.Length < byteCount && !GrowingPackBuffer.TryGrow(ref buffer, byteCount)) {
+                ThrowNoRoom(byteCount);
+            }
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static void ThrowNoRoom(int byteCount) {
+            throw new ArgumentOutOfRangeException("buffer", "The buffer has no room for " + byteCount + " bytes.");
+        }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static void WriteByte(ref Span<byte> buffer, byte value) {
+            EnsureRoom(ref buffer, 1);
             buffer[0] = value;
             buffer = buffer[1..];
         }
@@ -97,6 +132,7 @@ namespace Spellbound.Core.Packing {
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static void WriteSByte(ref Span<byte> buffer, sbyte value) {
+            EnsureRoom(ref buffer, 1);
             buffer[0] = unchecked((byte)value);
             buffer = buffer[1..];
         }
@@ -121,6 +157,7 @@ namespace Spellbound.Core.Packing {
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static void WriteBool(ref Span<byte> buffer, bool value) {
+            EnsureRoom(ref buffer, 1);
             buffer[0] = value ? (byte)1 : (byte)0;
             buffer = buffer[1..];
         }
@@ -145,6 +182,7 @@ namespace Spellbound.Core.Packing {
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static void WriteShort(ref Span<byte> buffer, short value) {
+            EnsureRoom(ref buffer, sizeof(short));
             buffer[1] = (byte)(value >> 8);
             buffer[0] = (byte)value;
             buffer = buffer[sizeof(short)..];
@@ -169,6 +207,7 @@ namespace Spellbound.Core.Packing {
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static void WriteUShort(ref Span<byte> buffer, ushort value) {
+            EnsureRoom(ref buffer, sizeof(ushort));
             buffer[1] = (byte)(value >> 8);
             buffer[0] = (byte)value;
             buffer = buffer[sizeof(ushort)..];
@@ -193,6 +232,7 @@ namespace Spellbound.Core.Packing {
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static void WriteInt(ref Span<byte> buffer, int value) {
+            EnsureRoom(ref buffer, sizeof(int));
             buffer[3] = (byte)(value >> 24);
             buffer[2] = (byte)(value >> 16);
             buffer[1] = (byte)(value >> 8);
@@ -219,6 +259,7 @@ namespace Spellbound.Core.Packing {
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static void WriteUInt(ref Span<byte> buffer, uint value) {
+            EnsureRoom(ref buffer, sizeof(uint));
             buffer[3] = (byte)(value >> 24);
             buffer[2] = (byte)(value >> 16);
             buffer[1] = (byte)(value >> 8);
@@ -245,6 +286,7 @@ namespace Spellbound.Core.Packing {
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static void WriteLong(ref Span<byte> buffer, long value) {
+            EnsureRoom(ref buffer, sizeof(long));
             buffer[7] = (byte)(value >> 56);
             buffer[6] = (byte)(value >> 48);
             buffer[5] = (byte)(value >> 40);
@@ -277,6 +319,7 @@ namespace Spellbound.Core.Packing {
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static void WriteULong(ref Span<byte> buffer, ulong value) {
+            EnsureRoom(ref buffer, sizeof(ulong));
             buffer[7] = (byte)(value >> 56);
             buffer[6] = (byte)(value >> 48);
             buffer[5] = (byte)(value >> 40);
@@ -326,10 +369,8 @@ namespace Spellbound.Core.Packing {
         }
 
         public static void WriteVarUInt(ref Span<byte> buffer, uint value) {
-            if (!VarIntCodec.TryWrite(buffer, value, out var written)) {
-                throw new ArgumentOutOfRangeException(nameof(buffer), "The buffer has no room for the varint.");
-            }
-
+            EnsureRoom(ref buffer, VarIntCodec.BytesOf(value));
+            VarIntCodec.TryWrite(buffer, value, out var written);
             buffer = buffer[written..];
         }
 
@@ -363,10 +404,8 @@ namespace Spellbound.Core.Packing {
         }
 
         public static void WriteVarULong(ref Span<byte> buffer, ulong value) {
-            if (!VarIntCodec.TryWrite(buffer, value, out var written)) {
-                throw new ArgumentOutOfRangeException(nameof(buffer), "The buffer has no room for the varint.");
-            }
-
+            EnsureRoom(ref buffer, VarIntCodec.BytesOf(value));
+            VarIntCodec.TryWrite(buffer, value, out var written);
             buffer = buffer[written..];
         }
 
@@ -415,6 +454,7 @@ namespace Spellbound.Core.Packing {
             }
 
             var byteCount = Encoding.UTF8.GetByteCount(value);
+            EnsureRoom(ref buffer, sizeof(int) + byteCount);
             WriteInt(ref buffer, byteCount);
             Encoding.UTF8.GetBytes(value.AsSpan(), buffer);
             buffer = buffer[byteCount..];
@@ -521,6 +561,7 @@ namespace Spellbound.Core.Packing {
 
         public static void WriteBytes(ref Span<byte> buffer, byte[] data) {
             var length = data?.Length ?? 0;
+            EnsureRoom(ref buffer, sizeof(int) + length);
             WriteInt(ref buffer, length);
 
             if (length <= 0) {
@@ -532,6 +573,7 @@ namespace Spellbound.Core.Packing {
         }
 
         public static void WriteBytes(ref Span<byte> buffer, ReadOnlySpan<byte> data) {
+            EnsureRoom(ref buffer, sizeof(int) + data.Length);
             WriteInt(ref buffer, data.Length);
             data.CopyTo(buffer);
             buffer = buffer[data.Length..];
@@ -760,7 +802,12 @@ namespace Spellbound.Core.Packing {
         public static byte[] PackListToBytes<T>(List<T> items, in PackingLimits limits) where T : IPacker =>
             BuildBytes(new ListStep<T>(items), limits);
 
-        public static List<T> UnpackListFromBytes<T>(byte[] bytes) where T : IPacker, new() {
+        public static List<T> UnpackListFromBytes<T>(byte[] bytes) where T : IPacker, new() =>
+            UnpackListFromBytes<T>(bytes, PackingLimits.Default);
+
+        public static List<T> UnpackListFromBytes<T>(byte[] bytes, in PackingLimits limits) where T : IPacker, new() {
+            RefuseOverLimit<List<T>>(bytes?.Length ?? 0, limits);
+
             if (bytes == null || bytes.Length == 0) {
                 return new List<T>();
             }
@@ -789,7 +836,12 @@ namespace Spellbound.Core.Packing {
             return BuildBytes(new SmartStep<T>(obj, tag), limits);
         }
 
-        public static bool TrySmartUnpack<T>(byte[] data, out T value) where T : ISmartPacker, new() {
+        public static bool TrySmartUnpack<T>(byte[] data, out T value) where T : ISmartPacker, new() =>
+            TrySmartUnpack(data, PackingLimits.Default, out value);
+
+        public static bool TrySmartUnpack<T>(byte[] data, in PackingLimits limits, out T value)
+            where T : ISmartPacker, new() {
+            RefuseOverLimit<T>(data?.Length ?? 0, limits);
             value = new T();
 
             if (data == null || data.Length < sizeof(uint)) {
@@ -876,7 +928,12 @@ namespace Spellbound.Core.Packing {
             return BuildBytes(new SmartListStep<T>(items), limits);
         }
 
-        public static List<T> SmartListFromBytes<T>(byte[] bytes) where T : ISmartPacker {
+        public static List<T> SmartListFromBytes<T>(byte[] bytes) where T : ISmartPacker =>
+            SmartListFromBytes<T>(bytes, PackingLimits.Default);
+
+        public static List<T> SmartListFromBytes<T>(byte[] bytes, in PackingLimits limits) where T : ISmartPacker {
+            RefuseOverLimit<List<T>>(bytes?.Length ?? 0, limits);
+
             if (bytes == null || bytes.Length == 0) {
                 return new List<T>();
             }
@@ -896,14 +953,23 @@ namespace Spellbound.Core.Packing {
         public static byte[] ToBytes<T>(in T obj, in PackingLimits limits) where T : IPacker =>
             BuildBytes(new ValueStep<T>(obj), limits);
 
-        public static T FromBytes<T>(ReadOnlySpan<byte> bytes) where T : IPacker, new() {
+        public static T FromBytes<T>(ReadOnlySpan<byte> bytes) where T : IPacker, new() =>
+            FromBytes<T>(bytes, PackingLimits.Default);
+
+        public static T FromBytes<T>(ReadOnlySpan<byte> bytes, in PackingLimits limits) where T : IPacker, new() {
+            RefuseOverLimit<T>(bytes.Length, limits);
             var span = bytes;
             var obj = new T();
             obj.Unpack(ref span);
             return obj;
         }
 
-        public static bool TryUnpack<T>(ReadOnlySpan<byte> bytes, out T value) where T : IPacker, new() {
+        public static bool TryUnpack<T>(ReadOnlySpan<byte> bytes, out T value) where T : IPacker, new() =>
+            TryUnpack(bytes, PackingLimits.Default, out value);
+
+        public static bool TryUnpack<T>(ReadOnlySpan<byte> bytes, in PackingLimits limits, out T value)
+            where T : IPacker, new() {
+            RefuseOverLimit<T>(bytes.Length, limits);
             value = new T();
             var span = bytes;
 
@@ -917,6 +983,7 @@ namespace Spellbound.Core.Packing {
 
         public static bool TryPack<T>(in T value, Span<byte> destination, out int written) where T : IPacker {
             var span = destination;
+            var growing = GrowingPackBuffer.Suspend();
 
             try {
                 value.Pack(ref span);
@@ -924,6 +991,9 @@ namespace Spellbound.Core.Packing {
             catch (Exception e) when (IsOverflow(e)) {
                 written = 0;
                 return false;
+            }
+            finally {
+                GrowingPackBuffer.Resume(growing);
             }
 
             written = destination.Length - span.Length;
@@ -936,6 +1006,7 @@ namespace Spellbound.Core.Packing {
             }
 
             var span = destination;
+            var growing = GrowingPackBuffer.Suspend();
 
             try {
                 writer(ref span);
@@ -943,6 +1014,9 @@ namespace Spellbound.Core.Packing {
             catch (Exception e) when (IsOverflow(e)) {
                 written = 0;
                 return false;
+            }
+            finally {
+                GrowingPackBuffer.Resume(growing);
             }
 
             written = destination.Length - span.Length;
@@ -962,7 +1036,7 @@ namespace Spellbound.Core.Packing {
                 throw new ArgumentNullException(nameof(writer));
             }
 
-            return RentBytes(new WriterStep(writer), limits);
+            return RentBytes(new WriterStep(writer, typeof(PackWriter)), limits);
         }
 
         public static byte[] PackArrayToBytes<T>(T[] items) where T : IPacker =>
@@ -971,7 +1045,12 @@ namespace Spellbound.Core.Packing {
         public static byte[] PackArrayToBytes<T>(T[] items, in PackingLimits limits) where T : IPacker =>
             BuildBytes(new ArrayStep<T>(items), limits);
 
-        public static T[] UnpackArrayFromBytes<T>(byte[] bytes) where T : IPacker, new() {
+        public static T[] UnpackArrayFromBytes<T>(byte[] bytes) where T : IPacker, new() =>
+            UnpackArrayFromBytes<T>(bytes, PackingLimits.Default);
+
+        public static T[] UnpackArrayFromBytes<T>(byte[] bytes, in PackingLimits limits) where T : IPacker, new() {
+            RefuseOverLimit<T[]>(bytes?.Length ?? 0, limits);
+
             if (bytes == null || bytes.Length == 0) {
                 return Array.Empty<T>();
             }
@@ -1005,7 +1084,21 @@ namespace Spellbound.Core.Packing {
                 throw new ArgumentNullException(nameof(writer));
             }
 
-            return BuildBytes(new WriterStep(writer), limits);
+            return BuildBytes(new WriterStep(writer, typeof(PackWriter)), limits);
+        }
+
+        internal static byte[] BuildPayload(PackWriter writer, Type payloadType, in PackingLimits limits) {
+            if (writer == null) {
+                throw new ArgumentNullException(nameof(writer));
+            }
+
+            return BuildBytes(new WriterStep(writer, payloadType), limits);
+        }
+
+        private static void RefuseOverLimit<T>(int length, in PackingLimits limits) {
+            if (length > limits.MaximumPayloadBytes) {
+                throw new PayloadLimitException(typeof(T), limits.MaximumPayloadBytes);
+            }
         }
 
         private static bool TryUnpackItem<T>(ref T item, ref ReadOnlySpan<byte> buffer) where T : IPacker {
@@ -1025,48 +1118,62 @@ namespace Spellbound.Core.Packing {
         private static bool IsOverflow(Exception e) =>
             e is IndexOutOfRangeException || (e is ArgumentException && e is not ArgumentNullException);
 
-        private static byte[] BuildBytes<TStep>(in TStep step, in PackingLimits limits)
+        private static unsafe byte[] BuildBytes<TStep>(in TStep step, in PackingLimits limits)
             where TStep : struct, IPackStep {
-            if (limits.FirstRentBytes > limits.StackBufferBytes) {
-                Span<byte> stack = stackalloc byte[limits.StackBufferBytes];
-                var span = stack;
+            var capacity = limits.StackBufferBytes;
+            byte* stack = stackalloc byte[capacity];
+            var span = new Span<byte>(stack, capacity);
+            var previous = GrowingPackBuffer.EnterStack(stack, capacity, limits, step.PayloadType);
+            int restartBytes;
 
-                try {
-                    step.Pack(ref span);
-                    return stack[..(stack.Length - span.Length)].ToArray();
-                }
-                catch (Exception e) when (IsOverflow(e)) {
-                }
+            try {
+                step.Pack(ref span);
+                return GrowingPackBuffer.Written(span.Length).ToArray();
+            }
+            catch (Exception e) when (IsOverflow(e)) {
+                restartBytes = RestartBytes(step.PayloadType, limits);
+            }
+            finally {
+                GrowingPackBuffer.Leave(previous);
             }
 
-            using var rented = RentBytes(step, limits);
-            return rented.Bytes.ToArray();
+            using var restarted = RentBytes(step, limits, restartBytes);
+            return restarted.Bytes.ToArray();
         }
 
         private static PooledPackedBytes RentBytes<TStep>(in TStep step, in PackingLimits limits)
-            where TStep : struct, IPackStep {
-            var size = Math.Min(limits.FirstRentBytes, limits.MaximumPayloadBytes);
+            where TStep : struct, IPackStep =>
+            RentBytes(step, limits, Math.Min(limits.FirstRentBytes, limits.MaximumPayloadBytes));
 
+        private static PooledPackedBytes RentBytes<TStep>(in TStep step, in PackingLimits limits, int size)
+            where TStep : struct, IPackStep {
             while (true) {
                 var rented = ArrayPool<byte>.Shared.Rent(size);
                 var capacity = Math.Min(rented.Length, limits.MaximumPayloadBytes);
                 var span = rented.AsSpan(0, capacity);
+                var previous = GrowingPackBuffer.EnterRented(rented, capacity, limits, step.PayloadType);
 
                 try {
                     step.Pack(ref span);
-                    return new PooledPackedBytes(rented, capacity - span.Length);
+                    return GrowingPackBuffer.Detach(span.Length);
                 }
                 catch (Exception e) when (IsOverflow(e)) {
-                    ArrayPool<byte>.Shared.Return(rented);
+                    size = RestartBytes(step.PayloadType, limits);
                 }
-
-                if (size >= limits.MaximumPayloadBytes) {
-                    throw new InvalidOperationException(
-                        $"Payload exceeds the largest allowed payload of {limits.MaximumPayloadBytes} bytes.");
+                finally {
+                    GrowingPackBuffer.Leave(previous);
                 }
-
-                size = (int)Math.Min((long)size * 2, limits.MaximumPayloadBytes);
             }
+        }
+
+        private static int RestartBytes(Type payloadType, in PackingLimits limits) {
+            var reached = GrowingPackBuffer.Capacity;
+
+            if (reached >= limits.MaximumPayloadBytes) {
+                throw new PayloadLimitException(payloadType, limits.MaximumPayloadBytes);
+            }
+
+            return (int)Math.Min(Math.Max((long)reached * 2, limits.FirstRentBytes), limits.MaximumPayloadBytes);
         }
     }
 }

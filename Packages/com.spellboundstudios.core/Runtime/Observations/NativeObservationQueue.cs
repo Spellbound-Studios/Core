@@ -46,9 +46,12 @@ namespace Spellbound.Core.Observations {
             var head = *_head;
             var tail = Interlocked.Read(ref *_tail);
             var end = Math.Min(tail, head + Capacity);
+            var applied = 0;
 
             for (var index = head; index < end; index++) {
-                _context.ApplyQueued(in _entries[index % Capacity]);
+                if (_context.ApplyQueued(in _entries[index % Capacity]) == ObservationReport.Accepted) {
+                    applied++;
+                }
             }
 
             *_head = tail;
@@ -58,7 +61,7 @@ namespace Spellbound.Core.Observations {
                 CoreObservations.QueueDropped.Add(_context, dropped);
             }
 
-            return (int)(end - head);
+            return applied;
         }
 
         public void Dispose() {

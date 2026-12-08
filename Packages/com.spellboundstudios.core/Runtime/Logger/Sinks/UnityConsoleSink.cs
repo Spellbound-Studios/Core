@@ -9,9 +9,9 @@ namespace Spellbound.Core.Logging {
         public string DisplayName => DisplayNameValue;
         public void Initialize(LogConfig config) { }
 
-        public void Emit(LogLevel level, string source, string message, string member, int line,
+        public void Emit(LogLevel level, string world, string source, string message, string member, int line,
             UnityEngine.Object context) {
-            var formatted = $"[{source}.{member}:{line}] {message}";
+            var formatted = $"[{world}] [{source}.{member}:{line}] {message}";
 
             switch (level) {
                 case LogLevel.Verbose:

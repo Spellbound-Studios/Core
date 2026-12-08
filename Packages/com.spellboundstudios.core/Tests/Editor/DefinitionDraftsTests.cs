@@ -164,7 +164,7 @@ namespace Spellbound.Core.Editor.Tests {
             StringAssert.Contains(first.Path + " exists already", again);
             Assert.IsNull(DefinitionDrafts.Revise(first.Asset, _settings, out var ofDraft));
             StringAssert.Contains("is in the drafts folder", ofDraft);
-            var plain = ScriptableObject.CreateInstance<OperationSettings>();
+            var plain = ScriptableObject.CreateInstance<FixturePlainAsset>();
             AssetDatabase.CreateAsset(plain, _folder.Path + "/Plain.asset");
             Assert.IsNull(DefinitionDrafts.Revise(plain, _settings, out var ofPlain));
             StringAssert.Contains("does not implement IAuthoredDefinition", ofPlain);

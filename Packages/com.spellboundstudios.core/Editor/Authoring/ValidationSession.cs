@@ -23,22 +23,12 @@ namespace Spellbound.Core.Authoring.Editor {
 
         public static ObservationContext BannerObservations {
             get {
-                if (_bannerObservations == null || !IsLive(_bannerObservations)) {
-                    _bannerObservations = CoreKit.Observations.CreateContext(BannerObservationsName);
+                if (_bannerObservations == null || _bannerObservations.IsDisposed) {
+                    _bannerObservations = ObservationContexts.CreateEditorContext(BannerObservationsName);
                 }
 
                 return _bannerObservations;
             }
-        }
-
-        private static bool IsLive(ObservationContext context) {
-            foreach (var live in ObservationContexts.All) {
-                if (ReferenceEquals(live, context)) {
-                    return true;
-                }
-            }
-
-            return false;
         }
     }
 }

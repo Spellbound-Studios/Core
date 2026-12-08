@@ -1,22 +1,18 @@
 // Copyright (c) Spellbound Studios. All rights reserved.
 
-using System.Collections;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.Linq;
 using NUnit.Framework;
 using Spellbound.Core.Controls.Editor;
 using Spellbound.Core.Packages.Editor;
 using UnityEditor.UIElements;
 using UnityEngine;
-using UnityEngine.TestTools;
 using UnityEngine.UIElements;
 
 namespace Spellbound.Core.Editor.Tests {
     public class PackageIdentityInspectorTests {
         private const string Job = "Gives a game one plain thing.";
         private const string IdentityName = "Fixture Identity";
-        private const int StillnessWaitMilliseconds = 3000;
 
         private PackageIdentity _identity;
         private UnityEditor.Editor _inspector;
@@ -47,7 +43,7 @@ namespace Spellbound.Core.Editor.Tests {
         }
 
         [Test]
-        public void AHeaderNamesThePackageAndTheFourCardsThenTheReportFollow() {
+        public void AHeaderNamesThePackageAndTheFourCardsFollowWithNoReportOfItsOwn() {
             _identity.job = Job;
             var root = Draw();
             Assert.IsTrue(root.ClassListContains(PackageIdentityInspector.ClassName));
@@ -65,9 +61,8 @@ namespace Spellbound.Core.Editor.Tests {
             CollectionAssert.AreEqual(
                 new[] { "What the package is", "What it must not own", "How it is checked", "Skeleton" },
                 cards.Select(card => card.Title).ToArray());
-            var report = root.Q<ReportView>(PackageIdentityInspector.ReportName);
-            Assert.IsNotNull(report);
-            Assert.AreSame(report, root[root.childCount - 1]);
+            Assert.IsNull(root.Q<ReportView>());
+            Assert.AreSame(cards.Last(), root[root.childCount - 1]);
         }
 
         [Test]
@@ -140,46 +135,6 @@ namespace Spellbound.Core.Editor.Tests {
                 "paused");
         }
 
-        [Test]
-        public void TheReportShowsAFindingForAnEmptyJobAndNoneOnceTheJobIsSet() {
-            var report = Draw().Q<ReportView>(PackageIdentityInspector.ReportName);
-            CollectionAssert.AreEqual(new[] { PackageIdentity.JobEmptyCode }, CodesIn(report));
-            StringAssert.StartsWith("checks: " + nameof(PackageIdentity),
-                report.Q<Label>(className: ReportView.ChecksClassName).text);
-            var job = _inspector.serializedObject.FindProperty(nameof(PackageIdentity.job));
-            job.stringValue = Job;
-            _inspector.serializedObject.ApplyModifiedPropertiesWithoutUndo();
-            report = _inspector.CreateInspectorGUI().Q<ReportView>(PackageIdentityInspector.ReportName);
-            CollectionAssert.IsEmpty(CodesIn(report));
-            Assert.AreEqual(report.EmptyText, report.Q<Label>(className: ReportView.EmptyClassName).text);
-        }
-
-        [UnityTest]
-        public IEnumerator TheReportFollowsAFieldOnceTheAssetHasBeenStill() {
-            var root = Draw();
-            var window = ControlTestWindow.Open(root);
-
-            try {
-                Assert.IsNotNull(root.panel, "the test window gave the inspector no panel");
-                var report = root.Q<ReportView>(PackageIdentityInspector.ReportName);
-                CollectionAssert.AreEqual(new[] { PackageIdentity.JobEmptyCode }, CodesIn(report));
-                _identity.job = Job;
-                ((TextField)FieldFor(root, nameof(PackageIdentity.job))).value = Job;
-                CollectionAssert.AreEqual(new[] { PackageIdentity.JobEmptyCode }, CodesIn(report));
-                var stopwatch = Stopwatch.StartNew();
-
-                while (CodesIn(report).Count > 0 && stopwatch.ElapsedMilliseconds < StillnessWaitMilliseconds) {
-                    yield return null;
-                }
-
-                CollectionAssert.IsEmpty(CodesIn(report));
-                Assert.AreEqual(IdentityName, ((HeaderBar)root[0]).Title);
-            }
-            finally {
-                window.Close();
-            }
-        }
-
         private VisualElement Draw() {
             _inspector = UnityEditor.Editor.CreateEditor(_identity);
             return _inspector.CreateInspectorGUI();
@@ -211,10 +166,6 @@ namespace Spellbound.Core.Editor.Tests {
             Assert.IsNotNull(choice, field + " is not a dropdown");
             CollectionAssert.AreEqual(expected, choice.choices, field);
             Assert.AreEqual(shown, choice.value, field);
-        }
-
-        private static List<string> CodesIn(ReportView report) {
-            return report.FindingRows.Select(row => row.Q<Label>(className: ReportView.CodeClassName).text).ToList();
         }
     }
 }

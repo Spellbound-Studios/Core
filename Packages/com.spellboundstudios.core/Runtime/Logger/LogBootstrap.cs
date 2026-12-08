@@ -1,26 +1,59 @@
 ﻿// Copyright (c) Spellbound Studios. All rights reserved.
 
 using System;
+using System.Collections.Generic;
+using Spellbound.Core.Settings;
 using UnityEngine;
 
 namespace Spellbound.Core.Logging {
     public static class LogBootstrap {
-        private const string ConfigResourcePath = "LogConfig";
         private const string BootstrapSource = "LogBootstrap";
 
-        private const string NoConfigWarning =
-                "No LogConfig found at Resources/LogConfig. Using default config " +
-                "(Error level, Unity Console sink). Create one via Create > Spellbound > Log Config.";
+        private const string NoSettingsNotice =
+                "No log settings assigned. Using defaults. Assign one under Project Settings > Spellbound.";
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        internal const string NoSettingsNoticeSessionKey = "Spellbound.Core.Logging.NoSettingsNoticeShown";
+
+        private static readonly List<ILogSink> PlaySinks = new List<ILogSink>();
+
+        public static string ProcessName { get; set; }
+
+        public static string LogFilePath => FileSink.NewestOpenFilePath;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterAssembliesLoaded)]
         private static void Initialize() {
+#if UNITY_EDITOR
+            _playSessionConfigured = true;
+#endif
+            CoreKit.Settings.Changed -= OnSettingsChanged;
+            CoreKit.Settings.Changed += OnSettingsChanged;
+
+            if (!CoreKit.Settings.TryGet(out LogConfig _) && FirstNoSettingsNotice())
+                Debug.Log(NoSettingsLine());
+
+            ConfigurePlaySinks();
+        }
+
+        private static void OnSettingsChanged(Type settingsType, SettingsAsset settings) {
+            if (settingsType != typeof(LogConfig))
+                return;
+
+#if UNITY_EDITOR
+            if (!_playSessionConfigured) {
+                RegisterEditModeSink();
+                return;
+            }
+#endif
+            ConfigurePlaySinks();
+        }
+
+        private static void ConfigurePlaySinks() {
             Reset();
+            ApplyFloorLevel();
 
-            var config = Resources.Load<LogConfig>(ConfigResourcePath);
-
-            if (config == null) {
-                config = CreateDefaultConfig();
-                Debug.LogWarning($"[{BootstrapSource}] {NoConfigWarning}");
+            if (!CoreKit.Settings.TryGet(out LogConfig config)) {
+                AddPlaySink(new UnityConsoleSink(), CoreKit.Settings.Get<LogConfig>(), LogLevel.Error);
+                return;
             }
 
             RegisterEnabledSinks(config);
@@ -29,22 +62,66 @@ namespace Spellbound.Core.Logging {
                 UnityLogCapture.Start(config);
         }
 
+        private static void ApplyFloorLevel() {
+            Log.FloorLevel = CoreKit.Settings.TryGet(out LogConfig config) ? config.globalLevel : LogLevel.Verbose;
+        }
+
+        private static bool FirstNoSettingsNotice() {
+#if UNITY_EDITOR
+            if (UnityEditor.SessionState.GetBool(NoSettingsNoticeSessionKey, false))
+                return false;
+
+            UnityEditor.SessionState.SetBool(NoSettingsNoticeSessionKey, true);
+#endif
+            return true;
+        }
+
+        private static string NoSettingsLine() {
+#if UNITY_EDITOR
+            var path = OnlyLogSettingsPathUnderAssets();
+
+            if (path != null)
+                return NoSettingsNotice + " The project has one at " + path + ".";
+#endif
+            return NoSettingsNotice;
+        }
+
         private static void Reset() {
             UnityLogCapture.Reset();
             Log.ClearSinks();
-            GameConsoleSink.Output = null;
+            DisposePlaySinks();
 #if UNITY_EDITOR
             EditModeSink = null;
 #endif
         }
 
+        private static void AddPlaySink(ILogSink sink, LogConfig config, LogLevel filterLevel) {
+            PlaySinks.Add(sink);
+            Log.AddSink(sink, config, filterLevel);
+        }
+
+        private static void DisposePlaySinks() {
+            foreach (var sink in PlaySinks) {
+                if (sink is IDisposable disposable)
+                    disposable.Dispose();
+            }
+
+            PlaySinks.Clear();
+        }
+
 #if UNITY_EDITOR
+        private static readonly List<ILogSink> EditModeRegistrations = new List<ILogSink>();
+
+        private static bool _playSessionConfigured;
+
         public static ILogSink EditModeSink { get; private set; }
 
         [UnityEditor.InitializeOnLoadMethod]
         private static void InitializeInEditor() {
             UnityEditor.EditorApplication.playModeStateChanged -= OnPlayModeStateChanged;
             UnityEditor.EditorApplication.playModeStateChanged += OnPlayModeStateChanged;
+            CoreKit.Settings.Changed -= OnSettingsChanged;
+            CoreKit.Settings.Changed += OnSettingsChanged;
 
             if (!UnityEditor.EditorApplication.isPlayingOrWillChangePlaymode)
                 RegisterEditModeSink();
@@ -54,50 +131,85 @@ namespace Spellbound.Core.Logging {
             if (state != UnityEditor.PlayModeStateChange.EnteredEditMode)
                 return;
 
+            _playSessionConfigured = false;
             UnityLogCapture.Stop();
             Log.ClearSinks();
+            DisposePlaySinks();
             RegisterEditModeSink();
         }
 
         public static void RegisterEditModeSink() {
+            ApplyFloorLevel();
+
             if (EditModeSink != null)
                 Log.RemoveSink(EditModeSink);
 
-            var config = Resources.Load<LogConfig>(ConfigResourcePath);
+            var config = CoreKit.Settings.Get<LogConfig>();
             EditModeSink = new UnityConsoleSink();
-            Log.AddSink(EditModeSink, config, EditModeFilterLevel(config));
+            Log.AddSink(EditModeSink, config, EditModeFilterLevel(config, typeof(UnityConsoleSink)));
+
+            foreach (var sink in EditModeRegistrations)
+                AddEditModeRegistration(sink, config);
         }
 
-        private static LogLevel EditModeFilterLevel(LogConfig config) {
+        public static void RegisterEditModeSink(ILogSink sink) {
+            if (sink == null)
+                return;
+
+            if (!EditModeRegistrations.Contains(sink))
+                EditModeRegistrations.Add(sink);
+
+            if (_playSessionConfigured || UnityEditor.EditorApplication.isPlayingOrWillChangePlaymode)
+                return;
+
+            AddEditModeRegistration(sink, CoreKit.Settings.Get<LogConfig>());
+        }
+
+        public static void UnregisterEditModeSink(ILogSink sink) {
+            if (sink == null)
+                return;
+
+            EditModeRegistrations.Remove(sink);
+            Log.RemoveSink(sink);
+        }
+
+        private static void AddEditModeRegistration(ILogSink sink, LogConfig config) {
+            Log.RemoveSink(sink);
+            Log.AddSink(sink, config, EditModeFilterLevel(config, sink.GetType()));
+        }
+
+        private static LogLevel EditModeFilterLevel(LogConfig config, Type sinkType) {
             if (config == null || config.sinks == null)
                 return LogLevel.Verbose;
 
-            var consoleSinkTypeName = typeof(UnityConsoleSink).AssemblyQualifiedName;
+            var sinkTypeName = sinkType.AssemblyQualifiedName;
 
             foreach (var entry in config.sinks) {
-                if (string.Equals(entry.qualifiedTypeName, consoleSinkTypeName, StringComparison.Ordinal))
+                if (string.Equals(entry.qualifiedTypeName, sinkTypeName, StringComparison.Ordinal))
                     return entry.filterLevel;
             }
 
             return LogLevel.Verbose;
         }
-#endif
 
-        private static LogConfig CreateDefaultConfig() {
-            var config = ScriptableObject.CreateInstance<LogConfig>();
-            config.globalLevel = LogLevel.Error;
-            config.logFileName = "spellbound.log";
+        private static string OnlyLogSettingsPathUnderAssets() {
+            string found = null;
 
-            config.sinks = new[] {
-                new SinkEntry {
-                    qualifiedTypeName = typeof(UnityConsoleSink).AssemblyQualifiedName,
-                    displayName = new UnityConsoleSink().DisplayName,
-                    enabled = true
-                }
-            };
+            foreach (var guid in UnityEditor.AssetDatabase.FindAssets("t:" + nameof(LogConfig), new[] { "Assets" })) {
+                var path = UnityEditor.AssetDatabase.GUIDToAssetPath(guid);
 
-            return config;
+                if (!typeof(LogConfig).IsAssignableFrom(UnityEditor.AssetDatabase.GetMainAssetTypeAtPath(path)))
+                    continue;
+
+                if (found != null && found != path)
+                    return null;
+
+                found = path;
+            }
+
+            return found;
         }
+#endif
 
         private static void RegisterEnabledSinks(LogConfig config) {
             foreach (var entry in config.sinks) {
@@ -117,7 +229,7 @@ namespace Spellbound.Core.Logging {
 
                 try {
                     var sink = (ILogSink)Activator.CreateInstance(type);
-                    Log.AddSink(sink, config, entry.filterLevel);
+                    AddPlaySink(sink, config, entry.filterLevel);
                 }
                 catch (Exception ex) {
                     Debug.LogError(

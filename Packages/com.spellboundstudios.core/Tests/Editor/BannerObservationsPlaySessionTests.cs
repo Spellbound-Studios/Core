@@ -44,13 +44,15 @@ namespace Spellbound.Core.Editor.Tests {
 
         [Test]
         public void TheBannerContextIsLiveAfterAPlaySessionReset() {
-            Assert.IsTrue(IsAmong(BannerObservations(), ObservationContexts.All),
-                "The banner context was not live before the reset.");
+            var before = BannerObservations();
+            Assert.IsFalse(before.IsDisposed, "The banner context was not live before the reset.");
 
             ResetObservationContexts();
 
-            Assert.IsTrue(IsAmong(BannerObservations(), ObservationContexts.All),
-                "The banner context kept a context the play session reset dropped from the live list.");
+            Assert.AreSame(before, BannerObservations(), "The play session reset replaced the banner context.");
+            Assert.IsFalse(BannerObservations().IsDisposed, "The banner context was closed by the reset.");
+            Assert.IsFalse(IsAmong(BannerObservations(), ObservationContexts.All),
+                "The banner context is listed among the worlds.");
         }
 
         private static ObservationContext BannerObservations() {

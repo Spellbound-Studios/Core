@@ -27,10 +27,14 @@ namespace Spellbound.Core.Logging.Editor {
 
         private const string HeaderLabel = "Spellbound Log Configuration";
         private const string GlobalLabel = "Log Level";
-        private const string LevelSubtitle = "Minimum severity compiled into all Spellbound packages.";
+        private const string LevelSubtitle = "Minimum severity compiled into all Spellbound packages, and the floor "
+            + "for every sink: a line below it reaches no sink, whatever the sink's own filter level.";
         private const string FileLabel = "File Output";
-        private const string FileSubtitle = "Name of the log file written to the persistent data path.";
-        private const string FileNameLabel = "Log File Name";
+        private const string FileSubtitle =
+            "Names this process's log file, spellbound.<process name>.log, in the persistent data path.";
+        private const string ProcessNameLabel = "Process name";
+        private const string QueueLimitLabel = "Queue limit";
+        private const string MaximumFileBytesLabel = "Largest file in bytes";
         private const string CaptureLabel = "Unity Log";
         private const string CaptureSubtitle =
             "Routes Debug.Log, warnings, errors and exceptions through the sinks below.";
@@ -73,7 +77,8 @@ namespace Spellbound.Core.Logging.Editor {
             root.Add(new HeaderBar(HeaderLabel));
             root.Add(Card(LevelCardName, GlobalLabel, Line(LevelSubtitle, SubtitleClassName), levelField,
                 description));
-            root.Add(Card(FileCardName, FileLabel, Line(FileSubtitle, SubtitleClassName), FileNameField()));
+            root.Add(Card(FileCardName, FileLabel, Line(FileSubtitle, SubtitleClassName), ProcessNameField(),
+                QueueLimitField(), MaximumFileBytesField()));
             root.Add(Card(CaptureCardName, CaptureLabel, Line(CaptureSubtitle, SubtitleClassName), CaptureToggle()));
             root.Add(Card(SinksCardName, SinksLabel, Line(SinksSubtitle, SubtitleClassName), rows));
             root.Add(ApplyButton());
@@ -90,10 +95,24 @@ namespace Spellbound.Core.Logging.Editor {
             return root;
         }
 
-        private TextField FileNameField() {
-            var fileName = serializedObject.FindProperty(nameof(LogConfig.logFileName));
-            var field = new TextField(FileNameLabel) { bindingPath = fileName.propertyPath };
-            field.SetValueWithoutNotify(fileName.stringValue);
+        private TextField ProcessNameField() {
+            var processName = serializedObject.FindProperty(nameof(LogConfig.processName));
+            var field = new TextField(ProcessNameLabel) { bindingPath = processName.propertyPath };
+            field.SetValueWithoutNotify(processName.stringValue);
+            return field;
+        }
+
+        private IntegerField QueueLimitField() {
+            var queueLimit = serializedObject.FindProperty(nameof(LogConfig.fileQueueLimit));
+            var field = new IntegerField(QueueLimitLabel) { bindingPath = queueLimit.propertyPath };
+            field.SetValueWithoutNotify(queueLimit.intValue);
+            return field;
+        }
+
+        private IntegerField MaximumFileBytesField() {
+            var maximumFileBytes = serializedObject.FindProperty(nameof(LogConfig.maximumFileBytes));
+            var field = new IntegerField(MaximumFileBytesLabel) { bindingPath = maximumFileBytes.propertyPath };
+            field.SetValueWithoutNotify(maximumFileBytes.intValue);
             return field;
         }
 

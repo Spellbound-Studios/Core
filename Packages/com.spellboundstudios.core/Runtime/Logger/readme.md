@@ -5,8 +5,10 @@ A compile-time stripped, sink-based logging system for Unity. Log calls are remo
 ## Setup
 
 1. Create the config asset: **Create > Spellbound > Log Config**.
-2. Place it in any `Resources/` folder as `LogConfig`.
+2. Assign it under **Edit > Project Settings > Spellbound**. It can live in any folder under any name.
 3. Select a log level, enable your sinks, and click **Apply**.
+
+The logger reads the assigned asset through `CoreKit.Settings` when play starts and in edit mode, and an asset assigned later takes effect at once. With none assigned, the log runs at Error to the Unity console and one line in the console says so when play starts.
 
 ## Usage
 
@@ -17,11 +19,19 @@ Log.Error($"Failed to load chunk at {coord}");
 Log.Debug($"Tick {tick}: processing {entityCount} entities");
 ```
 
-Output is in the form of Source file, method name, and line number:
+Code that belongs to a world passes the world's `ObservationContext` first, so every output knows which world the line came from; a line logged without one names the world `editor`:
+
+```csharp
+Log.Error(world, $"Failed to load chunk at {coord}");
+```
+
+Output is in the form of time, world, level, source file, method name, and line number:
 
 ```
-[2026-04-17 14:32:01.123] [Error] [ChunkManager.AddChunk:84] Failed to load chunk at 0, 1, 0.
+[2026-04-17 14:32:01.123] [server] [Error] [ChunkManager.AddChunk:84] Failed to load chunk at 0, 1, 0.
 ```
+
+The Unity console line leaves out the time and level: `[server] [ChunkManager.AddChunk:84] Failed to load chunk at 0, 1, 0.`
 
 ## Log Levels
 
@@ -34,21 +44,24 @@ Output is in the form of Source file, method name, and line number:
 | **Error** | Error only. All other calls stripped. Error can never be stripped. |
 | **None** | Equivalent to Error. |
 
+The level is also the floor at run time: `Log` drops a line below the assigned log settings' `globalLevel` before any sink sees it, whatever the sink's own level, so log settings at Warning with a sink at Verbose write no Info line. `None` lets errors through, as `Error` does. With no log settings assigned, each sink keeps its own level.
+
 ## How Stripping Works
 
 Each method on `Log` is decorated with `[Conditional("SPELLBOUND_LOG_X")]`. When the symbol is absent, the C# compiler removes the call (including argument evaluation and string interpolation) from the IL. The Apply button in the config inspector writes the appropriate symbols via `PlayerSettings.SetScriptingDefineSymbols`.
 
 ## Per-Sink Filtering
 
-Each sink has its own filter level dropdown in the config. This is a runtime gate layered on top of the compile-time gate.
+Each sink has its own filter level dropdown in the config, a second gate under the run-time floor.
 
-Example: global set to **Debug**, File sink filtered to **Debug**, Unity Console filtered to **Warning**, Game Console filtered to **Error**. All calls compile, but each sink only receives what you want it to.
+Example: global set to **Debug**, File sink filtered to **Debug**, Unity Console filtered to **Warning**, a game's own console sink filtered to **Error**. All calls compile, but each sink only receives what you want it to.
 
 ## Built-In Sinks
 
 - **Unity Console**: routes to `Debug.Log` / `LogWarning` / `LogError`.
-- **File**: writes to `Application.persistentDataPath` on a background thread. File rotation keeps the last 3 sessions.
-- **Game Console**: writes to whatever output a game assigns to `GameConsoleSink.Output`.
+- **File**: writes `spellbound.<process name>.log` in `Application.persistentDataPath` on a background thread, adding to the end of the file, so a host and a client on one machine keep their own files and a later run appends. When a line would take the file past `maximumFileBytes` on the log settings, 16,777,216 bytes by default and never under 65,536, the file moves to `spellbound.<process name>.1.log`, that one to `.2`, the old `.2` is deleted and a new file starts, so three files are kept. When a file sink starts, it deletes the process id files (`spellbound.<process id>.log` and their `.1` and `.2`) in its folder last written more than seven days ago. `LogBootstrap.LogFilePath` is the path of the newest open log file, or null when no file sink is open. Two processes of one build read the same log settings, so `processName` there cannot tell a host from a client: give each process its own name through `LogBootstrap.ProcessName`. A second process that opens a file another process holds fails to initialize. Set `LogBootstrap.ProcessName` at boot (before play starts, for example from a `RuntimeInitializeLoadType.SubsystemRegistration` method) or `processName` on the log settings; the bootstrap's name wins. With neither, the file is `spellbound.editor.log` in the editor and `spellbound.<process id>.log` in a player. The queue holds at most `fileQueueLimit` lines: a logging call never waits for the writer, and a line past the limit, or one that reaches the sink after it is disposed, is dropped and counted. The count is for the whole process; the next line logged on the main thread sets it as the gauge `core.log.dropped_lines` on every live world, and a line logged on another thread never touches a world. Once a call site has logged, a line allocates nothing on the way to the file.
+
+An in-game console is a game's own log sink: the game implements `ILogSink` for it, as below.
 
 ## Creating a Custom Sink
 
@@ -62,7 +75,7 @@ public class TelemetrySink : ILogSink {
         // Your initialization
     }
 
-    public void Emit(LogLevel level, string source, string message, string member, int line,
+    public void Emit(LogLevel level, string world, string source, string message, string member, int line,
         UnityEngine.Object context) {
         // Your example code
     }
@@ -103,7 +116,16 @@ using (Log.AddScopedSink(sink, config, LogLevel.Verbose)) {
 }
 ```
 
-`Log.ClearSinks` drops every registration without restoring. `LogBootstrap` calls it before registering, so entering play mode with domain reload disabled re-registers rather than stacking a second copy of every sink, and it calls it again on returning to edit mode so play-mode sinks do not outlive the session. Outside play mode `LogBootstrap` keeps one `UnityConsoleSink` registered (`LogBootstrap.EditModeSink`), so a line logged from editor code reaches the Unity console with the context object the caller gave.
+`Log.ClearSinks` drops every registration without restoring. `LogBootstrap` calls it before registering, so entering play mode with domain reload disabled re-registers rather than stacking a second copy of every sink, and it calls it again on returning to edit mode so play-mode sinks do not outlive the session. Outside play mode `LogBootstrap` keeps one `UnityConsoleSink` registered (`LogBootstrap.EditModeSink`), so a line logged from editor code reaches the Unity console with the context object the caller gave. When play stops, the sinks the bootstrap made for play are disposed.
+
+## Edit-Mode Sinks From Other Packages
+
+A package's editor code registers its own output for edit mode with `LogBootstrap.RegisterEditModeSink(sink)`, usually from an `[InitializeOnLoadMethod]`. The bootstrap keeps the sink across the editor's logging reset and adds it back once beside the Unity console sink every time the editor returns to edit mode, whichever of the two `[InitializeOnLoadMethod]` methods runs first. Registering the same sink twice keeps it once. `LogBootstrap.UnregisterEditModeSink(sink)` removes it for good. `Log.AddSink` calls a sink's `Initialize` every time it adds the sink, so a registered sink is initialized again on every return to edit mode and every change of the log settings; keep `Initialize` safe to repeat.
+
+```csharp
+[InitializeOnLoadMethod]
+private static void RegisterChatLog() => LogBootstrap.RegisterEditModeSink(new ChatWindowSink());
+```
 ## Tallying Sink
 
 `TallyingLogSink` keeps one entry per distinct message with a count instead of writing anything. Its constructor takes the maximum number of distinct entries, so it is not reflection-discoverable; register it yourself and `Drain` it on your own schedule. Messages arriving once the cap is reached are counted in `DroppedCount`, which `Drain(out int droppedCount)` returns and resets. It is safe to emit into from background threads.

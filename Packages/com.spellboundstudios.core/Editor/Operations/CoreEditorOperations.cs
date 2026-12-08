@@ -9,7 +9,9 @@ using Spellbound.Core.UnityLedger;
 
 namespace Spellbound.Core.Operations.Editor {
     public static class CoreEditorOperations {
-        [Operation("context", "Lists the installed Spellbound packages with their front doors and operations, or prints one package's agent context with its generated blocks refreshed.",
+        [Operation("context", "Lists the installed Spellbound packages with their front doors and operations, or "
+            + "prints one package's agent context with its generated blocks refreshed. Run it first: it names any "
+            + "agent instructions Core wrote that are out of date and the line that rewrites them.",
             OperationEffect.Reads, Audience = OperationAudiences.Anyone)]
         public static string Context(OperationContext context,
             [Argument("The operation group or package id to print in full; leave it out to list every package.")] string package = null) {
@@ -18,7 +20,9 @@ namespace Spellbound.Core.Operations.Editor {
             var doors = BridgeDoors.Find();
 
             if (!string.IsNullOrWhiteSpace(package)) {
-                return OnePackage(catalog, packages, doors, package.Trim());
+                var onePackage = new StringBuilder(OnePackage(catalog, packages, doors, package.Trim()));
+                AppendAgentInstructions(onePackage, catalog);
+                return onePackage.ToString();
             }
 
             var builder = new StringBuilder();
@@ -40,8 +44,14 @@ namespace Spellbound.Core.Operations.Editor {
                 }
             }
 
+            AppendAgentInstructions(builder, catalog);
             builder.Append("\nRun: core context --package <group>");
             return builder.ToString();
+        }
+
+        private static void AppendAgentInstructions(StringBuilder builder, OperationCatalog catalog) {
+            builder.Append('\n').Append(ContextInstaller.Report(ContextInstaller.ProjectRoot(), catalog,
+                ContextInstaller.InstalledCoreVersion()));
         }
 
         private static void AppendSummary(StringBuilder builder, OperationCatalog catalog, IReadOnlyList<BridgeDoor> doors,
@@ -80,7 +90,8 @@ namespace Spellbound.Core.Operations.Editor {
                 return (File.Exists(planned) ? "would update " : "would write ") + planned;
             }
 
-            var path = ContextInstaller.Install(target, projectRoot, out var created);
+            var path = ContextInstaller.Install(target, projectRoot, context.Host.Catalog,
+                ContextInstaller.InstalledCoreVersion(), out var created);
             return (created ? "wrote " : "updated ") + path;
         }
 

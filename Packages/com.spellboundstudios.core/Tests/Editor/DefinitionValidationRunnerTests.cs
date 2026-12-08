@@ -137,11 +137,11 @@ namespace Spellbound.Core.Editor.Tests {
 
         [Test]
         public void AnAssetThatIsNotADefinitionIsRefused() {
-            var settings = ScriptableObject.CreateInstance<Spellbound.Core.Operations.OperationSettings>();
-            var path = _folder.Path + "/Settings.asset";
-            AssetDatabase.CreateAsset(settings, path);
+            var plain = ScriptableObject.CreateInstance<FixturePlainAsset>();
+            var path = _folder.Path + "/Plain.asset";
+            AssetDatabase.CreateAsset(plain, path);
             Assert.Throws<ArgumentException>(() => _runner.Validate(path));
-            Assert.Throws<ArgumentException>(() => _runner.ValidateAsset(settings));
+            Assert.Throws<ArgumentException>(() => _runner.ValidateAsset(plain));
         }
 
         [Test]
@@ -176,9 +176,9 @@ namespace Spellbound.Core.Editor.Tests {
         [Test]
         public void TheSaveWatcherPicksDefinitionPathsOnly() {
             var asset = _folder.Create("Saved", "saved", 1);
-            var settings = ScriptableObject.CreateInstance<Spellbound.Core.Operations.OperationSettings>();
+            var plain = ScriptableObject.CreateInstance<FixturePlainAsset>();
             var other = _folder.Path + "/Other.asset";
-            AssetDatabase.CreateAsset(settings, other);
+            AssetDatabase.CreateAsset(plain, other);
             var picked = DefinitionSaveWatcher.DefinitionPathsAmong(new[] { AssetDatabase.GetAssetPath(asset), other, "Assets/Nowhere.asset", null });
             Assert.AreEqual(new[] { AssetDatabase.GetAssetPath(asset) }, picked);
         }

@@ -95,7 +95,7 @@ namespace Spellbound.Core.Operations {
 
         public static string Signature(MethodInfo method) {
             var builder = new StringBuilder("static ");
-            builder.Append(TypeName(method.ReturnType)).Append(' ').Append(method.Name);
+            builder.Append(TypeNames.Readable(method.ReturnType)).Append(' ').Append(method.Name);
 
             if (method.IsGenericMethodDefinition) {
                 builder.Append('<');
@@ -123,7 +123,7 @@ namespace Spellbound.Core.Operations {
                     builder.Append("ref ");
                 }
 
-                builder.Append(TypeName(parameters[i].ParameterType)).Append(' ').Append(parameters[i].Name);
+                builder.Append(TypeNames.Readable(parameters[i].ParameterType)).Append(' ').Append(parameters[i].Name);
 
                 if (parameters[i].HasDefaultValue) {
                     builder.Append(" = ").Append(ArgumentText.Describe(parameters[i].DefaultValue));
@@ -135,7 +135,8 @@ namespace Spellbound.Core.Operations {
 
         public static string Signature(PropertyInfo property) {
             var builder = new StringBuilder("static ");
-            builder.Append(TypeName(property.PropertyType)).Append(' ').Append(property.Name).Append(" { get;");
+            builder.Append(TypeNames.Readable(property.PropertyType)).Append(' ').Append(property.Name)
+                .Append(" { get;");
 
             if (property.CanWrite && property.SetMethod != null && property.SetMethod.IsPublic) {
                 builder.Append(" set;");
@@ -143,59 +144,5 @@ namespace Spellbound.Core.Operations {
 
             return builder.Append(" }").ToString();
         }
-
-        public static string TypeName(Type type) {
-            if (type == null) {
-                return "void";
-            }
-
-            if (type.IsByRef) {
-                return TypeName(type.GetElementType());
-            }
-
-            var nullable = Nullable.GetUnderlyingType(type);
-
-            if (nullable != null) {
-                return TypeName(nullable) + "?";
-            }
-
-            if (type.IsArray) {
-                return TypeName(type.GetElementType()) + "[]";
-            }
-
-            if (type.IsGenericType) {
-                var name = type.Name;
-                var tick = name.IndexOf('`');
-                var builder = new StringBuilder(tick > 0 ? name.Substring(0, tick) : name).Append('<');
-                var arguments = type.GetGenericArguments();
-
-                for (var i = 0; i < arguments.Length; i++) {
-                    builder.Append(i > 0 ? ", " : string.Empty).Append(TypeName(arguments[i]));
-                }
-
-                return builder.Append('>').ToString();
-            }
-
-            return Keywords.TryGetValue(type, out var keyword) ? keyword : type.Name;
-        }
-
-        private static readonly Dictionary<Type, string> Keywords = new Dictionary<Type, string> {
-            { typeof(void), "void" },
-            { typeof(string), "string" },
-            { typeof(bool), "bool" },
-            { typeof(int), "int" },
-            { typeof(uint), "uint" },
-            { typeof(long), "long" },
-            { typeof(ulong), "ulong" },
-            { typeof(short), "short" },
-            { typeof(ushort), "ushort" },
-            { typeof(byte), "byte" },
-            { typeof(sbyte), "sbyte" },
-            { typeof(float), "float" },
-            { typeof(double), "double" },
-            { typeof(decimal), "decimal" },
-            { typeof(char), "char" },
-            { typeof(object), "object" }
-        };
     }
 }

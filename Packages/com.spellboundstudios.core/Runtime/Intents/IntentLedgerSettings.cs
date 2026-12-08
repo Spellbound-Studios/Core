@@ -26,7 +26,7 @@ namespace Spellbound.Core.Intents {
             if (windowSize < 1) {
                 report.Error(WindowSizeUnderOneCode,
                     "The window size is " + windowSize.ToString(CultureInfo.InvariantCulture) + ", under 1.",
-                    nameof(windowSize), "Keep at least one intent per actor.");
+                    nameof(windowSize), "Keep at least one intent per participant.");
             }
 
             var seconds = departureGraceSeconds.ToString(CultureInfo.InvariantCulture);

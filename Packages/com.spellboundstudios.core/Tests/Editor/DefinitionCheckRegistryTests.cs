@@ -61,16 +61,29 @@ namespace Spellbound.Core.Editor.Tests {
         [Test]
         public void ForAnswersEveryCheckWhoseTypeTheAssetIsAssignableTo() {
             var registry = new DefinitionCheckRegistry(new[] {
-                new DefinitionCheckDescription("test.over-everything", false, new OverEverything(), typeof(ScriptableObject)),
+                new DefinitionCheckDescription("test.over-base", false, new OverBase(), typeof(FixtureBaseDefinition)),
                 new DefinitionCheckDescription("test.over-fixture", true, new OverFixture(), typeof(FixtureDefinition)),
                 new DefinitionCheckDescription("test.over-settings", false, new OverSettings(), typeof(Spellbound.Core.Operations.OperationSettings))
             });
             var applying = registry.For(typeof(FixtureDefinition));
-            Assert.AreEqual(2, applying.Count);
-            Assert.AreEqual("test.over-everything", applying[0].Name);
-            Assert.AreEqual("test.over-fixture", applying[1].Name);
-            Assert.AreEqual(2, registry.For(typeof(Spellbound.Core.Operations.OperationSettings)).Count);
+            Assert.AreEqual(1, applying.Count);
+            Assert.AreEqual("test.over-fixture", applying[0].Name);
+            Assert.AreEqual(1, registry.For(typeof(Spellbound.Core.Operations.OperationSettings)).Count);
             Assert.AreEqual(0, registry.For(typeof(string)).Count);
+            var derived = registry.For(typeof(FixtureDerivedDefinition));
+            Assert.AreEqual(1, derived.Count);
+            Assert.AreEqual("test.over-base", derived[0].Name);
+            Assert.IsTrue(derived[0].AppliesTo(typeof(FixtureDerivedDefinition)));
+            var asset = ScriptableObject.CreateInstance<FixtureDerivedDefinition>();
+
+            try {
+                var report = new ValidationReport("memory");
+                derived[0].Run(asset, report);
+                Assert.AreEqual("test.over-base", report.Findings[0].Code);
+            }
+            finally {
+                UnityEngine.Object.DestroyImmediate(asset);
+            }
         }
 
         [Test]
@@ -113,8 +126,10 @@ namespace Spellbound.Core.Editor.Tests {
             }
         }
 
-        private sealed class OverEverything : IDefinitionCheck<ScriptableObject> {
-            public void Check(ScriptableObject definition, ValidationReport report) { }
+        private sealed class OverBase : IDefinitionCheck<FixtureBaseDefinition> {
+            public void Check(FixtureBaseDefinition definition, ValidationReport report) {
+                report.Information("test.over-base", "seen");
+            }
         }
 
         private sealed class OverFixture : IDefinitionCheck<FixtureDefinition> {

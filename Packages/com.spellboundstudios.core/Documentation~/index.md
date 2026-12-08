@@ -1,11 +1,10 @@
 # Spellbound.Core
 
-Core is the foundation every Spellbound package builds on. It gives a game and the packages it installs one vocabulary: logging through `Log` and its sinks, packing values into bytes for a save or the wire, stable hashes and instance ids, rolls from a `SeededStream`, steps of time from a `TickClock`, poses in a reference frame, the viewers a world wakes things around, the intent ledger a world keeps, observations measured against a budget, operations that a person, a console, an agent or the Unity command line can call, and the validation of what a designer or an agent authors. Core draws nothing and spawns nothing; a package that does builds on it.
+Core is the foundation every Spellbound package builds on. It gives a game and the packages it installs one vocabulary: logging through `Log` and its sinks, packing values into bytes for a save or the wire, stable hashes and instance ids, rolls from a `SeededStream`, steps of time from a `TickClock`, poses in a reference frame, the viewpoints a world wakes things around, the intent ledger a world keeps, observations measured against a budget, operations that a person, a console, an agent or the Unity command line can call, and the validation of what a designer or an agent authors. Core draws nothing and spawns nothing; a package that does builds on it.
 
 ## The assembly layout
 
 - `Spellbound.Core`, in `Runtime`: the vocabulary above, with `CoreKit` as its front door. It references the engine alone.
-- `Spellbound.Core.Console`, in `Runtime/Console`: the command registry an in-game console runs typed lines through, with `ConsoleLogger` for its output. It draws nothing and references `Spellbound.Core` alone.
 - `Spellbound.Core.Pipeline`, in `Runtime/Pipeline`: the `spellbound_run` command of the Unity command line. It compiles only when a supported `com.unity.pipeline` is installed.
 - `Spellbound.Core.Editor`, in `Editor`: editor only. It runs the validation of authored definitions, draws the Spellbound window and its pages, and adds the editor operations of the group `core`.
 - `Spellbound.Core.Testing`, in `Testing`: the determinism and golden hash helpers other packages' tests use.

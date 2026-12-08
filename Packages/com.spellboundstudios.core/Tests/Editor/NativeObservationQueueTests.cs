@@ -159,9 +159,9 @@ namespace Spellbound.Core.Editor.Tests {
             queue.Writer.Count(undeclared, 1);
             queue.Writer.Count(Written.Key.Hash, 1);
 
-            Assert.AreEqual(3, queue.Drain());
-            queue.Writer.Count(undeclared, 1);
             Assert.AreEqual(1, queue.Drain());
+            queue.Writer.Count(undeclared, 1);
+            Assert.AreEqual(0, queue.Drain());
             LogAssert.NoUnexpectedReceived();
             Assert.AreEqual(1d, ReadValue(context, Written.Key));
         }

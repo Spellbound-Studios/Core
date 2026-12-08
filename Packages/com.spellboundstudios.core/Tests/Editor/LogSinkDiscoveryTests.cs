@@ -18,7 +18,7 @@ namespace Spellbound.Core.Editor.Tests {
 
             public void Initialize(LogConfig config) { }
 
-            public void Emit(LogLevel level, string source, string message, string member, int line,
+            public void Emit(LogLevel level, string world, string source, string message, string member, int line,
                 UnityEngine.Object context) { }
         }
 
@@ -27,7 +27,7 @@ namespace Spellbound.Core.Editor.Tests {
 
             public void Initialize(LogConfig config) { }
 
-            public void Emit(LogLevel level, string source, string message, string member, int line,
+            public void Emit(LogLevel level, string world, string source, string message, string member, int line,
                 UnityEngine.Object context) { }
         }
 
@@ -47,7 +47,6 @@ namespace Spellbound.Core.Editor.Tests {
         public void DiscoveryFindsCoresSinksSortedByDisplayName() {
             var sinks = LogSinkDiscovery.Discover();
             Assert.AreEqual("Unity Console", DisplayNameOf(sinks, typeof(UnityConsoleSink)));
-            Assert.AreEqual("Game Console", DisplayNameOf(sinks, typeof(GameConsoleSink)));
             Assert.AreEqual("Write To File", DisplayNameOf(sinks, typeof(FileSink)));
             var names = sinks.Select(sink => sink.DisplayName).ToList();
             CollectionAssert.AreEqual(names.OrderBy(name => name, StringComparer.Ordinal).ToList(), names);

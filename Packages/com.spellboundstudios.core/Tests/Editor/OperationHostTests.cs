@@ -200,7 +200,8 @@ namespace Spellbound.Core.Editor.Tests {
         [Test]
         public void AudienceIsCheckedAgainstTheCaller() {
             Assert.AreEqual(
-                "refused: fixture secret needs audience 'approver'; the caller 'development' holds 'developer'",
+                "refused: fixture secret needs audience 'approver'; the caller 'development' holds 'developer'\n"
+                + "A person runs: fixture secret",
                 Text("fixture secret"));
             var approver = new OperationCaller("window", OperationAudiences.Developer, OperationAudiences.Approver);
             Assert.AreEqual("succeeded: approved", _host.Run("fixture secret", approver, ObservationContext.Discard).Result.Text);

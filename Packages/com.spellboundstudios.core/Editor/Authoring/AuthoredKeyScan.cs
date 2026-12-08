@@ -15,6 +15,9 @@ namespace Spellbound.Core.Authoring.Editor {
 
         private const string NothingStored = "nothing";
 
+        private static readonly HashSet<string> UnityOwnKeys =
+            new HashSet<string>(StringComparer.Ordinal) { "serializedVersion", "m_Bits", "Hash" };
+
         private readonly OperationSettings _settings;
         private readonly SerializationMode _serializationMode;
 
@@ -106,6 +109,11 @@ namespace Spellbound.Core.Authoring.Editor {
                         holders[single] = displayPrefix + key.Path;
                     }
 
+                    continue;
+                }
+
+                if (IsUnityOwnKey(key)
+                    && fieldSet.IsUnityEngineValue(AuthoredFields.NormalizeStoredPath(key.ParentPath))) {
                     continue;
                 }
 
@@ -208,6 +216,10 @@ namespace Spellbound.Core.Authoring.Editor {
 
             var maximum = _settings.maximumStoredValueLength;
             return maximum > 0 && value.Length > maximum ? value.Substring(0, maximum) + CutMarker : value;
+        }
+
+        private static bool IsUnityOwnKey(StoredKey key) {
+            return key.ParentPath.Length > 0 && UnityOwnKeys.Contains(key.Name);
         }
 
         private static bool IsBeneath(StoredKey key, List<string> ancestors) {

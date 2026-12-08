@@ -79,16 +79,25 @@ namespace Spellbound.Core.Editor.Tests {
 
         [Test]
         public void EveryCardKeepsItsSubtitleAndBindsItsField() {
-            _config.logFileName = "fixture.log";
+            _config.processName = "host";
+            _config.fileQueueLimit = 512;
             _config.captureUnityLog = true;
             var cards = Cards(Draw());
-            Assert.AreEqual("Minimum severity compiled into all Spellbound packages.", SubtitleOf(cards[0]));
+            Assert.AreEqual("Minimum severity compiled into all Spellbound packages, and the floor for every sink: "
+                            + "a line below it reaches no sink, whatever the sink's own filter level.",
+                SubtitleOf(cards[0]));
             Assert.AreEqual(nameof(LogConfig.globalLevel), cards[0].Q<EnumField>().bindingPath);
-            Assert.AreEqual("Name of the log file written to the persistent data path.", SubtitleOf(cards[1]));
-            var fileName = cards[1].Q<TextField>();
-            Assert.AreEqual("Log File Name", fileName.label);
-            Assert.AreEqual(nameof(LogConfig.logFileName), fileName.bindingPath);
-            Assert.AreEqual("fixture.log", fileName.value);
+            Assert.AreEqual(
+                "Names this process's log file, spellbound.<process name>.log, in the persistent data path.",
+                SubtitleOf(cards[1]));
+            var processName = cards[1].Q<TextField>();
+            Assert.AreEqual("Process name", processName.label);
+            Assert.AreEqual(nameof(LogConfig.processName), processName.bindingPath);
+            Assert.AreEqual("host", processName.value);
+            var queueLimit = cards[1].Q<IntegerField>();
+            Assert.AreEqual("Queue limit", queueLimit.label);
+            Assert.AreEqual(nameof(LogConfig.fileQueueLimit), queueLimit.bindingPath);
+            Assert.AreEqual(512, queueLimit.value);
             Assert.AreEqual("Routes Debug.Log, warnings, errors and exceptions through the sinks below.",
                 SubtitleOf(cards[2]));
             var capture = cards[2].Q<Toggle>();

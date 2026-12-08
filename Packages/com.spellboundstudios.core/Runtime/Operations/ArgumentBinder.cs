@@ -145,11 +145,16 @@ namespace Spellbound.Core.Operations {
                 var value = values[i];
 
                 if (value == null) {
-                    if (argument.Type.IsValueType && Nullable.GetUnderlyingType(argument.Type) == null) {
+                    if (!argument.Type.IsValueType || Nullable.GetUnderlyingType(argument.Type) != null) {
+                        continue;
+                    }
+
+                    if (!argument.HasDefault) {
                         error = "--" + argument.Name + " cannot be null";
                         return false;
                     }
 
+                    bound[i] = Activator.CreateInstance(argument.Type);
                     continue;
                 }
 

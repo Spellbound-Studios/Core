@@ -6,14 +6,27 @@ using NUnit.Framework;
 using Spellbound.Core.Observations;
 using Spellbound.Core.Operations;
 using Spellbound.Core.Pipeline;
+using UnityEditor;
 using UnityEngine;
+using Object = UnityEngine.Object;
 
 namespace Spellbound.Core.Editor.Tests.Pipeline {
     public class SpellboundRunCommandTests {
         private const string EchoLine = "fixture echo one";
         private const string FixtureDurationKey = "fixture.operations";
 
+        private const string ProjectSettingsFolder = "Assets/SpellboundRunCommandSettings";
+        private static readonly string ConfigObjectKey = typeof(OperationSettings).FullName;
+
         private readonly List<ObservationContext> _contexts = new List<ObservationContext>();
+        private OperationSettings _settings;
+        private IDisposable _settingsScope;
+
+        [SetUp]
+        public void RunUnderSettingsThisTestBuilds() {
+            _settings = ScriptableObject.CreateInstance<OperationSettings>();
+            _settingsScope = CoreKit.Settings.Override(_settings);
+        }
 
         [TearDown]
         public void TearDown() {
@@ -22,6 +35,8 @@ namespace Spellbound.Core.Editor.Tests.Pipeline {
             }
 
             _contexts.Clear();
+            _settingsScope.Dispose();
+            Object.DestroyImmediate(_settings);
         }
 
         [Test]
@@ -54,17 +69,35 @@ namespace Spellbound.Core.Editor.Tests.Pipeline {
         }
 
         [Test]
-        public void TheCallerHoldsTheBridgeAudiences() {
-            var settings = ScriptableObject.CreateInstance<OperationSettings>();
-            Assert.IsTrue(PipelineCaller.From(settings).Holds(OperationAudiences.Developer));
-            Assert.IsFalse(PipelineCaller.From(settings).Holds(OperationAudiences.Approver));
-            settings.bridgeAudiences = new[] { OperationAudiences.Developer, OperationAudiences.Approver };
-            Assert.IsTrue(PipelineCaller.From(settings).Holds(OperationAudiences.Approver));
-            Assert.AreEqual("pipeline", PipelineCaller.Current.Name);
+        public void AProjectAssetThatDisablesTheCoreGroupLeavesTheResultsUnchanged() {
+            var disabling = ScriptableObject.CreateInstance<OperationSettings>();
+            disabling.disabledGroups = new[] { "core" };
+            var keptAssignment = EditorBuildSettings.TryGetConfigObject(ConfigObjectKey, out Object assigned)
+                ? assigned
+                : null;
+            AssetDatabase.CreateFolder("Assets", ProjectSettingsFolder.Substring("Assets/".Length));
+
+            try {
+                AssetDatabase.CreateAsset(disabling, ProjectSettingsFolder + "/DisablingOperationSettings.asset");
+                EditorBuildSettings.AddConfigObject(ConfigObjectKey, disabling, true);
+                CoreKit.Operations.Settings = null;
+
+                Assert.AreSame(_settings, CoreKit.Operations.Settings);
+                StringAssert.StartsWith("succeeded: ", Answer("core help", null));
+            }
+            finally {
+                EditorBuildSettings.RemoveConfigObject(ConfigObjectKey);
+
+                if (keptAssignment != null) {
+                    EditorBuildSettings.AddConfigObject(ConfigObjectKey, keptAssignment, true);
+                }
+
+                AssetDatabase.DeleteAsset(ProjectSettingsFolder);
+            }
         }
 
         [Test]
-        public void TheApproverAudienceIsRefusedUntilTheSettingGrantsIt() {
+        public void TheApproverAudienceIsRefusedUntilAPersonGrantsIt() {
             var exception = Assert.Throws<InvalidOperationException>(() => Answer("fixture secret", null));
             StringAssert.StartsWith("refused: fixture secret needs audience 'approver'", exception.Message);
         }

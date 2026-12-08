@@ -5,6 +5,7 @@ namespace Spellbound.Core.UnityLedger {
         Moved,
         BuildsOn,
         Keeps,
-        Watch
+        Watch,
+        Decided
     }
 }

@@ -109,9 +109,9 @@ namespace Spellbound.Core.Editor.Tests {
                 new[] { typeof(ObservationContext), typeof(Tick), typeof(ulong), typeof(ReadOnlySpan<uint>) });
 
             Assert.IsNotNull(oneValue);
-            Assert.AreEqual(typeof(void), oneValue.ReturnType);
+            Assert.AreEqual(typeof(ObservationReport), oneValue.ReturnType);
             Assert.IsNotNull(spanOfValues);
-            Assert.AreEqual(typeof(void), spanOfValues.ReturnType);
+            Assert.AreEqual(typeof(ObservationReport), spanOfValues.ReturnType);
         }
     }
 }

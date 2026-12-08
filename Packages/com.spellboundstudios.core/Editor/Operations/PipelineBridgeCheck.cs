@@ -39,8 +39,10 @@ namespace Spellbound.Core.Operations.Editor {
             }
 
             var ranges = supportedRanges == null || supportedRanges.Count == 0 ? "range (none declared)" : string.Join(" or ", supportedRanges);
-            return "Spellbound agent road off: " + PipelineBridgeRanges.PipelinePackageName + " " + installedPipelineVersion
-                   + " is outside the supported " + ranges + "; update Spellbound.Core or install a Pipeline inside " + ranges + ".";
+            return "The Spellbound command-line bridge is off: " + PipelineBridgeRanges.PipelinePackageName + " "
+                   + installedPipelineVersion + " is outside the supported " + ranges
+                   + ", so the Unity command line cannot run operation lines. To fix it, install a Pipeline inside "
+                   + ranges + ", or update Spellbound.Core.";
         }
     }
 }

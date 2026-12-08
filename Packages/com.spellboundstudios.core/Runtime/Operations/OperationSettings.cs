@@ -1,17 +1,20 @@
 // Copyright (c) Spellbound Studios. All rights reserved.
 
+using System.Globalization;
+using Spellbound.Core.Authoring;
+using Spellbound.Core.Settings;
 using UnityEngine;
 
 namespace Spellbound.Core.Operations {
-    [CreateAssetMenu(menuName = "Spellbound/Operation Settings", fileName = ResourceName)]
-    public class OperationSettings : ScriptableObject {
-        public const string ResourceName = "OperationSettings";
+    [CreateAssetMenu(menuName = "Spellbound/Operation Settings", fileName = AssetName)]
+    public class OperationSettings : SettingsAsset, IAuthoredDefinition {
+        public const string AssetName = "OperationSettings";
         public const string DefaultDraftsFolder = "Assets/Drafts";
         public const string DefaultLedgerFolder = "Assets/_Project/Ledger";
 
         public bool trace;
         public string[] disabledGroups = System.Array.Empty<string>();
-        public string[] bridgeAudiences = { OperationAudiences.Developer };
+        public string[] windowAudiences = { OperationAudiences.Developer, OperationAudiences.Approver };
         public int maximumLineLength = 4096;
         public int maximumResultLines = 200;
         public int maximumHistoryEntries = 1000;
@@ -22,16 +25,52 @@ namespace Spellbound.Core.Operations {
         public int maximumStoredValueLength = 80;
 
         public static OperationSettings Load() {
-            var loaded = Resources.Load<OperationSettings>(ResourceName);
+            return CoreKit.Settings.Get<OperationSettings>();
+        }
 
-            if (loaded != null) {
-                return loaded;
+        public void Validate(ValidationReport report) {
+            if (report == null) {
+                throw new System.ArgumentNullException(nameof(report));
             }
 
-            var defaults = CreateInstance<OperationSettings>();
-            defaults.name = ResourceName;
-            defaults.hideFlags = HideFlags.HideAndDontSave;
-            return defaults;
+            if (maximumLineLength < 1) {
+                report.Error("core.operation-line-length-under-one",
+                    "The longest operation line is " + maximumLineLength.ToString(CultureInfo.InvariantCulture)
+                    + " characters, under 1, so every line is refused.",
+                    nameof(maximumLineLength), "Allow at least one character; the default is 4096.");
+            }
+
+            var drafts = string.IsNullOrWhiteSpace(draftsFolder)
+                ? DefaultDraftsFolder
+                : draftsFolder.Trim().Replace('\\', '/').TrimEnd('/');
+
+            if (drafts.Contains("..") || drafts.Contains(":")
+                || !(drafts == "Assets" || drafts.StartsWith("Assets/", System.StringComparison.Ordinal))) {
+                report.Error("core.operation-drafts-folder-outside-assets",
+                    "The drafts folder is '" + draftsFolder + "', outside Assets, so drafts cannot be made there.",
+                    nameof(draftsFolder), "Name a folder under Assets; the default is " + DefaultDraftsFolder + ".");
+            }
+
+            if (GrantsAuthority(windowAudiences)) {
+                report.Error("core.operation-window-audiences-grant-authority",
+                    "The window audiences list 'authority', and the Spellbound window never runs with authority.",
+                    nameof(windowAudiences), "Take authority out of windowAudiences.");
+            }
+        }
+
+        internal static bool GrantsAuthority(string[] audiences) {
+            if (audiences == null) {
+                return false;
+            }
+
+            foreach (var audience in audiences) {
+                if (string.Equals(audience?.Trim(), OperationAudiences.Authority,
+                        System.StringComparison.OrdinalIgnoreCase)) {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         public bool IsGroupDisabled(string group) {
