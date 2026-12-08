@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using Spellbound.Core.Logging;
 using Spellbound.Core.Settings.Editor;
 using UnityEditor;
 using UnityEditor.Build;
@@ -14,7 +15,7 @@ namespace Spellbound.Core.Registries.Editor {
 
         public void OnPreprocessBuild(BuildCallbackContext context) {
             foreach (var definition in UnlistedDefinitions()) {
-                Debug.LogWarning(
+                Log.Emit(LogLevel.Warning,
                     $"'{AssetDatabase.GetAssetPath(definition)}' is a {definition.GetType().Name} that no assigned " +
                     "entries asset lists, so the build's registry will not hold it. Press Refresh on the entries " +
                     "asset to list it.", definition);

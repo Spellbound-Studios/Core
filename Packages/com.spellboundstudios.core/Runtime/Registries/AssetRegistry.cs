@@ -40,7 +40,7 @@ namespace Spellbound.Core.Registries {
 
                 if (!warnedUnassigned) {
                     warnedUnassigned = true;
-                    Debug.LogWarning(
+                    Log.Emit(LogLevel.Warning,
                         $"No {typeof(TEntries).Name} entries asset is assigned, so the {typeof(TEntry).Name} " +
                         "registry is empty. Create or assign one under Project Settings, Spellbound.");
                 }

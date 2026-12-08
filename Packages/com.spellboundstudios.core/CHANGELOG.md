@@ -1,3 +1,10 @@
+## Unreleased
+
+### Changed
+
+- The viewpoint registry type `Viewpoints` is now `ViewpointRegistry` in the same namespace `Spellbound.Core.Viewpoints`; its members `Viewpoints.Add`, `Viewpoints.Move`, `Viewpoints.Update`, `Viewpoints.Remove`, `Viewpoints.Read`, `Viewpoints.All`, `Viewpoints.Count`, `Viewpoints.DefaultCapacity`, `Viewpoints.Added`, `Viewpoints.Moved`, `Viewpoints.Removed` and both constructors `Viewpoints.new` are unchanged on `ViewpointRegistry`.
+- Core's logger is ready from the first moment: with no sink registered and no log settings applied, `Log` writes Warning and Error lines to Unity's console and drops lower levels; the three settings and registry notices (SettingsLookup, AssetRegistry, UnlistedDefinitionsBuildStep) now go through `Log.Emit` at Warning and their rule C4 waiver is removed. With no log settings assigned, the console sink registered at start now filters at Warning, where it filtered at Error, so the two defaults agree.
+
 ## [2.0.0-beta.12] - 2026-12-08
 
 ### ⚠ BREAKING CHANGES
@@ -7,8 +14,6 @@
 ### Features
 
 * **core:** settings lookup, operations page, participant id, exact ledgers and packing for 2.0 ([#322](https://github.com/Spellbound-Studios/Core/issues/322)) ([8653ee3](https://github.com/Spellbound-Studios/Core/commit/8653ee3074503299bc333900fd815f17b7787342))
-
-## Unreleased
 
 ### Added
 

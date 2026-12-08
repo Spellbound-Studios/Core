@@ -49,10 +49,10 @@ namespace Spellbound.Core.Logging {
 
         private static void ConfigurePlaySinks() {
             Reset();
-            ApplyFloorLevel();
+            ApplyLogSettings();
 
             if (!CoreKit.Settings.TryGet(out LogConfig config)) {
-                AddPlaySink(new UnityConsoleSink(), CoreKit.Settings.Get<LogConfig>(), LogLevel.Error);
+                AddPlaySink(new UnityConsoleSink(), CoreKit.Settings.Get<LogConfig>(), LogLevel.Warning);
                 return;
             }
 
@@ -62,8 +62,10 @@ namespace Spellbound.Core.Logging {
                 UnityLogCapture.Start(config);
         }
 
-        private static void ApplyFloorLevel() {
-            Log.FloorLevel = CoreKit.Settings.TryGet(out LogConfig config) ? config.globalLevel : LogLevel.Verbose;
+        private static void ApplyLogSettings() {
+            var applied = CoreKit.Settings.TryGet(out LogConfig config);
+            Log.SettingsApplied = applied;
+            Log.FloorLevel = applied ? config.globalLevel : LogLevel.Verbose;
         }
 
         private static bool FirstNoSettingsNotice() {
@@ -89,6 +91,7 @@ namespace Spellbound.Core.Logging {
         private static void Reset() {
             UnityLogCapture.Reset();
             Log.ClearSinks();
+            Log.SettingsApplied = false;
             DisposePlaySinks();
 #if UNITY_EDITOR
             EditModeSink = null;
@@ -139,7 +142,7 @@ namespace Spellbound.Core.Logging {
         }
 
         public static void RegisterEditModeSink() {
-            ApplyFloorLevel();
+            ApplyLogSettings();
 
             if (EditModeSink != null)
                 Log.RemoveSink(EditModeSink);

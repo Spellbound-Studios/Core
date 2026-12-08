@@ -15,6 +15,13 @@ namespace Spellbound.Core.Logging {
             public LogLevel FilterLevel;
         }
 
+        internal sealed class SuspendedSinks {
+            public readonly RegisteredSink[] Sinks;
+            public int Restored;
+
+            public SuspendedSinks(RegisteredSink[] sinks) => Sinks = sinks;
+        }
+
         internal const string EditorWorld = "editor";
 
         private static readonly object SinkMutationLock = new object();
@@ -28,7 +35,13 @@ namespace Spellbound.Core.Logging {
 
         private static volatile RegisteredSink[] _sinks = System.Array.Empty<RegisteredSink>();
 
+        private static volatile int _suspensionDepth;
+
+        private static volatile bool _settingsApplied;
+
         private static volatile LogLevel _floorLevel = LogLevel.Verbose;
+
+        private static readonly UnityConsoleSink UnityConsole = new UnityConsoleSink();
 
         [System.ThreadStatic]
         private static int _emitDepth;
@@ -38,6 +51,11 @@ namespace Spellbound.Core.Logging {
         internal static long DroppedLines => Interlocked.Read(ref _droppedLines);
 
         internal static void CountDroppedLine() => Interlocked.Increment(ref _droppedLines);
+
+        internal static bool SettingsApplied {
+            get => _settingsApplied;
+            set => _settingsApplied = value;
+        }
 
         internal static LogLevel FloorLevel {
             get => _floorLevel;
@@ -103,16 +121,25 @@ namespace Spellbound.Core.Logging {
             lock (SinkMutationLock) {
                 var suspended = _sinks;
                 _sinks = System.Array.Empty<RegisteredSink>();
+                _suspensionDepth++;
 
-                return new SinkSuspension(suspended);
+                return new SinkSuspension(new SuspendedSinks(suspended));
             }
         }
 
-        private static void RestoreSinks(RegisteredSink[] suspended) {
-            if (suspended == null || suspended.Length == 0)
+        private static void RestoreSinks(SuspendedSinks suspension) {
+            if (suspension == null || Interlocked.Exchange(ref suspension.Restored, 1) != 0)
                 return;
 
+            var suspended = suspension.Sinks;
+
             lock (SinkMutationLock) {
+                if (_suspensionDepth > 0)
+                    _suspensionDepth--;
+
+                if (suspended.Length == 0)
+                    return;
+
                 var current = _sinks;
                 var restored = new System.Collections.Generic.List<RegisteredSink>(current);
 
@@ -137,9 +164,9 @@ namespace Spellbound.Core.Logging {
         }
 
         public readonly struct SinkSuspension : System.IDisposable {
-            private readonly RegisteredSink[] _suspended;
+            private readonly SuspendedSinks _suspended;
 
-            internal SinkSuspension(RegisteredSink[] suspended) => _suspended = suspended;
+            internal SinkSuspension(SuspendedSinks suspended) => _suspended = suspended;
 
             public void Dispose() => RestoreSinks(_suspended);
         }
@@ -393,11 +420,15 @@ namespace Spellbound.Core.Logging {
                 return;
 
             var sinks = _sinks;
-
-            if (sinks.Length == 0)
-                return;
-
             var worldName = world != null ? world.Name : EditorWorld;
+
+            if (sinks.Length == 0) {
+                if (_suspensionDepth == 0 && !_settingsApplied)
+                    WriteToUnityConsole(level, worldName, message, context, file, member, line);
+
+                return;
+            }
+
             string source = null;
             _emitDepth++;
 
@@ -415,6 +446,28 @@ namespace Spellbound.Core.Logging {
             }
 
             PublishDroppedLines();
+        }
+
+        private static void WriteToUnityConsole(
+            LogLevel level,
+            string worldName,
+            string message,
+            Object context,
+            string file,
+            string member,
+            int line
+        ) {
+            if (level < LogLevel.Warning)
+                return;
+
+            _emitDepth++;
+
+            try {
+                UnityConsole.Emit(level, worldName, SourceOf(file), message, member, line, context);
+            }
+            finally {
+                _emitDepth--;
+            }
         }
 
         private static string SourceOf(string file) {

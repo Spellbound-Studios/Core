@@ -96,7 +96,7 @@ namespace Spellbound.Core.Editor.Tests {
         }
 
         [Test]
-        public void WithNoLogSettingsAssignedOneLineSaysSoAndTheLogRunsAtErrorToTheConsole() {
+        public void WithNoLogSettingsAssignedOneLineSaysSoAndTheLogRunsAtWarningToTheConsole() {
             AssertNoLogSettingsAssigned();
             Assert.AreEqual(0, LogSettingsPathsUnderAssets().Count, "The project already holds a log settings asset.");
 
@@ -107,7 +107,7 @@ namespace Spellbound.Core.Editor.Tests {
             var registered = RegisteredSinks();
             Assert.AreEqual(1, registered.Length);
             Assert.IsInstanceOf<UnityConsoleSink>(registered[0].Sink);
-            Assert.AreEqual(LogLevel.Error, registered[0].FilterLevel);
+            Assert.AreEqual(LogLevel.Warning, registered[0].FilterLevel);
             Assert.IsFalse(UnityLogCapture.IsStarted);
         }
 
@@ -155,7 +155,7 @@ namespace Spellbound.Core.Editor.Tests {
             var restored = RegisteredSinks();
             Assert.AreEqual(1, restored.Length);
             Assert.IsInstanceOf<UnityConsoleSink>(restored[0].Sink);
-            Assert.AreEqual(LogLevel.Error, restored[0].FilterLevel);
+            Assert.AreEqual(LogLevel.Warning, restored[0].FilterLevel);
             Assert.AreEqual(1, _logLines.FindAll(line => line.Contains(NoSettingsLine)).Count);
         }
 

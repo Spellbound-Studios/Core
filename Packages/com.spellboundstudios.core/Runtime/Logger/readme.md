@@ -8,7 +8,7 @@ A compile-time stripped, sink-based logging system for Unity. Log calls are remo
 2. Assign it under **Edit > Project Settings > Spellbound**. It can live in any folder under any name.
 3. Select a log level, enable your sinks, and click **Apply**.
 
-The logger reads the assigned asset through `CoreKit.Settings` when play starts and in edit mode, and an asset assigned later takes effect at once. With none assigned, the log runs at Error to the Unity console and one line in the console says so when play starts.
+The logger reads the assigned asset through `CoreKit.Settings` when play starts and in edit mode, and an asset assigned later takes effect at once. With none assigned, the log runs at Warning to the Unity console and one line in the console says so when play starts. The logger is ready before any settings arrive: until a `LogConfig` is applied or a sink is registered, `Log` writes Warning and Error lines to the Unity console and drops lower levels; log settings at Error leave the Warning lines out, as the developer chose.
 
 ## Usage
 
