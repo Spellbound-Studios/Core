@@ -10,13 +10,43 @@ using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace Spellbound.Core.Editor.Tests {
+    [TestFixture(false)]
+    [TestFixture(true)]
     public class EditorLookTests {
         private const string Key = "com.example.ui";
         private const string OtherKey = "com.example.other";
+        private const string ForeignKey = "com.example.foreign";
 
         private readonly List<UnityEngine.Object> _made = new List<UnityEngine.Object>();
         private readonly List<string> _added = new List<string>();
+        private readonly bool _besideAForeignSource;
         private EditorLookSettings _settings;
+        private StyleSheet _foreign;
+
+        public EditorLookTests(bool besideAForeignSource) {
+            _besideAForeignSource = besideAForeignSource;
+        }
+
+        [OneTimeSetUp]
+        public void RegisterTheForeignSource() {
+            if (!_besideAForeignSource) {
+                return;
+            }
+
+            _foreign = ScriptableObject.CreateInstance<StyleSheet>();
+            EditorLook.Register(new LookSource(ForeignKey, _foreign));
+        }
+
+        [OneTimeTearDown]
+        public void RemoveTheForeignSource() {
+            if (_foreign == null) {
+                return;
+            }
+
+            EditorLook.Remove(ForeignKey);
+            UnityEngine.Object.DestroyImmediate(_foreign);
+            _foreign = null;
+        }
 
         [SetUp]
         public void SetUp() {
@@ -47,7 +77,7 @@ namespace Spellbound.Core.Editor.Tests {
             EditorLook.Dress(root);
             Assert.IsTrue(root.ClassListContains(EditorLook.ThemeClassName));
             Assert.IsTrue(root.ClassListContains(EditorSkin.Current.ClassName));
-            Assert.AreEqual(1, root.styleSheets.count);
+            Assert.AreEqual(1, Sheets(root).Count(sheet => ReferenceEquals(sheet, ControlStyleSheet.Default)));
             Assert.AreSame(ControlStyleSheet.Default, root.styleSheets[0]);
             Assert.IsTrue(EditorLook.IsDressed(root));
         }
@@ -63,7 +93,8 @@ namespace Spellbound.Core.Editor.Tests {
             Register(new LookSource("com.example.early", early, -10));
             _settings.styleSheets = new[] { project };
             var sheets = EditorLook.SheetsFor(EditorSkin.Dark);
-            CollectionAssert.AreEqual(new[] { ControlStyleSheet.Default, early, ui, late, project }, sheets);
+            CollectionAssert.AreEqual(new[] { ControlStyleSheet.Default, early, ui, late, project }, Own(sheets));
+            Assert.AreEqual(_besideAForeignSource, sheets.Contains(_foreign));
             var root = new VisualElement();
             EditorLook.Dress(root);
             CollectionAssert.AreEqual(sheets, Sheets(root));
@@ -141,9 +172,9 @@ namespace Spellbound.Core.Editor.Tests {
             EditorLook.Dress(root);
             root.styleSheets.Add(mine);
             EditorLook.Dress(root);
-            CollectionAssert.AreEqual(new[] { ControlStyleSheet.Default, ui, mine }, Sheets(root));
+            CollectionAssert.AreEqual(new[] { ControlStyleSheet.Default, ui, mine }, Own(Sheets(root)));
             EditorLook.RedressAll();
-            CollectionAssert.AreEqual(new[] { ControlStyleSheet.Default, ui, mine }, Sheets(root));
+            CollectionAssert.AreEqual(new[] { ControlStyleSheet.Default, ui, mine }, Own(Sheets(root)));
         }
 
         [Test]
@@ -154,7 +185,7 @@ namespace Spellbound.Core.Editor.Tests {
             root.styleSheets.Add(own);
             Register(new LookSource(Key, own));
             EditorLook.Dress(root);
-            Assert.AreEqual(2, root.styleSheets.count);
+            Assert.AreEqual(2, Own(Sheets(root)).Count);
             EditorLook.Strip(root);
             Assert.IsTrue(root.styleSheets.Contains(own));
             Assert.IsTrue(root.ClassListContains(EditorLook.ThemeClassName));
@@ -174,7 +205,7 @@ namespace Spellbound.Core.Editor.Tests {
                 try {
                     var root = new VisualElement();
                     EditorLook.Dress(root);
-                    CollectionAssert.AreEqual(new[] { ControlStyleSheet.Default, other }, Sheets(root));
+                    CollectionAssert.AreEqual(new[] { ControlStyleSheet.Default, other }, Own(Sheets(root)));
                     Assert.IsTrue(EditorLook.IsDressed(root));
                     Assert.AreEqual(1, recording.CountOf(LogLevel.Error));
                     EditorLook.Strip(root);
@@ -289,6 +320,11 @@ namespace Spellbound.Core.Editor.Tests {
             var made = ScriptableObject.CreateInstance<T>();
             _made.Add(made);
             return made;
+        }
+
+        private List<StyleSheet> Own(IEnumerable<StyleSheet> sheets) {
+            return sheets.Where(sheet => ReferenceEquals(sheet, ControlStyleSheet.Default) || _made.Contains(sheet))
+                .ToList();
         }
 
         private static List<StyleSheet> Sheets(VisualElement root) {

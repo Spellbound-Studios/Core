@@ -6,6 +6,8 @@ using Spellbound.Core.Intents;
 using Spellbound.Core.Observations;
 using Spellbound.Core.Operations;
 using Spellbound.Core.Packing;
+using Spellbound.Core.Participants;
+using Spellbound.Core.Settings;
 using Spellbound.Core.Simulation;
 using UnityEngine;
 
@@ -23,8 +25,31 @@ namespace Spellbound.Core {
             _operations = new OperationHost();
         }
 
+        public static class Settings {
+            public static event Action<Type, SettingsAsset> Changed {
+                add => SettingsLookup.Changed += value;
+                remove => SettingsLookup.Changed -= value;
+            }
+
+            public static T Get<T>() where T : SettingsAsset => SettingsLookup.Get<T>();
+
+            public static bool TryGet<T>(out T settings) where T : SettingsAsset =>
+                SettingsLookup.TryGet(out settings);
+
+            public static IDisposable Override<T>(T instance) where T : SettingsAsset =>
+                SettingsLookup.Override(typeof(T), instance);
+        }
+
         public static class Packing {
             public static string Describe(Type type) => PackedLayoutDescription.Describe(type);
+
+            public static ulong Fingerprint(Type type) => PackedLayoutFingerprint.Of(type);
+
+            public static ulong Fingerprint(Type type, out bool coversEncoding) =>
+                PackedLayoutFingerprint.Of(type, out coversEncoding);
+
+            public static T FromBytes<T>(ReadOnlySpan<byte> bytes, in PackingLimits limits) where T : IPacker, new() =>
+                Packer.FromBytes<T>(bytes, limits);
 
             public static bool TryPack<T>(in T value, Span<byte> destination, out int written) where T : IPacker =>
                 Packer.TryPack(in value, destination, out written);
@@ -111,7 +136,7 @@ namespace Spellbound.Core {
                                                 nameof(name));
                 }
 
-                var context = new ObservationContext(trimmed, false, rate);
+                var context = new ObservationContext(trimmed, ObservationContextKind.World, rate);
 
                 if (settings != null) {
                     settings.ApplyTo(context);
@@ -161,7 +186,7 @@ namespace Spellbound.Core {
         }
 
         public static class Intents {
-            public static IntentSequence Sequence(IntentActor actor) => new IntentSequence(actor);
+            public static IntentSequence Sequence(ParticipantId participant) => new IntentSequence(participant);
 
             public static IntentLedger CreateLedger(TickRate rate, ObservationContext observations) =>
                 new IntentLedger(IntentLedgerSettings.DefaultWindowSize,

@@ -1,8 +1,11 @@
 ﻿// Copyright (c) Spellbound Studios. All rights reserved.
 
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.IO;
 using System.Runtime.CompilerServices;
+using System.Threading;
+using Spellbound.Core.Observations;
 using UnityEngine;
 
 namespace Spellbound.Core.Logging {
@@ -12,14 +15,34 @@ namespace Spellbound.Core.Logging {
             public LogLevel FilterLevel;
         }
 
+        internal const string EditorWorld = "editor";
+
         private static readonly object SinkMutationLock = new object();
 
+        private static readonly ConcurrentDictionary<string, string> SourceByFile =
+                new ConcurrentDictionary<string, string>(System.StringComparer.Ordinal);
+
+        private static long _droppedLines;
+
+        private static int _mainThreadId;
+
         private static volatile RegisteredSink[] _sinks = System.Array.Empty<RegisteredSink>();
+
+        private static volatile LogLevel _floorLevel = LogLevel.Verbose;
 
         [System.ThreadStatic]
         private static int _emitDepth;
 
         internal static bool IsEmitting => _emitDepth > 0;
+
+        internal static long DroppedLines => Interlocked.Read(ref _droppedLines);
+
+        internal static void CountDroppedLine() => Interlocked.Increment(ref _droppedLines);
+
+        internal static LogLevel FloorLevel {
+            get => _floorLevel;
+            set => _floorLevel = value > LogLevel.Error ? LogLevel.Error : value;
+        }
 
         public static void AddSink(ILogSink sink, LogConfig config, LogLevel filterLevel) {
             if (sink == null)
@@ -128,7 +151,7 @@ namespace Spellbound.Core.Logging {
             [CallerMemberName] string member = "",
             [CallerLineNumber] int line = 0
         ) =>
-                Emit(LogLevel.Verbose, message, null, file, member, line);
+                Dispatch(null, LogLevel.Verbose, message, null, file, member, line);
 
         [Conditional("SPELLBOUND_LOG_VERBOSE")]
         public static void Verbose(
@@ -138,7 +161,28 @@ namespace Spellbound.Core.Logging {
             [CallerMemberName] string member = "",
             [CallerLineNumber] int line = 0
         ) =>
-                Emit(LogLevel.Verbose, message, context, file, member, line);
+                Dispatch(null, LogLevel.Verbose, message, context, file, member, line);
+
+        [Conditional("SPELLBOUND_LOG_VERBOSE")]
+        public static void Verbose(
+            ObservationContext world,
+            string message,
+            [CallerFilePath] string file = "",
+            [CallerMemberName] string member = "",
+            [CallerLineNumber] int line = 0
+        ) =>
+                Dispatch(world, LogLevel.Verbose, message, null, file, member, line);
+
+        [Conditional("SPELLBOUND_LOG_VERBOSE")]
+        public static void Verbose(
+            ObservationContext world,
+            string message,
+            Object context,
+            [CallerFilePath] string file = "",
+            [CallerMemberName] string member = "",
+            [CallerLineNumber] int line = 0
+        ) =>
+                Dispatch(world, LogLevel.Verbose, message, context, file, member, line);
 
         [Conditional("SPELLBOUND_LOG_DEBUG")]
         public static void Debug(
@@ -147,7 +191,7 @@ namespace Spellbound.Core.Logging {
             [CallerMemberName] string member = "",
             [CallerLineNumber] int line = 0
         ) =>
-                Emit(LogLevel.Debug, message, null, file, member, line);
+                Dispatch(null, LogLevel.Debug, message, null, file, member, line);
 
         [Conditional("SPELLBOUND_LOG_DEBUG")]
         public static void Debug(
@@ -157,7 +201,28 @@ namespace Spellbound.Core.Logging {
             [CallerMemberName] string member = "",
             [CallerLineNumber] int line = 0
         ) =>
-                Emit(LogLevel.Debug, message, context, file, member, line);
+                Dispatch(null, LogLevel.Debug, message, context, file, member, line);
+
+        [Conditional("SPELLBOUND_LOG_DEBUG")]
+        public static void Debug(
+            ObservationContext world,
+            string message,
+            [CallerFilePath] string file = "",
+            [CallerMemberName] string member = "",
+            [CallerLineNumber] int line = 0
+        ) =>
+                Dispatch(world, LogLevel.Debug, message, null, file, member, line);
+
+        [Conditional("SPELLBOUND_LOG_DEBUG")]
+        public static void Debug(
+            ObservationContext world,
+            string message,
+            Object context,
+            [CallerFilePath] string file = "",
+            [CallerMemberName] string member = "",
+            [CallerLineNumber] int line = 0
+        ) =>
+                Dispatch(world, LogLevel.Debug, message, context, file, member, line);
 
         [Conditional("SPELLBOUND_LOG_INFO")]
         public static void Info(
@@ -166,7 +231,7 @@ namespace Spellbound.Core.Logging {
             [CallerMemberName] string member = "",
             [CallerLineNumber] int line = 0
         ) =>
-                Emit(LogLevel.Info, message, null, file, member, line);
+                Dispatch(null, LogLevel.Info, message, null, file, member, line);
 
         [Conditional("SPELLBOUND_LOG_INFO")]
         public static void Info(
@@ -176,7 +241,28 @@ namespace Spellbound.Core.Logging {
             [CallerMemberName] string member = "",
             [CallerLineNumber] int line = 0
         ) =>
-                Emit(LogLevel.Info, message, context, file, member, line);
+                Dispatch(null, LogLevel.Info, message, context, file, member, line);
+
+        [Conditional("SPELLBOUND_LOG_INFO")]
+        public static void Info(
+            ObservationContext world,
+            string message,
+            [CallerFilePath] string file = "",
+            [CallerMemberName] string member = "",
+            [CallerLineNumber] int line = 0
+        ) =>
+                Dispatch(world, LogLevel.Info, message, null, file, member, line);
+
+        [Conditional("SPELLBOUND_LOG_INFO")]
+        public static void Info(
+            ObservationContext world,
+            string message,
+            Object context,
+            [CallerFilePath] string file = "",
+            [CallerMemberName] string member = "",
+            [CallerLineNumber] int line = 0
+        ) =>
+                Dispatch(world, LogLevel.Info, message, context, file, member, line);
 
         [Conditional("SPELLBOUND_LOG_WARNING")]
         public static void Warn(
@@ -185,7 +271,7 @@ namespace Spellbound.Core.Logging {
             [CallerMemberName] string member = "",
             [CallerLineNumber] int line = 0
         ) =>
-                Emit(LogLevel.Warning, message, null, file, member, line);
+                Dispatch(null, LogLevel.Warning, message, null, file, member, line);
 
         [Conditional("SPELLBOUND_LOG_WARNING")]
         public static void Warn(
@@ -195,7 +281,28 @@ namespace Spellbound.Core.Logging {
             [CallerMemberName] string member = "",
             [CallerLineNumber] int line = 0
         ) =>
-                Emit(LogLevel.Warning, message, context, file, member, line);
+                Dispatch(null, LogLevel.Warning, message, context, file, member, line);
+
+        [Conditional("SPELLBOUND_LOG_WARNING")]
+        public static void Warn(
+            ObservationContext world,
+            string message,
+            [CallerFilePath] string file = "",
+            [CallerMemberName] string member = "",
+            [CallerLineNumber] int line = 0
+        ) =>
+                Dispatch(world, LogLevel.Warning, message, null, file, member, line);
+
+        [Conditional("SPELLBOUND_LOG_WARNING")]
+        public static void Warn(
+            ObservationContext world,
+            string message,
+            Object context,
+            [CallerFilePath] string file = "",
+            [CallerMemberName] string member = "",
+            [CallerLineNumber] int line = 0
+        ) =>
+                Dispatch(world, LogLevel.Warning, message, context, file, member, line);
 
         public static void Error(
             string message,
@@ -203,7 +310,7 @@ namespace Spellbound.Core.Logging {
             [CallerMemberName] string member = "",
             [CallerLineNumber] int line = 0
         ) =>
-                Emit(LogLevel.Error, message, null, file, member, line);
+                Dispatch(null, LogLevel.Error, message, null, file, member, line);
 
         public static void Error(
             string message,
@@ -212,7 +319,26 @@ namespace Spellbound.Core.Logging {
             [CallerMemberName] string member = "",
             [CallerLineNumber] int line = 0
         ) =>
-                Emit(LogLevel.Error, message, context, file, member, line);
+                Dispatch(null, LogLevel.Error, message, context, file, member, line);
+
+        public static void Error(
+            ObservationContext world,
+            string message,
+            [CallerFilePath] string file = "",
+            [CallerMemberName] string member = "",
+            [CallerLineNumber] int line = 0
+        ) =>
+                Dispatch(world, LogLevel.Error, message, null, file, member, line);
+
+        public static void Error(
+            ObservationContext world,
+            string message,
+            Object context,
+            [CallerFilePath] string file = "",
+            [CallerMemberName] string member = "",
+            [CallerLineNumber] int line = 0
+        ) =>
+                Dispatch(world, LogLevel.Error, message, context, file, member, line);
 
         public static void Emit(
             LogLevel level,
@@ -221,7 +347,7 @@ namespace Spellbound.Core.Logging {
             [CallerMemberName] string member = "",
             [CallerLineNumber] int line = 0
         ) =>
-                Emit(level, message, null, file, member, line);
+                Dispatch(null, level, message, null, file, member, line);
 
         public static void Emit(
             LogLevel level,
@@ -230,12 +356,48 @@ namespace Spellbound.Core.Logging {
             [CallerFilePath] string file = "",
             [CallerMemberName] string member = "",
             [CallerLineNumber] int line = 0
+        ) =>
+                Dispatch(null, level, message, context, file, member, line);
+
+        public static void Emit(
+            ObservationContext world,
+            LogLevel level,
+            string message,
+            [CallerFilePath] string file = "",
+            [CallerMemberName] string member = "",
+            [CallerLineNumber] int line = 0
+        ) =>
+                Dispatch(world, level, message, null, file, member, line);
+
+        public static void Emit(
+            ObservationContext world,
+            LogLevel level,
+            string message,
+            Object context,
+            [CallerFilePath] string file = "",
+            [CallerMemberName] string member = "",
+            [CallerLineNumber] int line = 0
+        ) =>
+                Dispatch(world, level, message, context, file, member, line);
+
+        private static void Dispatch(
+            ObservationContext world,
+            LogLevel level,
+            string message,
+            Object context,
+            string file,
+            string member,
+            int line
         ) {
+            if (level < _floorLevel)
+                return;
+
             var sinks = _sinks;
 
             if (sinks.Length == 0)
                 return;
 
+            var worldName = world != null ? world.Name : EditorWorld;
             string source = null;
             _emitDepth++;
 
@@ -244,13 +406,52 @@ namespace Spellbound.Core.Logging {
                     if (level < sinks[i].FilterLevel)
                         continue;
 
-                    source ??= Path.GetFileNameWithoutExtension(file);
-                    sinks[i].Sink.Emit(level, source, message, member, line, context);
+                    source ??= SourceOf(file);
+                    sinks[i].Sink.Emit(level, worldName, source, message, member, line, context);
                 }
             }
             finally {
                 _emitDepth--;
             }
+
+            PublishDroppedLines();
         }
+
+        private static string SourceOf(string file) {
+            if (file == null)
+                return null;
+
+            if (SourceByFile.TryGetValue(file, out var source))
+                return source;
+
+            source = Path.GetFileNameWithoutExtension(file);
+            SourceByFile.TryAdd(file, source);
+            return source;
+        }
+
+        private static void PublishDroppedLines() {
+            if (Thread.CurrentThread.ManagedThreadId != _mainThreadId)
+                return;
+
+            var dropped = DroppedLines;
+
+            if (dropped == 0)
+                return;
+
+            var worlds = ObservationContexts.All;
+
+            for (var i = 0; i < worlds.Count; i++) {
+                if (!worlds[i].IsDisposed)
+                    CoreObservations.LogDroppedLines.Set(worlds[i], dropped);
+            }
+        }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void CaptureMainThread() => _mainThreadId = Thread.CurrentThread.ManagedThreadId;
+
+#if UNITY_EDITOR
+        [UnityEditor.InitializeOnLoadMethod]
+        private static void CaptureEditorMainThread() => CaptureMainThread();
+#endif
     }
 }

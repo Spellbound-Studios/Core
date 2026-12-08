@@ -5,15 +5,15 @@ using System.Collections.Generic;
 using NUnit.Framework;
 using Spellbound.Core.Intents;
 using Spellbound.Core.Observations;
+using Spellbound.Core.Participants;
 using Spellbound.Core.Simulation;
 
 namespace Spellbound.Core.Editor.Tests {
     public class IntentLedgerDepartureSoakTests {
-        private const int ActorTotal = 20_000;
-        private const int PresentActors = 5_000;
+        private const int ParticipantTotal = 20_000;
+        private const int PresentParticipants = 5_000;
         private const int TicksBetweenArrivals = 10;
-        private const int ActorsBetweenReadings = 1_000;
-        private const int EntryBytes = 12;
+        private const int ParticipantsBetweenReadings = 1_000;
 
         private static readonly ObservationReason Granted =
             CoreKit.Observations.Reason("intentdeparturesoaktests.granted");
@@ -34,46 +34,47 @@ namespace Spellbound.Core.Editor.Tests {
         }
 
         [Test]
-        public void TwentyThousandActorsOnFiveThousandPlacesKeepTheLedgerBounded() {
+        public void TwentyThousandParticipantsOnFiveThousandPlacesKeepTheLedgerBounded() {
             var rate = TickRate.PerSecond(50);
             var ledger = CoreKit.Intents.CreateLedger(rate, _context);
             var grace = rate.FromSeconds(IntentLedgerSettings.DefaultDepartureGraceSeconds);
-            var windowBytes = (long)IntentLedgerSettings.DefaultWindowSize * EntryBytes;
-            var departures = new Queue<Tick>(ActorTotal);
+            var windowBytes = (long)IntentLedgerSettings.DefaultWindowSize * IntentLedger.EntryBytes;
+            var departures = new Queue<Tick>(ParticipantTotal);
             var arrived = 0;
             var departed = 0;
             var now = Tick.Zero;
             var readings = 0;
+            var peakWindows = 0;
 
-            while (arrived < ActorTotal) {
+            while (arrived < ParticipantTotal) {
                 now = new Tick(now.Value + 1);
 
                 if (now.Value % TicksBetweenArrivals == 0) {
-                    if (arrived >= PresentActors) {
-                        ledger.Depart(Actor(arrived - PresentActors), now);
+                    if (arrived >= PresentParticipants) {
+                        ledger.Depart(Participant(arrived - PresentParticipants), now);
                         departures.Enqueue(now);
                         departed++;
                     }
 
-                    Assert.IsTrue(ledger.Record(new IntentKey(Actor(arrived), 1), Receipt));
+                    Assert.IsTrue(ledger.Record(new IntentKey(Participant(arrived), 1), Receipt));
                     arrived++;
+                    peakWindows = Math.Max(peakWindows, Math.Min(arrived, PresentParticipants) + departures.Count);
                 }
 
                 ledger.Expire(now);
                 ForgetDropped(departures, grace, now);
 
-                if (now.Value % TicksBetweenArrivals == 0 && arrived % ActorsBetweenReadings == 0) {
-                    var present = Math.Min(arrived, PresentActors);
-                    var bound = (present + departures.Count) * windowBytes;
+                if (now.Value % TicksBetweenArrivals == 0 && arrived % ParticipantsBetweenReadings == 0) {
+                    var bound = peakWindows * windowBytes;
                     Assert.LessOrEqual(Reading(CoreObservations.IntentLedgerBytes.Key), bound,
-                        "after " + arrived + " actors");
-                    Assert.LessOrEqual(ledger.Bytes, bound, "after " + arrived + " actors");
+                        "after " + arrived + " participants");
+                    Assert.LessOrEqual(ledger.Bytes, bound, "after " + arrived + " participants");
                     readings++;
                 }
             }
 
-            Assert.AreEqual(ActorTotal / ActorsBetweenReadings, readings);
-            Assert.AreEqual(ActorTotal - PresentActors, departed);
+            Assert.AreEqual(ParticipantTotal / ParticipantsBetweenReadings, readings);
+            Assert.AreEqual(ParticipantTotal - PresentParticipants, departed);
 
             var end = now.Plus(grace);
 
@@ -82,12 +83,12 @@ namespace Spellbound.Core.Editor.Tests {
                 ledger.Expire(now);
             }
 
-            Assert.AreEqual(ActorTotal - PresentActors, Reading(CoreObservations.IntentWindowsDropped.Key));
-            Assert.AreEqual(PresentActors, ledger.ActorCount);
-            Assert.AreEqual(PresentActors * windowBytes, Reading(CoreObservations.IntentLedgerBytes.Key));
+            Assert.AreEqual(ParticipantTotal - PresentParticipants, Reading(CoreObservations.IntentWindowsDropped.Key));
+            Assert.AreEqual(PresentParticipants, ledger.ParticipantCount);
+            Assert.AreEqual(peakWindows * windowBytes, Reading(CoreObservations.IntentLedgerBytes.Key));
         }
 
-        private static IntentActor Actor(int index) => new IntentActor((ulong)index + 1);
+        private static ParticipantId Participant(int index) => new ParticipantId((ulong)index + 1);
 
         private static void ForgetDropped(Queue<Tick> departures, TickSpan grace, Tick now) {
             while (departures.Count > 0 && departures.Peek().Plus(grace) <= now) {

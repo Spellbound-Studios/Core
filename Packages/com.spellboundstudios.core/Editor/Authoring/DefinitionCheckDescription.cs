@@ -30,6 +30,12 @@ namespace Spellbound.Core.Authoring.Editor {
                 throw new ArgumentException("A check runs over a ScriptableObject type.", nameof(definitionType));
             }
 
+            if (!typeof(IAuthoredDefinition).IsAssignableFrom(definitionType)) {
+                throw new ArgumentException("A check for " + definitionType.Name + " is refused: a check runs over a"
+                                            + " type that implements IAuthoredDefinition, and " + definitionType.Name
+                                            + " does not.");
+            }
+
             var contract = typeof(IDefinitionCheck<>).MakeGenericType(definitionType);
 
             if (!contract.IsInstanceOfType(check)) {

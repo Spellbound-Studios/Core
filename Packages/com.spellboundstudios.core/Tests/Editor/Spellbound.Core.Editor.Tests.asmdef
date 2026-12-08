@@ -3,7 +3,6 @@
     "rootNamespace": "",
     "references": [
         "Spellbound.Core",
-        "Spellbound.Core.Console",
         "Spellbound.Core.Editor",
         "Spellbound.Core.Tests.BridgeDoorFixture",
         "Spellbound.Core.Tests.OperationFixture",

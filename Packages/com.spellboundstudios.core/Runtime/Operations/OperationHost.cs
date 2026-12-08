@@ -9,11 +9,13 @@ using System.Threading;
 using System.Threading.Tasks;
 using Spellbound.Core.Logging;
 using Spellbound.Core.Observations;
+using Spellbound.Core.Settings;
 using UnityEngine;
 
 namespace Spellbound.Core.Operations {
     public sealed class OperationHost {
         private const string TraceSource = "OperationHost";
+        private const string ApproveLine = "core approve";
 
         private readonly Func<OperationSettings> _settingsLoader;
         private readonly List<OperationHistoryEntry> _history = new List<OperationHistoryEntry>();
@@ -22,12 +24,15 @@ namespace Spellbound.Core.Operations {
         private readonly Dictionary<string, OperationGroupObservations> _groupObservations =
             new Dictionary<string, OperationGroupObservations>(StringComparer.OrdinalIgnoreCase);
         private OperationSettings _settings;
+        private bool _settingsChosen;
 
         public OperationCatalog Catalog { get; }
         public ArgumentParserRegistry Parsers { get; }
         public ResultRendererRegistry Renderers { get; }
         public IReadOnlyList<OperationHistoryEntry> History => _history;
         public IOperationRouter Router { get; set; }
+
+        internal event Action HistoryChanged;
 
         public IReadOnlyList<OperationStatistic> Statistics {
             get {
@@ -38,8 +43,17 @@ namespace Spellbound.Core.Operations {
         }
 
         public OperationSettings Settings {
-            get => _settings ??= (_settingsLoader != null ? _settingsLoader() : null) ?? OperationSettings.Load();
-            set => _settings = value;
+            get {
+                if (_settings == null) {
+                    _settings = (_settingsLoader != null ? _settingsLoader() : null) ?? OperationSettings.Load();
+                }
+
+                return _settings;
+            }
+            set {
+                _settings = value;
+                _settingsChosen = value != null;
+            }
         }
 
         public OperationHost() : this(null, null) { }
@@ -52,6 +66,16 @@ namespace Spellbound.Core.Operations {
 
             foreach (var group in Catalog.Groups) {
                 GroupObservations(group.Name);
+            }
+
+            if (settingsLoader == null) {
+                SettingsFollower.Follow(this);
+            }
+        }
+
+        private void ForgetProjectSettings() {
+            if (!_settingsChosen) {
+                _settings = null;
             }
         }
 
@@ -117,13 +141,28 @@ namespace Spellbound.Core.Operations {
             }
 
             var run = new OperationRun();
-            var description = Catalog.Describe(invocation.Identifier);
+            var settings = Settings;
             var text = invocation.Line ?? ("#" + invocation.Identifier);
+            var tooLong = invocation.Line != null ? LineTooLong(invocation.Line, settings) : null;
+
+            if (tooLong != null) {
+                Finish(run, text, caller, observations, tooLong, null, null);
+                return run;
+            }
+
+            var description = Catalog.Describe(invocation.Identifier);
 
             if (description == null) {
                 Finish(run, text, caller, observations,
                     OperationResult.Invalid("no operation has the identifier " + invocation.Identifier),
                     null, null);
+                return run;
+            }
+
+            var disabled = GroupDisabled(description, settings);
+
+            if (disabled != null) {
+                Finish(run, text, caller, observations, disabled, null, null);
                 return run;
             }
 
@@ -287,10 +326,9 @@ namespace Spellbound.Core.Operations {
             failure = null;
             var settings = Settings;
 
-            if (line.Length > settings.maximumLineLength) {
-                failure = OperationResult.Invalid("the line is " + line.Length.ToString("N0")
-                                                  + " characters; the maximum is set in OperationSettings ("
-                                                  + settings.maximumLineLength.ToString("N0") + ")");
+            failure = LineTooLong(line, settings);
+
+            if (failure != null) {
                 return false;
             }
 
@@ -317,9 +355,9 @@ namespace Spellbound.Core.Operations {
                 return false;
             }
 
-            if (settings.IsGroupDisabled(description.Group)) {
-                failure = OperationResult.Refused("the group '" + description.Group
-                                                  + "' is disabled in OperationSettings");
+            failure = GroupDisabled(description, settings);
+
+            if (failure != null) {
                 return false;
             }
 
@@ -331,6 +369,100 @@ namespace Spellbound.Core.Operations {
             }
 
             return true;
+        }
+
+        private static OperationResult LineTooLong(string line, OperationSettings settings) {
+            if (line.Length <= settings.maximumLineLength) {
+                return null;
+            }
+
+            return OperationResult.Invalid("the line is " + line.Length.ToString("N0")
+                                           + " characters; the maximum is set in OperationSettings ("
+                                           + settings.maximumLineLength.ToString("N0") + ")");
+        }
+
+        private static OperationResult GroupDisabled(OperationDescription description, OperationSettings settings) {
+            return settings.IsGroupDisabled(description.Group)
+                ? OperationResult.Refused(GroupDisabledText(description))
+                : null;
+        }
+
+        internal string Refusal(OperationDescription description, OperationCaller caller, bool dryRun,
+            bool confirmed) {
+            if (description == null) {
+                throw new ArgumentNullException(nameof(description));
+            }
+
+            if (caller == null) {
+                throw new ArgumentNullException(nameof(caller));
+            }
+
+            if (Settings.IsGroupDisabled(description.Group)) {
+                return GroupDisabledText(description);
+            }
+
+            return AvailabilityRefusal(description) ?? AudienceRefusal(description, caller)
+                ?? (dryRun ? PreviewRefusal(description, confirmed) : null);
+        }
+
+        internal string MoreLine(int more, OperationDescription description) {
+            var maximum = Settings.maximumResultLines;
+            var hasPaging = description != null && HasArgument(description, "offset")
+                                                 && HasArgument(description, "limit");
+            var hint = hasPaging
+                ? "add --offset " + maximum + " --limit " + maximum
+                : "the maximum is set in OperationSettings";
+            return "... " + more.ToString("N0") + " more; " + hint;
+        }
+
+        private static string GroupDisabledText(OperationDescription description) {
+            return "the group '" + description.Group + "' is disabled in OperationSettings";
+        }
+
+        private static string AvailabilityRefusal(OperationDescription description) {
+            if (description.Availability == OperationAvailability.WhilePlaying && !Application.isPlaying) {
+                return description.Line + " is available only while playing\nRun editor_play first (Unity CLI)";
+            }
+
+            if (description.Availability == OperationAvailability.WhileEditing && Application.isPlaying) {
+                return description.Line + " is available only while editing\nRun editor_stop first (Unity CLI)";
+            }
+
+            return null;
+        }
+
+        private static string AudienceRefusal(OperationDescription description, OperationCaller caller) {
+            var audience = description.Audience;
+
+            if (caller.Holds(audience)) {
+                return null;
+            }
+
+            var held = caller.Audiences.Count == 0 ? "nothing" : "'" + string.Join("', '", caller.Audiences) + "'";
+            var wayForward = string.Empty;
+
+            if (string.Equals(audience, OperationAudiences.Approver, StringComparison.Ordinal)) {
+                wayForward = "\nA person runs: " + description.Line;
+
+                if (string.Equals(description.Line, ApproveLine, StringComparison.Ordinal)) {
+                    wayForward += "\nA person approves drafts: report the validation and the preview, and ask a"
+                                  + " person to approve it.";
+                }
+            }
+            return description.Line + " needs audience '" + audience + "'; the caller '" + caller.Name + "' holds "
+                   + held + wayForward;
+        }
+
+        private static string PreviewRefusal(OperationDescription description, bool confirmed) {
+            if (description.Effect == OperationEffect.Reads || description.CanPreview) {
+                return null;
+            }
+
+            var hint = description.Effect == OperationEffect.Destroys && !confirmed
+                ? "Run it with --confirm and without --dry-run to apply it"
+                : "Run it without --dry-run to apply it";
+            return description.Line + " cannot preview; it takes no OperationContext, so --dry-run would run it\n"
+                   + hint;
         }
 
         private bool TryResolve(List<LineToken> tokens, out OperationDescription description, out int consumed,
@@ -543,31 +675,16 @@ namespace Spellbound.Core.Operations {
 
         private OperationResult Gate(OperationDescription description, OperationCaller caller, bool confirmed,
             bool dryRun) {
-            if (description.Availability == OperationAvailability.WhilePlaying && !Application.isPlaying) {
-                return OperationResult.Refused(description.Line
-                                               + " is available only while playing\nRun editor_play first (Unity CLI)");
+            var refusal = AvailabilityRefusal(description) ?? AudienceRefusal(description, caller);
+
+            if (refusal != null) {
+                return OperationResult.Refused(refusal);
             }
 
-            if (description.Availability == OperationAvailability.WhileEditing && Application.isPlaying) {
-                return OperationResult.Refused(description.Line
-                                               + " is available only while editing\nRun editor_stop first (Unity CLI)");
-            }
+            var previewRefusal = dryRun ? PreviewRefusal(description, confirmed) : null;
 
-            var audience = description.Audience;
-
-            if (!caller.Holds(audience)) {
-                var held = caller.Audiences.Count == 0 ? "nothing" : "'" + string.Join("', '", caller.Audiences) + "'";
-                return OperationResult.Refused(description.Line + " needs audience '" + audience + "'; the caller '"
-                                               + caller.Name + "' holds " + held);
-            }
-
-            if (dryRun && description.Effect != OperationEffect.Reads && !description.CanPreview) {
-                var hint = description.Effect == OperationEffect.Destroys && !confirmed
-                    ? "Run it with --confirm and without --dry-run to apply it"
-                    : "Run it without --dry-run to apply it";
-                return OperationResult.Invalid(description.Line
-                                               + " cannot preview; it takes no OperationContext, so --dry-run would run"
-                                               + " it\n" + hint);
+            if (previewRefusal != null) {
+                return OperationResult.Invalid(previewRefusal);
             }
 
             if (description.Effect == OperationEffect.Destroys && !confirmed && !dryRun) {
@@ -608,12 +725,7 @@ namespace Spellbound.Core.Operations {
             }
 
             var kept = string.Join("\n", lines, 0, maximum);
-            var more = lines.Length - maximum;
-            var hasPaging = HasArgument(description, "offset") && HasArgument(description, "limit");
-            var hint = hasPaging
-                ? "add --offset " + maximum + " --limit " + maximum
-                : "the maximum is set in OperationSettings";
-            return kept + "\n... " + more.ToString("N0") + " more; " + hint;
+            return kept + "\n" + MoreLine(lines.Length - maximum, description);
         }
 
         private static bool HasArgument(OperationDescription description, string name) {
@@ -661,6 +773,8 @@ namespace Spellbound.Core.Operations {
                 while (_history.Count > settings.maximumHistoryEntries) {
                     _history.RemoveAt(0);
                 }
+
+                HistoryChanged?.Invoke();
             }
 
             if (description != null && watch != null) {
@@ -703,6 +817,31 @@ namespace Spellbound.Core.Operations {
             }
             catch (UnityException) {
                 return -1;
+            }
+        }
+
+        private sealed class SettingsFollower {
+            private readonly WeakReference<OperationHost> _host;
+
+            private SettingsFollower(OperationHost host) {
+                _host = new WeakReference<OperationHost>(host);
+            }
+
+            public static void Follow(OperationHost host) {
+                CoreKit.Settings.Changed += new SettingsFollower(host).OnSettingsChanged;
+            }
+
+            private void OnSettingsChanged(Type type, SettingsAsset settings) {
+                if (!typeof(OperationSettings).IsAssignableFrom(type)) {
+                    return;
+                }
+
+                if (_host.TryGetTarget(out var host)) {
+                    host.ForgetProjectSettings();
+                }
+                else {
+                    CoreKit.Settings.Changed -= OnSettingsChanged;
+                }
             }
         }
     }

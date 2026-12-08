@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using Spellbound.Core.Participants;
 
 namespace Spellbound.Core.Operations {
     public sealed class OperationCaller {
@@ -9,13 +10,18 @@ namespace Spellbound.Core.Operations {
 
         public string Name { get; }
         public IReadOnlyCollection<string> Audiences => _audiences;
+        public ParticipantId Participant { get; }
 
-        public OperationCaller(string name, params string[] audiences) {
+        public OperationCaller(string name, params string[] audiences)
+            : this(name, ParticipantId.None, audiences) { }
+
+        public OperationCaller(string name, ParticipantId participant, params string[] audiences) {
             if (string.IsNullOrWhiteSpace(name)) {
                 throw new ArgumentException("Caller name must not be null, empty or whitespace.", nameof(name));
             }
 
             Name = name;
+            Participant = participant;
             _audiences = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
             if (audiences == null) {

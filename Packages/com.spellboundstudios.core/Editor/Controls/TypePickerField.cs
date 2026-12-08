@@ -24,7 +24,7 @@ namespace Spellbound.Core.Controls.Editor {
             _dropdown = dropdown;
             AddToClassList(ClassName);
             ControlStyleSheet.Apply(this);
-            DisplayName = type => type.Name;
+            DisplayName = ReadableName;
             Filter = IsConstructible;
             _dropdown.RegisterValueChangedCallback(OnDropdownChanged);
             BaseType = baseType;
@@ -50,20 +50,28 @@ namespace Spellbound.Core.Controls.Editor {
         public IReadOnlyList<string> Labels => _labels;
 
         public void RefreshChoices() {
-            var choices = new List<Type>();
+            var named = new List<(Type Type, string Name)>();
             var filter = Filter ?? IsConstructible;
 
             if (_baseType != null) {
                 foreach (var type in TypeCache.GetTypesDerivedFrom(_baseType)) {
                     if (filter(type)) {
-                        choices.Add(type);
+                        named.Add((type, NameOf(type)));
                     }
                 }
             }
 
-            choices.Sort(CompareByDisplayName);
+            named.Sort(CompareByName);
+            var choices = new List<Type>(named.Count);
+            var names = new List<string>(named.Count);
+
+            foreach (var choice in named) {
+                choices.Add(choice.Type);
+                names.Add(choice.Name);
+            }
+
             Choices = choices;
-            _labels = UniqueLabels(choices);
+            _labels = UniqueLabels(choices, names);
             _dropdown.choices = new List<string>(_labels);
             _dropdown.SetValueWithoutNotify(LabelFor(value));
         }
@@ -95,13 +103,13 @@ namespace Spellbound.Core.Controls.Editor {
             }
         }
 
-        private List<string> UniqueLabels(List<Type> choices) {
+        private List<string> UniqueLabels(List<Type> choices, List<string> names) {
             var labels = new List<string>(choices.Count + 1) { NoneLabel };
-            var counts = CountOf(choices, NameOf);
+            var counts = CountOf(names, name => name);
 
-            foreach (var type in choices) {
-                var name = NameOf(type);
-                labels.Add(counts[name] > 1 ? QualifiedLabel(type, name) : name);
+            for (var index = 0; index < choices.Count; index++) {
+                var name = names[index];
+                labels.Add(counts[name] > 1 ? QualifiedLabel(choices[index], name) : name);
             }
 
             var qualifiedCounts = CountOf(labels, label => label);
@@ -126,9 +134,9 @@ namespace Spellbound.Core.Controls.Editor {
             return counts;
         }
 
-        private int CompareByDisplayName(Type left, Type right) {
-            var byName = string.CompareOrdinal(NameOf(left), NameOf(right));
-            return byName != 0 ? byName : string.CompareOrdinal(left.FullName, right.FullName);
+        private static int CompareByName((Type Type, string Name) left, (Type Type, string Name) right) {
+            var byName = string.CompareOrdinal(left.Name, right.Name);
+            return byName != 0 ? byName : string.CompareOrdinal(left.Type.FullName, right.Type.FullName);
         }
 
         private string LabelFor(Type type) {
@@ -146,7 +154,11 @@ namespace Spellbound.Core.Controls.Editor {
         }
 
         private string NameOf(Type type) {
-            return DisplayName?.Invoke(type) ?? type.Name;
+            return DisplayName?.Invoke(type) ?? ReadableName(type);
+        }
+
+        private static string ReadableName(Type type) {
+            return ObjectNames.NicifyVariableName(type.Name);
         }
 
         private static bool IsConstructible(Type type) {

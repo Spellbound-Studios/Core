@@ -33,6 +33,11 @@ namespace Spellbound.Core.UnityLedger {
                 return true;
             }
 
+            if (string.Equals(compact, "Decided", StringComparison.OrdinalIgnoreCase)) {
+                verdict = LedgerVerdict.Decided;
+                return true;
+            }
+
             return false;
         }
 
@@ -46,6 +51,8 @@ namespace Spellbound.Core.UnityLedger {
                     return "Keeps";
                 case LedgerVerdict.Watch:
                     return "Watch";
+                case LedgerVerdict.Decided:
+                    return "Decided";
                 default:
                     throw new ArgumentOutOfRangeException(nameof(verdict), verdict, "Not a ledger verdict.");
             }

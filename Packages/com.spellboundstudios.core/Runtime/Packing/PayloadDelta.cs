@@ -11,9 +11,7 @@ namespace Spellbound.Core.Packing {
                 throw new ArgumentOutOfRangeException(nameof(currentLength));
             }
 
-            long header = 2 * VarIntCodec.BytesOf((uint)currentLength);
-            long pairs = currentLength / ShortestSkip + 1;
-            var total = VarIntCodec.BytesOf((uint)currentLength) + currentLength + header * pairs;
+            var total = 3L * VarIntCodec.BytesOf((uint)currentLength) + currentLength;
             return total > int.MaxValue ? int.MaxValue : (int)total;
         }
 
@@ -55,7 +53,8 @@ namespace Spellbound.Core.Packing {
                             run++;
                         }
 
-                        if (run >= ShortestSkip) {
+                        if (run >= ShortestSkip && run - VarIntCodec.BytesOf((uint)run)
+                            >= VarIntCodec.BytesOf((uint)(current.Length - literalEnd - run))) {
                             break;
                         }
 

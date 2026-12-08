@@ -5,14 +5,15 @@ using NUnit.Framework;
 using NUnit.Framework.Constraints;
 using Spellbound.Core.Intents;
 using Spellbound.Core.Observations;
+using Spellbound.Core.Participants;
 using Spellbound.Core.Simulation;
 using UnityEngine.TestTools.Constraints;
 using Is = UnityEngine.TestTools.Constraints.Is;
 
 namespace Spellbound.Core.Editor.Tests {
     public class IntentLedgerTests {
-        private static readonly IntentActor First = new IntentActor(1);
-        private static readonly IntentActor Second = new IntentActor(2);
+        private static readonly ParticipantId First = new ParticipantId(1);
+        private static readonly ParticipantId Second = new ParticipantId(2);
         private static readonly ObservationReason Granted = CoreKit.Observations.Reason("intentledgertests.granted");
         private static readonly ObservationReason Refused = CoreKit.Observations.Reason("intentledgertests.refused");
 
@@ -88,12 +89,12 @@ namespace Spellbound.Core.Editor.Tests {
         }
 
         [Test]
-        public void AKeyWithNoActorIsStale() {
+        public void AKeyWithNoParticipantIsStale() {
             var ledger = Ledger(8);
-            var key = new IntentKey(IntentActor.None, 1);
+            var key = new IntentKey(ParticipantId.None, 1);
             Assert.AreEqual(IntentLedgerCheck.Stale, ledger.Check(key, out _));
             Assert.IsFalse(ledger.Record(key, new IntentReceipt(Granted, 1)));
-            Assert.AreEqual(0, ledger.ActorCount);
+            Assert.AreEqual(0, ledger.ParticipantCount);
         }
 
         [Test]
@@ -101,7 +102,7 @@ namespace Spellbound.Core.Editor.Tests {
             var ledger = Ledger(8);
             Assert.AreEqual(IntentLedgerCheck.Stale, ledger.Check(new IntentKey(First, 0), out _));
             Assert.IsFalse(ledger.Record(new IntentKey(First, 0), new IntentReceipt(Granted, 1)));
-            Assert.AreEqual(0, ledger.ActorCount);
+            Assert.AreEqual(0, ledger.ParticipantCount);
         }
 
         [Test]
@@ -123,7 +124,7 @@ namespace Spellbound.Core.Editor.Tests {
         }
 
         [Test]
-        public void TwoActorsKeepApartWindows() {
+        public void TwoParticipantsKeepApartWindows() {
             var ledger = Ledger(8);
             Assert.IsTrue(ledger.Record(new IntentKey(First, 1), new IntentReceipt(Granted, 1)));
             Assert.AreEqual(IntentLedgerCheck.Unseen, ledger.Check(new IntentKey(Second, 1), out _));
@@ -133,7 +134,7 @@ namespace Spellbound.Core.Editor.Tests {
             Assert.AreEqual(IntentLedgerCheck.Applied, ledger.Check(new IntentKey(First, 1), out var first));
             Assert.AreEqual(new IntentReceipt(Granted, 1), first);
             Assert.AreEqual(IntentLedgerCheck.Stale, ledger.Check(new IntentKey(Second, 1), out _));
-            Assert.AreEqual(2, ledger.ActorCount);
+            Assert.AreEqual(2, ledger.ParticipantCount);
         }
 
         [Test]
@@ -151,16 +152,16 @@ namespace Spellbound.Core.Editor.Tests {
         }
 
         [Test]
-        public void BytesAreActorsTimesTheWindowTimesTwelve() {
+        public void BytesAreParticipantsTimesTheWindowTimesTwelve() {
             var ledger = Ledger(32);
             Assert.AreEqual(0, ledger.Bytes);
 
-            for (ulong actor = 1; actor <= 5; actor++) {
-                ledger.Record(new IntentKey(new IntentActor(actor), 1), new IntentReceipt(Granted, 1));
-                ledger.Record(new IntentKey(new IntentActor(actor), 2), new IntentReceipt(Granted, 1));
+            for (ulong participant = 1; participant <= 5; participant++) {
+                ledger.Record(new IntentKey(new ParticipantId(participant), 1), new IntentReceipt(Granted, 1));
+                ledger.Record(new IntentKey(new ParticipantId(participant), 2), new IntentReceipt(Granted, 1));
             }
 
-            Assert.AreEqual(5, ledger.ActorCount);
+            Assert.AreEqual(5, ledger.ParticipantCount);
             Assert.AreEqual(5L * 32 * 12, ledger.Bytes);
             Assert.AreEqual(5 * 32 * 12, Read(CoreObservations.IntentLedgerBytes.Key));
         }

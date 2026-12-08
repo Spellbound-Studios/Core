@@ -2,13 +2,14 @@
 
 using System;
 using System.Collections.Generic;
+using Spellbound.Core.Authoring;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace Spellbound.Core.Controls.Editor {
     [CreateAssetMenu(fileName = "EditorLookSettings", menuName = "Spellbound/Editor Look Settings")]
-    public sealed class EditorLookSettings : ScriptableObject {
+    public sealed class EditorLookSettings : ScriptableObject, IAuthoredDefinition {
         public string[] excludedKeys = Array.Empty<string>();
         public StyleSheet[] styleSheets = Array.Empty<StyleSheet>();
 
@@ -48,6 +49,12 @@ namespace Spellbound.Core.Controls.Editor {
             }
 
             return false;
+        }
+
+        public void Validate(ValidationReport report) {
+            if (report == null) {
+                throw new ArgumentNullException(nameof(report));
+            }
         }
 
         private void OnValidate() {

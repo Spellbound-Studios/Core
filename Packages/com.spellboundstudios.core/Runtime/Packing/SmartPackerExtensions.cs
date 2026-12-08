@@ -4,7 +4,13 @@ using System;
 
 namespace Spellbound.Core.Packing {
     public static class SmartPackerExtensions {
-        public static ISmartPacker SmartUnpack(this byte[] data) {
+        public static ISmartPacker SmartUnpack(this byte[] data) => SmartUnpack(data, PackingLimits.Default);
+
+        public static ISmartPacker SmartUnpack(this byte[] data, in PackingLimits limits) {
+            if (data != null && data.Length > limits.MaximumPayloadBytes) {
+                throw new PayloadLimitException(typeof(ISmartPacker), limits.MaximumPayloadBytes);
+            }
+
             ReadOnlySpan<byte> span = data;
             var hash = Packer.ReadUInt(ref span);
             if (!SmartPackerRegistry.TryCreateInstance(hash, out var instance))
@@ -19,7 +25,7 @@ namespace Spellbound.Core.Packing {
             return Packer.BuildPayload((ref Span<byte> buffer) => {
                 Packer.WriteUInt(ref buffer, packer.Hash);
                 packer.Pack(ref buffer);
-            }, limits);
+            }, packer?.GetType(), limits);
         }
     }
 }

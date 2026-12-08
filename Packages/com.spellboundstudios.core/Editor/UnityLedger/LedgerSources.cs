@@ -14,12 +14,7 @@ namespace Spellbound.Core.UnityLedger {
             var rows = new List<LedgerRow>();
 
             foreach (var package in InstalledPackages.All()) {
-                var text = AgentContextFile.Read(package.Path);
-                var section = LedgerSectionInPlace(text);
-
-                if (section != null) {
-                    rows.AddRange(LedgerTable.Parse(section, AgentContextFile.PathFor(package.Path), problems));
-                }
+                rows.AddRange(Package(package, problems));
             }
 
             foreach (var file in ProjectFiles(settings)) {
@@ -29,17 +24,37 @@ namespace Spellbound.Core.UnityLedger {
             return rows;
         }
 
+        public static IReadOnlyList<LedgerRow> Package(InstalledPackageDescription package,
+            ICollection<string> problems) {
+            if (package == null) {
+                throw new ArgumentNullException(nameof(package));
+            }
+
+            var section = LedgerSectionInPlace(AgentContextFile.Read(package.Path));
+            return section != null
+                ? LedgerTable.Parse(section, AgentContextFile.PathFor(package.Path), problems)
+                : Array.Empty<LedgerRow>();
+        }
+
         public static IReadOnlyList<string> SourceNames(OperationSettings settings) {
             var names = new List<string>();
 
             foreach (var package in InstalledPackages.All()) {
-                if (LedgerSectionInPlace(AgentContextFile.Read(package.Path)) != null) {
-                    names.Add(AgentContextFile.PathFor(package.Path));
-                }
+                names.AddRange(SourceNames(package));
             }
 
             names.AddRange(ProjectFiles(settings));
             return names;
+        }
+
+        public static IReadOnlyList<string> SourceNames(InstalledPackageDescription package) {
+            if (package == null) {
+                throw new ArgumentNullException(nameof(package));
+            }
+
+            return LedgerSectionInPlace(AgentContextFile.Read(package.Path)) != null
+                ? new[] { AgentContextFile.PathFor(package.Path) }
+                : Array.Empty<string>();
         }
 
         public static IReadOnlyList<string> RowsIn(string agentContextText) {

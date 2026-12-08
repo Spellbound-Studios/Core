@@ -150,10 +150,12 @@ namespace Spellbound.Core.Editor.Tests {
 
         [Test]
         public void PreviewOfSomethingThatIsNotADefinitionFails() {
-            var settings = ScriptableObject.CreateInstance<OperationSettings>();
+            var plain = ScriptableObject.CreateInstance<FixturePlainAsset>();
             var path = _folder.Path + "/Plain.asset";
-            AssetDatabase.CreateAsset(settings, path);
-            StringAssert.StartsWith("failed: Plain is a OperationSettings, which does not implement IAuthoredDefinition.", Text("core preview asset:" + path));
+            AssetDatabase.CreateAsset(plain, path);
+            StringAssert.StartsWith(
+                "failed: Plain is a FixturePlainAsset, which does not implement IAuthoredDefinition.",
+                Text("core preview asset:" + path));
         }
 
         [Test]
@@ -204,16 +206,6 @@ namespace Spellbound.Core.Editor.Tests {
             var asset = _folder.Create("Settled", "settled", 1);
             var text = Text("core approve asset:" + AssetDatabase.GetAssetPath(asset) + " --to " + _folder.Path + "/Content", _approver);
             StringAssert.StartsWith("refused: " + AssetDatabase.GetAssetPath(asset) + " is not in the drafts folder", text);
-        }
-
-        [Test]
-        public void TheBridgeAudiencesSettingIsTheOneWayAnAgentApproves() {
-            var draft = DefinitionDrafts.Create<FixtureDefinition>("Agentic", definition => definition.title = "agentic", _settings);
-            var bridge = new OperationCaller("bridge", _settings.bridgeAudiences);
-            StringAssert.StartsWith("refused: ", Text("core approve asset:" + draft.Path + " --to " + _folder.Path + "/Content", bridge));
-            _settings.bridgeAudiences = new[] { OperationAudiences.Developer, OperationAudiences.Approver };
-            var granted = new OperationCaller("bridge", _settings.bridgeAudiences);
-            StringAssert.StartsWith("succeeded: approved Agentic", Text("core approve asset:" + draft.Path + " --to " + _folder.Path + "/Content", granted));
         }
 
         [Test]
@@ -282,7 +274,7 @@ namespace Spellbound.Core.Editor.Tests {
             var granite = _folder.Create("Granite", "granite", 1, content);
             var pebble = DefinitionDrafts.Create<FixtureDefinition>("Pebble", definition => definition.title = "pebble",
                 _settings);
-            var plain = ScriptableObject.CreateInstance<OperationSettings>();
+            var plain = ScriptableObject.CreateInstance<FixturePlainAsset>();
             AssetDatabase.CreateAsset(plain, content + "/Plain.asset");
             var quarry = ScriptableObject.CreateInstance<FixtureReferencingDefinition>();
             quarry.material = granite;

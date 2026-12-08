@@ -28,20 +28,23 @@ namespace Spellbound.Core.Observations {
         private int _recorderCells = ObservationSettings.DefaultRecorderCells;
         private FlightRecorder _recorder;
         private bool _disposed;
+        private bool _closedReportLogged;
 
-        internal ObservationContext(string name, bool isDiscard, TickRate rate) {
+        internal ObservationContext(string name, ObservationContextKind kind, TickRate rate) {
             _packageVersions = new Dictionary<string, PackageVersionCount>(_packageNames);
             Name = name;
-            IsDiscard = isDiscard;
+            Kind = kind;
             Rate = rate;
         }
 
         public static ObservationContext Discard { get; } =
-            new ObservationContext(DiscardName, true, DefaultRate);
+            new ObservationContext(DiscardName, ObservationContextKind.Discard, DefaultRate);
 
         public string Name { get; }
 
-        public bool IsDiscard { get; }
+        public ObservationContextKind Kind { get; }
+
+        public bool IsDiscard => Kind == ObservationContextKind.Discard;
 
         public TickRate Rate { get; }
 
@@ -210,13 +213,18 @@ namespace Spellbound.Core.Observations {
             ObservationContexts.Remove(this);
         }
 
-        internal void AddCount(ObservationDeclaration declaration, ObservationReason reason, long amount) {
+        internal ObservationReport AddCount(ObservationDeclaration declaration, ObservationReason reason,
+            long amount) {
             if (amount < 0) {
                 throw new ArgumentOutOfRangeException(nameof(amount), amount, "A counter only goes up.");
             }
 
             if (IsDiscard) {
-                return;
+                return ObservationReport.Discarded;
+            }
+
+            if (_disposed) {
+                return RefuseClosed(declaration.Key);
             }
 
             var slot = Slot(declaration.Key, declaration);
@@ -230,7 +238,7 @@ namespace Spellbound.Core.Observations {
             }
 
             if (amount == 0 && !first) {
-                return;
+                return ObservationReport.Accepted;
             }
 
             slot.Value += amount;
@@ -241,6 +249,7 @@ namespace Spellbound.Core.Observations {
             }
 
             Bump(slot);
+            return ObservationReport.Accepted;
         }
 
         internal void SetGuardPolicy(ObservationKey key, GuardPolicyValues values) {
@@ -335,10 +344,10 @@ namespace Spellbound.Core.Observations {
             Bump(slot);
         }
 
-        internal void RecordOccurrence(ObservationDeclaration declaration, Tick tick, ulong subject,
+        internal ObservationReport RecordOccurrence(ObservationDeclaration declaration, Tick tick, ulong subject,
             ReadOnlySpan<uint> values) {
             if (IsDiscard) {
-                return;
+                return ObservationReport.Discarded;
             }
 
             if (values.Length > RecordedOccurrence.MaximumValues) {
@@ -347,20 +356,29 @@ namespace Spellbound.Core.Observations {
                     + values.Length + " were given.", nameof(values));
             }
 
+            if (_disposed) {
+                return RefuseClosed(declaration.Key);
+            }
+
             if (!declaration.IsGuard) {
                 RecordOccurrence(declaration);
             }
 
-            if (_disposed || OverRateCap(declaration.Key.Hash, tick)) {
-                return;
+            if (OverRateCap(declaration.Key.Hash, tick)) {
+                return ObservationReport.Accepted;
             }
 
             Recorder.Write(declaration.Key.Hash, tick, subject, values);
+            return ObservationReport.Accepted;
         }
 
-        internal void ApplyQueued(in NativeObservationEntry entry) {
+        internal ObservationReport ApplyQueued(in NativeObservationEntry entry) {
             if (IsDiscard) {
-                return;
+                return ObservationReport.Discarded;
+            }
+
+            if (_disposed) {
+                return RefuseClosedQueued(entry.Key);
             }
 
             var kind = (ObservationKind)entry.Kind;
@@ -368,30 +386,34 @@ namespace Spellbound.Core.Observations {
 
             if (declaration == null) {
                 RefuseQueued(entry.Key, "which no observation declares");
-                return;
+                return ObservationReport.Discarded;
             }
 
             if (declaration.IsGuard || declaration.Kind != kind) {
                 RefuseQueued(entry.Key, "as a " + kind + " entry, but it declares " + declaration);
-                return;
+                return ObservationReport.Discarded;
             }
 
             if (kind == ObservationKind.Occurrence) {
-                RecordOccurrence(declaration, new Tick(entry.TickValue), entry.Subject, ReadOnlySpan<uint>.Empty);
-                return;
+                return RecordOccurrence(declaration, new Tick(entry.TickValue), entry.Subject,
+                    ReadOnlySpan<uint>.Empty);
             }
 
             if (entry.Amount < 0) {
                 RefuseQueued(entry.Key, "with a negative amount, and a counter only goes up");
-                return;
+                return ObservationReport.Discarded;
             }
 
-            AddCount(declaration, ObservationReason.None, entry.Amount);
+            return AddCount(declaration, ObservationReason.None, entry.Amount);
         }
 
-        internal void SetGauge(ObservationDeclaration declaration, double value) {
+        internal ObservationReport SetGauge(ObservationDeclaration declaration, double value) {
             if (IsDiscard) {
-                return;
+                return ObservationReport.Discarded;
+            }
+
+            if (_disposed) {
+                return RefuseClosed(declaration.Key);
             }
 
             var slot = Slot(declaration.Key, declaration);
@@ -404,17 +426,22 @@ namespace Spellbound.Core.Observations {
             }
 
             if (!first && slot.Value.Equals(value)) {
-                return;
+                return ObservationReport.Accepted;
             }
 
             slot.Value = value;
             slot.Total = value;
             Bump(slot);
+            return ObservationReport.Accepted;
         }
 
-        internal void RecordCost(ObservationDeclaration declaration, double amount) {
+        internal ObservationReport RecordCost(ObservationDeclaration declaration, double amount) {
             if (IsDiscard) {
-                return;
+                return ObservationReport.Discarded;
+            }
+
+            if (_disposed) {
+                return RefuseClosed(declaration.Key);
             }
 
             var slot = Slot(declaration.Key, declaration);
@@ -429,6 +456,7 @@ namespace Spellbound.Core.Observations {
             }
 
             Bump(slot);
+            return ObservationReport.Accepted;
         }
 
         private ObservationSlot Slot(ObservationKey key, ObservationDeclaration declaration) {
@@ -448,6 +476,31 @@ namespace Spellbound.Core.Observations {
             }
 
             return slot;
+        }
+
+        internal ObservationReport RefuseClosed(ObservationKey key) {
+            if (_closedReportLogged) {
+                return ObservationReport.WorldClosed;
+            }
+
+            return LogClosedRefusal(key.Name);
+        }
+
+        private ObservationReport RefuseClosedQueued(uint keyHash) {
+            if (_closedReportLogged) {
+                return ObservationReport.WorldClosed;
+            }
+
+            var declaration = QueuedDeclaration(keyHash);
+            return LogClosedRefusal(declaration != null ? declaration.Key.Name : "the key hash " + keyHash);
+        }
+
+        private ObservationReport LogClosedRefusal(string reportTarget) {
+            _closedReportLogged = true;
+            var named = Kind == ObservationContextKind.Editor ? "The editor context '" : "The world '";
+            Log.Error(named + Name + "' is closed, so a report to " + reportTarget + " was not counted; later"
+                      + " reports to it are refused without a line.");
+            return ObservationReport.WorldClosed;
         }
 
         private ObservationDeclaration QueuedDeclaration(uint keyHash) {

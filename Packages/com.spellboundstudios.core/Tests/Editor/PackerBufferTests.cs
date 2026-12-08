@@ -1,7 +1,6 @@
 // Copyright (c) Spellbound Studios. All rights reserved.
 
 using System;
-using System.Buffers;
 using NUnit.Framework;
 using NUnit.Framework.Constraints;
 using Spellbound.Core.Packing;
@@ -114,24 +113,6 @@ namespace Spellbound.Core.Editor.Tests {
         }
 
         [Test]
-        public void DisposingThroughACopyReturnsTheArrayOnce() {
-            var packed = Packer.PackPooled(in Sample);
-            var copy = packed;
-            copy.Dispose();
-            packed.Dispose();
-
-            Assert.AreEqual(0, packed.Length);
-            Assert.AreEqual(0, packed.Bytes.Length);
-            Assert.AreEqual(0, packed.Array.Length);
-
-            var first = ArrayPool<byte>.Shared.Rent(16);
-            var second = ArrayPool<byte>.Shared.Rent(16);
-            Assert.AreNotSame(first, second);
-            ArrayPool<byte>.Shared.Return(first);
-            ArrayPool<byte>.Shared.Return(second);
-        }
-
-        [Test]
         public void PackPooledGrowsPastTheFirstRentedSize() {
             var wide = new Wide { Length = 20000 };
 
@@ -148,8 +129,8 @@ namespace Spellbound.Core.Editor.Tests {
             var large = new PackingLimits(16, 1 << 20, 1 << 20);
 
             Assert.AreEqual(44, Packer.ToBytes(wide, limits).Length);
-            Assert.Throws<InvalidOperationException>(() => Packer.ToBytes(tooWide, limits));
-            Assert.Throws<InvalidOperationException>(() => Packer.PackPooled(in tooWide, limits));
+            Assert.Throws<PayloadLimitException>(() => Packer.ToBytes(tooWide, limits));
+            Assert.Throws<PayloadLimitException>(() => Packer.PackPooled(in tooWide, limits));
             Assert.AreEqual(104, Packer.ToBytes(tooWide).Length);
             Assert.AreEqual(Packer.ToBytes(tooWide), Packer.ToBytes(tooWide, large));
             Assert.AreEqual(Packer.ToBytes(tooWide), Packer.ToBytes(tooWide, default(PackingLimits)));

@@ -99,6 +99,41 @@ namespace Spellbound.Core.Operations {
             return Array.Empty<string>();
         }
 
+        internal bool TryFormat(object value, Type declaredType, out string text) {
+            text = null;
+
+            if (value == null) {
+                return false;
+            }
+
+            EnsureScanned();
+            var type = declaredType == null
+                ? value.GetType()
+                : Nullable.GetUnderlyingType(declaredType) ?? declaredType;
+
+            if (_exact.TryGetValue(type, out var exact)) {
+                if (exact.Parser is IArgumentFormatter exactFormatter) {
+                    text = exactFormatter.Format(value);
+                    return text != null;
+                }
+
+                return false;
+            }
+
+            foreach (var family in _families) {
+                if (family.CanParse(type)) {
+                    if (family is IArgumentFormatter familyFormatter) {
+                        text = familyFormatter.Format(value);
+                        return text != null;
+                    }
+
+                    return false;
+                }
+            }
+
+            return false;
+        }
+
         public bool TryParse(string text, Type type, out object value) {
             EnsureScanned();
             value = null;

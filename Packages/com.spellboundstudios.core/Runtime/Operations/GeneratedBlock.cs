@@ -17,10 +17,13 @@ namespace Spellbound.Core.Operations {
         }
 
         public static string Render(string name, string body) {
-            Validate(name);
             var normalized = Normalize(body);
-            return OpeningPrefix + name + " " + Hash(normalized) + " " + Generator + " " + Format + Suffix + "\n"
-                   + normalized + "\n" + ClosingPrefix + name + Suffix;
+            return Marker(name, Hash(normalized), Format) + "\n" + normalized + "\n" + ClosingPrefix + name + Suffix;
+        }
+
+        public static string Marker(string name, string hash, string format) {
+            Validate(name);
+            return OpeningPrefix + name + " " + hash + " " + Generator + " " + format + Suffix;
         }
 
         public static bool TryFind(string text, string name, out int start, out int length) {
@@ -72,7 +75,7 @@ namespace Spellbound.Core.Operations {
             return fields == null || fields.Length == 0 ? null : fields[0];
         }
 
-        public static bool IsCurrent(string text, string name) {
+        public static bool IsCurrent(string text, string name, string format = Format) {
             var body = Body(text, name);
             var fields = MarkerFields(text, name);
             return body != null
@@ -80,7 +83,7 @@ namespace Spellbound.Core.Operations {
                    && fields.Length == 3
                    && string.Equals(fields[0], Hash(body), StringComparison.Ordinal)
                    && string.Equals(fields[1], Generator, StringComparison.Ordinal)
-                   && string.Equals(fields[2], Format, StringComparison.Ordinal);
+                   && string.Equals(fields[2], format, StringComparison.Ordinal);
         }
 
         public static string Replace(string text, string name, string body) {
@@ -123,7 +126,7 @@ namespace Spellbound.Core.Operations {
             return before + lineBreak + lineBreak + rendered + lineBreak + (after.Length > 0 ? lineBreak + after : string.Empty);
         }
 
-        private static string[] MarkerFields(string text, string name) {
+        public static string[] MarkerFields(string text, string name) {
             if (!TryFind(text, name, out var start, out _)) {
                 return null;
             }

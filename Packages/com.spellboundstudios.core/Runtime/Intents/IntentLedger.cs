@@ -3,16 +3,19 @@
 using System;
 using System.Collections.Generic;
 using Spellbound.Core.Observations;
+using Spellbound.Core.Participants;
 using Spellbound.Core.Simulation;
+using Unity.Collections.LowLevel.Unsafe;
 
 namespace Spellbound.Core.Intents {
     public sealed class IntentLedger {
-        private const int EntryBytes = 12;
+        internal static readonly int EntryBytes = UnsafeUtility.SizeOf<uint>() + UnsafeUtility.SizeOf<IntentReceipt>();
 
         private readonly int _windowSize;
         private readonly TickSpan _departureGrace;
         private readonly ObservationContext _observations;
-        private readonly Dictionary<IntentActor, IntentWindow> _windows = new Dictionary<IntentActor, IntentWindow>();
+        private readonly Dictionary<ParticipantId, IntentWindow> _windows =
+            new Dictionary<ParticipantId, IntentWindow>();
         private readonly List<IntentWindow> _departed = new List<IntentWindow>();
         private readonly Stack<IntentWindow> _free = new Stack<IntentWindow>();
 
@@ -27,19 +30,23 @@ namespace Spellbound.Core.Intents {
             _observations = observations ?? throw new ArgumentNullException(nameof(observations));
         }
 
-        public int ActorCount => _windows.Count;
+        public int ParticipantCount => _windows.Count;
 
-        public long Bytes => (long)_windows.Count * _windowSize * EntryBytes;
+        public long Bytes => (long)(_windows.Count + _free.Count) * _windowSize * EntryBytes;
 
         public IntentLedgerCheck Check(in IntentKey key, out IntentReceipt receipt) {
             receipt = IntentReceipt.None;
 
-            if (key.Sequence == 0 || key.Actor == IntentActor.None) {
+            if (key.Sequence == 0 || key.Participant == ParticipantId.None) {
                 CoreObservations.IntentStale.Add(_observations);
                 return IntentLedgerCheck.Stale;
             }
 
-            if (!_windows.TryGetValue(key.Actor, out var window)) {
+            if (!_windows.TryGetValue(key.Participant, out var window)) {
+                return IntentLedgerCheck.Unseen;
+            }
+
+            if (window.Restarting) {
                 return IntentLedgerCheck.Unseen;
             }
 
@@ -57,15 +64,18 @@ namespace Spellbound.Core.Intents {
         }
 
         public bool Record(in IntentKey key, in IntentReceipt receipt) {
-            if (key.Sequence == 0 || key.Actor == IntentActor.None) {
+            if (key.Sequence == 0 || key.Sequence == uint.MaxValue || key.Participant == ParticipantId.None) {
                 return false;
             }
 
-            if (!_windows.TryGetValue(key.Actor, out var window)) {
+            if (!_windows.TryGetValue(key.Participant, out var window)) {
                 window = _free.Count > 0 ? _free.Pop() : new IntentWindow(_windowSize);
-                window.Reset(key.Actor);
-                _windows.Add(key.Actor, window);
+                window.Reset(key.Participant);
+                _windows.Add(key.Participant, window);
                 ReportBytes();
+            }
+            else if (window.Restarting) {
+                window.Restart();
             }
 
             if (Find(window, key.Sequence, out var slot) != IntentLedgerCheck.Unseen) {
@@ -82,8 +92,8 @@ namespace Spellbound.Core.Intents {
             return true;
         }
 
-        public void Depart(IntentActor actor, Tick now) {
-            if (_windows.TryGetValue(actor, out var window)) {
+        public void Depart(ParticipantId participant, Tick now) {
+            if (_windows.TryGetValue(participant, out var window)) {
                 window.DropAt = now.Plus(_departureGrace);
 
                 if (!window.IsDeparted) {
@@ -93,10 +103,26 @@ namespace Spellbound.Core.Intents {
             }
         }
 
-        public void Return(IntentActor actor) {
-            if (_windows.TryGetValue(actor, out var window) && window.IsDeparted) {
+        public void Return(ParticipantId participant) {
+            if (_windows.TryGetValue(participant, out var window) && window.IsDeparted) {
                 RemoveDeparted(window);
             }
+        }
+
+        public void Rejoin(ParticipantId participant) {
+            if (!_windows.TryGetValue(participant, out var window)) {
+                return;
+            }
+
+            window.Restarting = true;
+
+            if (window.IsDeparted) {
+                RemoveDeparted(window);
+            }
+        }
+
+        public uint NextSequence(ParticipantId participant) {
+            return _windows.TryGetValue(participant, out var window) ? window.Highest + 1 : 1u;
         }
 
         public int Expire(Tick now) {
@@ -133,7 +159,7 @@ namespace Spellbound.Core.Intents {
 
         private void Drop(IntentWindow window) {
             RemoveDeparted(window);
-            _windows.Remove(window.Actor);
+            _windows.Remove(window.Participant);
             _free.Push(window);
         }
 

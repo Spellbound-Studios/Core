@@ -42,6 +42,11 @@ namespace Spellbound.Core.Observations {
                 return GuardVerdict.Holds;
             }
 
+            if (context.IsDisposed) {
+                context.RefuseClosed(Declaration.Key);
+                return GuardVerdict.Hold;
+            }
+
             var hash = Declaration.Key.Hash;
             var ticks = context.GuardTicks(this);
             var exists = context.TryGetGuardState(hash, subject, out var state);

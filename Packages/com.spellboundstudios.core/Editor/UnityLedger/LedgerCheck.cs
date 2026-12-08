@@ -13,6 +13,7 @@ namespace Spellbound.Core.UnityLedger {
     public sealed class LedgerCheck {
         public const string ChangelogFileName = "CHANGELOG.md";
         public const string ChangelogIndent = "  ";
+        private const string PlaceEntry = "now lives at ";
 
         private readonly string _editorVersion;
         private readonly Func<string, LedgerTypePresence> _typePresence;
@@ -68,7 +69,7 @@ namespace Spellbound.Core.UnityLedger {
             var presence = _typePresence(row.OursType);
 
             if (presence == LedgerTypePresence.AssemblyNotLoaded) {
-                lines.Add("type " + row.OursType + " is in an assembly not loaded here");
+                CheckUnloadedType(row, lines, ref wrong);
                 return;
             }
 
@@ -76,10 +77,60 @@ namespace Spellbound.Core.UnityLedger {
                 lines.Add("type " + row.OursType + " still exists; a Moved row's type is deleted");
                 wrong = true;
             }
+            else if (row.Verdict == LedgerVerdict.Decided && presence == LedgerTypePresence.Absent) {
+                lines.Add("type " + row.OursType + " no longer exists; the move is made, so the row turns Moved");
+                wrong = true;
+            }
             else if (row.Verdict != LedgerVerdict.Moved && presence == LedgerTypePresence.Absent) {
                 lines.Add("type " + row.OursType + " no longer exists; re-judge or delete the row");
                 wrong = true;
             }
+        }
+
+        private void CheckUnloadedType(LedgerRow row, List<string> lines, ref bool wrong) {
+            var unloaded = "type " + row.OursType + " is in an assembly not loaded here";
+
+            if (row.Verdict == LedgerVerdict.Decided) {
+                lines.Add(unloaded);
+                wrong = true;
+                return;
+            }
+
+            if (row.Verdict != LedgerVerdict.Moved) {
+                lines.Add(unloaded);
+                return;
+            }
+
+            var place = PlaceOf(row);
+
+            if (place == null) {
+                lines.Add(unloaded);
+                wrong = true;
+                return;
+            }
+
+            if (_typePresence(place) == LedgerTypePresence.Present) {
+                lines.Add(unloaded + "; it now lives at " + place + ", which resolves here");
+                return;
+            }
+
+            lines.Add(unloaded + "; it now lives at " + place + ", which does not resolve here");
+            wrong = true;
+        }
+
+        private static string PlaceOf(LedgerRow row) {
+            foreach (var entry in row.Evidence.Split(LedgerTable.ListSeparator)) {
+                var trimmed = entry.Trim();
+
+                if (!trimmed.StartsWith(PlaceEntry, StringComparison.OrdinalIgnoreCase)) {
+                    continue;
+                }
+
+                var place = trimmed.Substring(PlaceEntry.Length).Trim().Trim('`').Trim();
+                return place.Length > 0 ? place : null;
+            }
+
+            return null;
         }
 
         private void CheckEditor(LedgerRow row, List<string> lines, ref bool stale, ref bool wrong) {

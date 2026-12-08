@@ -77,21 +77,38 @@ namespace Spellbound.Core.Operations {
             filledAny = false;
 
             for (var i = 0; i < tokens.Count; i++) {
-                var text = tokens[i].Text;
+                var token = tokens[i];
+                var text = token.Text;
+
+                if (text.IndexOf('{') < 0 && text.IndexOf('}') < 0) {
+                    continue;
+                }
+
+                var result = new StringBuilder();
                 var filled = false;
-                var open = text.IndexOf('{');
+                var index = 0;
 
-                while (open >= 0) {
-                    var close = text.IndexOf('}', open + 1);
+                while (index < text.Length) {
+                    var character = text[index];
 
-                    if (close < 0) {
-                        break;
+                    if (token.Literal && IsBrace(character) && index + 1 < text.Length
+                        && text[index + 1] == character) {
+                        result.Append(character);
+                        index += 2;
+                        continue;
                     }
 
-                    var name = text.Substring(open + 1, close - open - 1);
-                    string value = null;
+                    var close = character == '{' ? text.IndexOf('}', index + 1) : -1;
 
-                    if (placeholders == null || !placeholders.TryGetValue(name, out value)) {
+                    if (close < 0) {
+                        result.Append(character);
+                        index++;
+                        continue;
+                    }
+
+                    var name = text.Substring(index + 1, close - index - 1);
+
+                    if (placeholders == null || !placeholders.TryGetValue(name, out var value)) {
                         var supplied = placeholders == null || placeholders.Count == 0
                             ? "none"
                             : string.Join(", ", placeholders.Keys);
@@ -99,14 +116,14 @@ namespace Spellbound.Core.Operations {
                         return false;
                     }
 
-                    text = text.Substring(0, open) + value + text.Substring(close + 1);
+                    result.Append(value);
                     filled = true;
-                    open = text.IndexOf('{', open + value.Length);
+                    index = close + 1;
                 }
 
-                if (filled) {
-                    tokens[i] = new LineToken(text, true);
-                    filledAny = true;
+                if (filled || result.Length != text.Length) {
+                    tokens[i] = new LineToken(result.ToString(), token.Literal || filled);
+                    filledAny |= filled;
                 }
             }
 
@@ -128,7 +145,10 @@ namespace Spellbound.Core.Operations {
                     continue;
                 }
 
-                line.Append('"').Append(token.Text.Replace("\\", "\\\\").Replace("\"", "\\\"")).Append('"');
+                line.Append('"')
+                    .Append(token.Text.Replace("\\", "\\\\").Replace("\"", "\\\"")
+                        .Replace("{", "{{").Replace("}", "}}"))
+                    .Append('"');
             }
 
             return line.ToString();
@@ -140,12 +160,16 @@ namespace Spellbound.Core.Operations {
             }
 
             foreach (var character in token.Text) {
-                if (character == '"' || char.IsWhiteSpace(character)) {
+                if (character == '"' || IsBrace(character) || char.IsWhiteSpace(character)) {
                     return true;
                 }
             }
 
             return false;
+        }
+
+        private static bool IsBrace(char character) {
+            return character == '{' || character == '}';
         }
     }
 }

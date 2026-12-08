@@ -36,8 +36,8 @@ namespace Spellbound.Core.Editor.Tests {
 
         [Test]
         public void TwoEmitsFromOneCallSiteCountTwiceUnderOneReason() {
-            _sink.Emit(LogLevel.Error, "BaseFloater", "first message", "Rescue", 171, null);
-            _sink.Emit(LogLevel.Error, "BaseFloater", "second message", "Rescue", 171, null);
+            _sink.Emit(LogLevel.Error, "editor", "BaseFloater", "first message", "Rescue", 171, null);
+            _sink.Emit(LogLevel.Error, "editor", "BaseFloater", "second message", "Rescue", 171, null);
             Assert.IsTrue(_context.TryRead(CoreObservations.LogError.Key, out var reading));
             Assert.AreEqual(2, reading.Value);
             Assert.AreEqual(1, _context.ReadReasons(CoreObservations.LogError.Key, _reasons));
@@ -47,8 +47,8 @@ namespace Spellbound.Core.Editor.Tests {
 
         [Test]
         public void TwoCallSitesWithOneMessageCountApart() {
-            _sink.Emit(LogLevel.Warning, "Rider", "same message", "Probe", 10, null);
-            _sink.Emit(LogLevel.Warning, "Rider", "same message", "Release", 42, null);
+            _sink.Emit(LogLevel.Warning, "editor", "Rider", "same message", "Probe", 10, null);
+            _sink.Emit(LogLevel.Warning, "editor", "Rider", "same message", "Release", 42, null);
             Assert.AreEqual(2, _context.ReadReasons(CoreObservations.LogWarning.Key, _reasons));
             var names = _reasons.ConvertAll(entry => entry.Reason.Name);
             CollectionAssert.Contains(names, "Rider.Probe:10");
@@ -57,12 +57,12 @@ namespace Spellbound.Core.Editor.Tests {
 
         [Test]
         public void EachLevelReachesItsOwnKey() {
-            _sink.Emit(LogLevel.Verbose, "A", "m", "M", 1, null);
-            _sink.Emit(LogLevel.Debug, "A", "m", "M", 2, null);
-            _sink.Emit(LogLevel.Info, "A", "m", "M", 3, null);
-            _sink.Emit(LogLevel.Warning, "A", "m", "M", 4, null);
-            _sink.Emit(LogLevel.Error, "A", "m", "M", 5, null);
-            _sink.Emit(LogLevel.None, "A", "m", "M", 6, null);
+            _sink.Emit(LogLevel.Verbose, "editor", "A", "m", "M", 1, null);
+            _sink.Emit(LogLevel.Debug, "editor", "A", "m", "M", 2, null);
+            _sink.Emit(LogLevel.Info, "editor", "A", "m", "M", 3, null);
+            _sink.Emit(LogLevel.Warning, "editor", "A", "m", "M", 4, null);
+            _sink.Emit(LogLevel.Error, "editor", "A", "m", "M", 5, null);
+            _sink.Emit(LogLevel.None, "editor", "A", "m", "M", 6, null);
             Assert.AreEqual(1, Read(CoreObservations.LogVerbose));
             Assert.AreEqual(1, Read(CoreObservations.LogDebug));
             Assert.AreEqual(1, Read(CoreObservations.LogInfo));
@@ -73,12 +73,12 @@ namespace Spellbound.Core.Editor.Tests {
 
         [Test]
         public void ALineFromAnotherThreadIsDroppedAndCounted() {
-            var worker = new Thread(() => _sink.Emit(LogLevel.Error, "Worker", "m", "Run", 9, null));
+            var worker = new Thread(() => _sink.Emit(LogLevel.Error, "editor", "Worker", "m", "Run", 9, null));
             worker.Start();
             worker.Join();
             Assert.AreEqual(1, _sink.DroppedOffThread);
             Assert.IsFalse(_context.TryRead(CoreObservations.LogError.Key, out _));
-            _sink.Emit(LogLevel.Error, "Main", "m", "Run", 9, null);
+            _sink.Emit(LogLevel.Error, "editor", "Main", "m", "Run", 9, null);
             Assert.AreEqual(1, Read(CoreObservations.LogError));
         }
 
@@ -98,7 +98,7 @@ namespace Spellbound.Core.Editor.Tests {
         [Test]
         public void TheDiscardContextRecordsNothing() {
             var sink = new CallSiteLogSink(ObservationContext.Discard);
-            sink.Emit(LogLevel.Error, "A", "m", "M", 1, null);
+            sink.Emit(LogLevel.Error, "editor", "A", "m", "M", 1, null);
             Assert.IsFalse(ObservationContext.Discard.TryRead(CoreObservations.LogError.Key, out _));
         }
 

@@ -12,12 +12,12 @@ namespace Spellbound.Core.Observations {
             Declaration = declaration ?? throw new ArgumentNullException(nameof(declaration));
         }
 
-        public void Set(ObservationContext context, double value) {
+        public ObservationReport Set(ObservationContext context, double value) {
             if (context == null) {
                 throw new ArgumentNullException(nameof(context));
             }
 
-            context.SetGauge(Declaration, value);
+            return context.SetGauge(Declaration, value);
         }
 
         public override string ToString() => Declaration.ToString();

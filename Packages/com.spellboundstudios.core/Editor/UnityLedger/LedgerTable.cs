@@ -25,6 +25,19 @@ namespace Spellbound.Core.UnityLedger {
             var index = 0;
 
             while (index < lines.Length) {
+                if (IsUnrecognisedHeader(lines, index)) {
+                    Report(problems, source, index + 1,
+                        "the rows sit under a header the check does not recognise; the expected header is "
+                        + string.Join(" | ", Columns));
+                    index += 2;
+
+                    while (index < lines.Length && IsTableRow(lines[index])) {
+                        index++;
+                    }
+
+                    continue;
+                }
+
                 if (!IsHeader(lines[index])) {
                     index++;
                     continue;
@@ -124,6 +137,11 @@ namespace Spellbound.Core.UnityLedger {
             return true;
         }
 
+        private static bool IsUnrecognisedHeader(string[] lines, int index) {
+            return index + 2 < lines.Length && IsTableRow(lines[index]) && !IsHeader(lines[index])
+                   && !IsSeparator(lines[index]) && IsSeparator(lines[index + 1]) && IsTableRow(lines[index + 2]);
+        }
+
         private static List<string> Cells(string line) {
             var trimmed = line.Trim();
             var inner = trimmed.Substring(1, trimmed.Length - 2);
@@ -152,7 +170,7 @@ namespace Spellbound.Core.UnityLedger {
 
             if (!LedgerVerdicts.TryParse(cells[4], out var verdict)) {
                 Report(problems, source, lineNumber,
-                    "unknown verdict '" + cells[4] + "'; a verdict is Moved, Builds on, Keeps or Watch");
+                    "unknown verdict '" + cells[4] + "'; a verdict is Moved, Builds on, Keeps, Watch or Decided");
                 return null;
             }
 

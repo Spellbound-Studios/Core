@@ -6,6 +6,7 @@ using NUnit.Framework;
 using Spellbound.Core.Authoring;
 using Spellbound.Core.Intents;
 using Spellbound.Core.Observations;
+using Spellbound.Core.Participants;
 using Spellbound.Core.Simulation;
 using UnityEngine;
 using Object = UnityEngine.Object;
@@ -54,14 +55,14 @@ namespace Spellbound.Core.Editor.Tests {
             _settings.departureGraceSeconds = 2;
             var ledger = CoreKit.Intents.CreateLedger(_settings, TickRate.PerSecond(10), _context);
             var receipt = new IntentReceipt(ObservationReason.None, 1);
-            var actor = new IntentActor(5);
+            var participant = new ParticipantId(5);
 
-            ledger.Record(new IntentKey(actor, 10), receipt);
+            ledger.Record(new IntentKey(participant, 10), receipt);
             Assert.AreEqual(4L * 12, ledger.Bytes);
-            Assert.AreEqual(IntentLedgerCheck.Stale, ledger.Check(new IntentKey(actor, 6), out _));
-            Assert.AreEqual(IntentLedgerCheck.Unseen, ledger.Check(new IntentKey(actor, 7), out _));
+            Assert.AreEqual(IntentLedgerCheck.Stale, ledger.Check(new IntentKey(participant, 6), out _));
+            Assert.AreEqual(IntentLedgerCheck.Unseen, ledger.Check(new IntentKey(participant, 7), out _));
 
-            ledger.Depart(actor, Tick.Zero);
+            ledger.Depart(participant, Tick.Zero);
             Assert.AreEqual(0, ledger.Expire(new Tick(19)));
             Assert.AreEqual(1, ledger.Expire(new Tick(20)));
         }
@@ -71,10 +72,10 @@ namespace Spellbound.Core.Editor.Tests {
             _settings.departureGraceSeconds = 1;
             var ledger = CoreKit.Intents.CreateLedger(_settings, TickRate.PerSecond(10), _context);
             _settings.departureGraceSeconds = 100;
-            var actor = new IntentActor(5);
+            var participant = new ParticipantId(5);
 
-            ledger.Record(new IntentKey(actor, 1), IntentReceipt.None);
-            ledger.Depart(actor, Tick.Zero);
+            ledger.Record(new IntentKey(participant, 1), IntentReceipt.None);
+            ledger.Depart(participant, Tick.Zero);
             Assert.AreEqual(1, ledger.Expire(new Tick(10)));
         }
 

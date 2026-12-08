@@ -2,7 +2,8 @@
 
 using System;
 using System.Collections.Generic;
-using Spellbound.Core.Controls.Editor;
+using System.Reflection;
+using Spellbound.Core.Logging;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -16,81 +17,89 @@ namespace Spellbound.Core.Authoring.Editor {
         public const string RunChecksText = "Run checks";
         public const string NotRunText = "Validation: not run yet";
 
+        internal const string MainContainerClassName = "unity-inspector-main-container";
+
+        private const string TrackerProperty = "tracker";
+        private const string TrackerUnreadableSessionKey = "Spellbound.Core.DefinitionBanner.TrackerUnreadable";
+
         private static readonly HashSet<string> Pending = new HashSet<string>(StringComparer.Ordinal);
         private static BannerSchedule _schedule;
 
         static DefinitionInspectorBanner() {
-            Selection.selectionChanged += Refresh;
-            DefinitionReportCache.Changed += _ => Refresh();
+            Selection.selectionChanged += RefreshAfterSelection;
+            DefinitionReportCache.Changed += ShowChanged;
             ObjectChangeEvents.changesPublished += NoteChanges;
             EditorApplication.update += RunWhenStill;
             EditorApplication.delayCall += Refresh;
         }
 
-        private static BannerSchedule Schedule => _schedule ??= new BannerSchedule(
+        internal static BannerSchedule Schedule => _schedule ??= new BannerSchedule(
             ValidationSession.Settings.stillnessDelayMilliseconds, ValidationSession.Settings.checkBudgetMilliseconds,
             ValidationSession.DemotionsSessionKey);
 
         public static void Refresh() {
-            var asset = Selection.activeObject as ScriptableObject;
-            var path = asset != null ? AssetDatabase.GetAssetPath(asset) : null;
-            var isDefinition = DefinitionAssets.IsDefinition(asset) && !string.IsNullOrEmpty(path);
-
             foreach (var window in InspectorWindows()) {
                 var root = window.rootVisualElement;
 
-                if (root == null) {
-                    continue;
+                if (root != null) {
+                    Attach(root, InspectedAsset(window));
                 }
-
-                var banner = root.Q<VisualElement>(ElementName);
-
-                if (!isDefinition) {
-                    banner?.RemoveFromHierarchy();
-                    continue;
-                }
-
-                if (banner == null) {
-                    banner = new VisualElement { name = ElementName };
-                    banner.AddToClassList(ClassName);
-                    EditorLook.Dress(banner);
-                    Host(root).Insert(0, banner);
-                }
-
-                Fill(banner, asset, path);
             }
         }
 
-        public static VisualElement Build(ScriptableObject asset, string path) {
-            var banner = new VisualElement { name = ElementName };
-            banner.AddToClassList(ClassName);
-            EditorLook.Dress(banner);
-            Fill(banner, asset, path);
-            return banner;
+        public static ScriptableObject InspectedAsset(EditorWindow inspector) {
+            if (inspector == null) {
+                return null;
+            }
+
+            var property = inspector.GetType()
+                .GetProperty(TrackerProperty, BindingFlags.Instance | BindingFlags.Public);
+
+            if (!(property?.GetValue(inspector) is ActiveEditorTracker tracker)) {
+                WarnTrackerUnreadable();
+                return Selection.activeObject as ScriptableObject;
+            }
+
+            foreach (var editor in tracker.activeEditors) {
+                if (editor != null && !(editor.target is AssetImporter) && editor.target is ScriptableObject asset) {
+                    return asset;
+                }
+            }
+
+            return null;
         }
 
-        private static void Fill(VisualElement banner, ScriptableObject asset, string path) {
-            var expanded = banner.Q<ReportView>() is { Compact: false };
-            banner.Clear();
-            var header = new HeaderBar(NotRunText);
-            header.Add(new Button(() => RunChecks(asset)) { text = RunChecksText });
-            banner.Add(header);
-
-            if (!DefinitionReportCache.TryGet(path, out var run)) {
-                ScheduleFirstRun(asset, path);
+        private static void WarnTrackerUnreadable() {
+            if (SessionState.GetBool(TrackerUnreadableSessionKey, false)) {
                 return;
             }
 
-            header.Title = "Validation at " + run.Finished.ToString("HH:mm:ss");
-            var shown = run.Annotated(Schedule);
-            header.Sentence = shown.CheckNotes();
-            var view = new ReportView { Compact = !expanded };
-            view.Bind(shown);
-            banner.Add(view);
+            SessionState.SetBool(TrackerUnreadableSessionKey, true);
+            Log.Warn("The Inspector of Unity " + Application.unityVersion + " has no readable editor tracker, so the"
+                     + " definition banner shows the selected asset in every Inspector, a locked one included.");
         }
 
-        private static void ScheduleFirstRun(ScriptableObject asset, string path) {
-            if (!Pending.Add(path)) {
+        internal static DefinitionBanner Attach(VisualElement inspectorRoot, ScriptableObject asset) {
+            var banner = inspectorRoot.Q<DefinitionBanner>(ElementName);
+            var path = asset != null ? AssetDatabase.GetAssetPath(asset) : null;
+
+            if (!DefinitionAssets.IsDefinition(asset) || string.IsNullOrEmpty(path)) {
+                banner?.RemoveFromHierarchy();
+                return null;
+            }
+
+            if (banner != null && banner.Asset == asset) {
+                return banner;
+            }
+
+            banner?.RemoveFromHierarchy();
+            banner = new DefinitionBanner(asset);
+            Host(inspectorRoot).Insert(0, banner);
+            return banner;
+        }
+
+        internal static void ScheduleFirstRun(ScriptableObject asset, string path) {
+            if (string.IsNullOrEmpty(path) || !Pending.Add(path)) {
                 return;
             }
 
@@ -103,16 +112,26 @@ namespace Spellbound.Core.Authoring.Editor {
             };
         }
 
-        private static void NoteChanges(ref ObjectChangeEventStream stream) {
-            var asset = Selection.activeObject as ScriptableObject;
-            var path = asset != null ? AssetDatabase.GetAssetPath(asset) : null;
+        private static void RefreshAfterSelection() {
+            EditorApplication.delayCall += Refresh;
+        }
 
-            if (string.IsNullOrEmpty(path) || !DefinitionAssets.IsDefinition(asset)) {
-                return;
+        private static void ShowChanged(string path) {
+            var attached = new List<DefinitionBanner>(DefinitionBanner.Attached);
+            Refresh();
+
+            foreach (var banner in attached) {
+                if (banner.panel == null) {
+                    continue;
+                }
+
+                if (path == null || string.Equals(banner.AssetPath, path, StringComparison.Ordinal)) {
+                    banner.Show();
+                }
             }
+        }
 
-            var guid = AssetDatabase.GUIDFromAssetPath(path);
-
+        private static void NoteChanges(ref ObjectChangeEventStream stream) {
             for (var index = 0; index < stream.length; index++) {
                 if (stream.GetEventType(index) != ObjectChangeKind.ChangeAssetObjectProperties) {
                     continue;
@@ -120,9 +139,12 @@ namespace Spellbound.Core.Authoring.Editor {
 
                 stream.GetChangeAssetObjectPropertiesEvent(index, out var change);
 
-                if (change.guid == guid) {
-                    Schedule.Changed(path, DateTime.Now);
-                    return;
+                foreach (var banner in DefinitionBanner.Attached) {
+                    if (!string.IsNullOrEmpty(banner.AssetPath)
+                        && AssetDatabase.GUIDFromAssetPath(banner.AssetPath) == change.guid) {
+                        Schedule.Changed(banner.AssetPath, DateTime.Now);
+                        break;
+                    }
                 }
             }
         }
@@ -150,7 +172,7 @@ namespace Spellbound.Core.Authoring.Editor {
         }
 
         private static VisualElement Host(VisualElement root) {
-            return root.Q<VisualElement>(className: "unity-inspector-main-container") ?? root;
+            return root.Q<VisualElement>(className: MainContainerClassName) ?? root;
         }
 
         public static IReadOnlyList<EditorWindow> InspectorWindows() {

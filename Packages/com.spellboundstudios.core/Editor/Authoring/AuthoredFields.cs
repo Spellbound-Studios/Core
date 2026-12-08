@@ -202,7 +202,8 @@ namespace Spellbound.Core.Authoring.Editor {
                 }
 
                 fields.Add(new AuthoredField(owner, ElementPath.Replace(path.Substring(prefix.Length), ElementMarker),
-                    TypeText(iterator, isManagedReference), isManagedReference, FormerNamesOf(field), field != null));
+                    TypeText(iterator, isManagedReference), isManagedReference, FormerNamesOf(field), field != null,
+                    field != null ? TypeAt(typesByPath, path) : null));
             }
 
             fields.Sort((left, right) => string.CompareOrdinal(left.Path, right.Path));
@@ -252,7 +253,7 @@ namespace Spellbound.Core.Authoring.Editor {
             return typesByPath.TryGetValue(path, out var type) ? type : null;
         }
 
-        private static Type ElementTypeOf(Type listType) {
+        internal static Type ElementTypeOf(Type listType) {
             if (listType == null) {
                 return null;
             }

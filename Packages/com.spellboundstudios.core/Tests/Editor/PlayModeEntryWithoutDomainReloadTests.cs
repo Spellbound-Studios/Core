@@ -4,7 +4,6 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
-using Spellbound.Core.Console;
 using Spellbound.Core.Observations;
 using Spellbound.Core.Packing;
 using Spellbound.Core.Editor.Tests.PlaySessionFixture;
@@ -42,8 +41,6 @@ namespace Spellbound.Core.Editor.Tests {
             yield return new EnterPlayMode(false);
             var firstEntries = PlaySessionEntries.Count;
             var firstPackers = RegisteredPackers();
-            var firstCommandRegistry = FilledCommandRegistry();
-            var firstCommands = firstCommandRegistry.GetAllCommands().ToList();
             var firstDeclarations = CoreKit.Observations.Declared().Count;
             var planted = CoreKit.Observations.Counter(PlantedObservationKey, "Planted on the first entry only.");
             var plantedOnFirstEntry = IsDeclared(planted.Key);
@@ -53,8 +50,6 @@ namespace Spellbound.Core.Editor.Tests {
             var secondEntries = PlaySessionEntries.Count;
             var secondPackers = RegisteredPackers();
             var plantedOnSecondEntry = IsDeclared(planted.Key);
-            var secondCommandRegistry = FilledCommandRegistry();
-            var secondCommands = secondCommandRegistry.GetAllCommands().ToList();
             var secondDeclarations = CoreKit.Observations.Declared().Count;
             yield return new ExitPlayMode();
 
@@ -66,13 +61,6 @@ namespace Spellbound.Core.Editor.Tests {
             Assert.IsFalse(secondPackers.Any(packer => firstPackers.Any(first => ReferenceEquals(first, packer))),
                 "The second entry keeps the first entry's packers.");
 
-            Assert.AreNotSame(firstCommandRegistry, secondCommandRegistry,
-                "The second entry keeps the first entry's command registry.");
-            Assert.Greater(firstCommands.Count, 0, "No command was registered on the first entry.");
-            Assert.AreEqual(firstCommands.Count, secondCommands.Count, "The command count changed between entries.");
-            Assert.IsFalse(secondCommands.Any(command => firstCommands.Any(first => ReferenceEquals(first, command))),
-                "The second entry keeps the first entry's commands.");
-
             Assert.Greater(firstDeclarations, 0, "No observation was declared on the first entry.");
             Assert.AreEqual(firstDeclarations, secondDeclarations, "The declaration count changed between entries.");
             Assert.IsTrue(plantedOnFirstEntry, "The planted observation was not declared on the first entry.");
@@ -81,12 +69,6 @@ namespace Spellbound.Core.Editor.Tests {
 
         private static List<ISmartPacker> RegisteredPackers() {
             return SmartPackerRegistry.Registered.ToList();
-        }
-
-        private static CommandRegistry FilledCommandRegistry() {
-            var registry = CommandRegistry.Instance;
-            registry.AutoRegisterCommands();
-            return registry;
         }
 
         private static bool IsDeclared(ObservationKey key) {

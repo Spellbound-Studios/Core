@@ -55,7 +55,7 @@ namespace Spellbound.Core.Editor.Tests {
 
             Log.Error(Message, _context);
 
-            var expected = "Error: [" + nameof(EditModeSinkTests) + "."
+            var expected = "Error: [editor] [" + nameof(EditModeSinkTests) + "."
                            + nameof(AnErrorLoggedOutsidePlayModeReachesTheConsoleWithItsContext) + ":";
             Assert.IsTrue(_console.Exists(entry => entry.StartsWith(expected) && entry.EndsWith(Message)),
                 string.Join("\n", _console));

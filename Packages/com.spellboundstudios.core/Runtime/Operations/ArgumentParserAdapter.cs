@@ -5,6 +5,7 @@ using System;
 namespace Spellbound.Core.Operations {
     internal interface IArgumentParserAdapter {
         Type ArgumentType { get; }
+        object Parser { get; }
         string Expected { get; }
         bool TryParse(string text, out object value);
     }
@@ -13,6 +14,7 @@ namespace Spellbound.Core.Operations {
         private readonly IArgumentParser<T> _parser;
 
         public Type ArgumentType => typeof(T);
+        public object Parser => _parser;
         public string Expected => _parser.Expected;
 
         public ArgumentParserAdapter(IArgumentParser<T> parser) {

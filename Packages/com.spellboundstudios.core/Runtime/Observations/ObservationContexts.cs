@@ -9,6 +9,7 @@ namespace Spellbound.Core.Observations {
     public static class ObservationContexts {
         private static readonly List<ObservationContext> Live = new List<ObservationContext>();
         private static readonly ReadOnlyCollection<ObservationContext> LiveView = Live.AsReadOnly();
+        private static readonly List<ObservationContext> Editors = new List<ObservationContext>();
 
         public static IReadOnlyList<ObservationContext> All => LiveView;
 
@@ -52,7 +53,25 @@ namespace Spellbound.Core.Observations {
                 }
             }
 
+            foreach (var context in Editors) {
+                if (string.Equals(context.Name, name, StringComparison.Ordinal)) {
+                    return context;
+                }
+            }
+
             return null;
+        }
+
+        internal static ObservationContext CreateEditorContext(string name) {
+            if (string.IsNullOrWhiteSpace(name)) {
+                throw new ArgumentException("An editor observation context needs a name: the tool it belongs to.",
+                    nameof(name));
+            }
+
+            var context = new ObservationContext(name.Trim(), ObservationContextKind.Editor,
+                ObservationContext.DefaultRate);
+            Editors.Add(context);
+            return context;
         }
 
         internal static void Add(ObservationContext context) {
@@ -61,6 +80,7 @@ namespace Spellbound.Core.Observations {
 
         internal static void Remove(ObservationContext context) {
             Live.Remove(context);
+            Editors.Remove(context);
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]

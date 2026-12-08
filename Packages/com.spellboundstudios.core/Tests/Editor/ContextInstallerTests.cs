@@ -7,6 +7,12 @@ using Spellbound.Core.Operations.Editor;
 
 namespace Spellbound.Core.Editor.Tests {
     public class ContextInstallerTests {
+        private const string Version = "2.0.0";
+
+        private static readonly OperationCatalog Catalog = new OperationCatalog(() => new[] {
+            typeof(OperationHost).Assembly, typeof(CoreEditorOperations).Assembly
+        });
+
         private string _root;
 
         [SetUp]
@@ -24,7 +30,7 @@ namespace Spellbound.Core.Editor.Tests {
 
         [Test]
         public void SkillWritesTheSkillFileUnderTheClaudeSkillsFolder() {
-            var path = ContextInstaller.Install(ContextInstallTarget.Skill, _root, out var created);
+            var path = ContextInstaller.Install(ContextInstallTarget.Skill, _root, Catalog, Version, out var created);
             Assert.IsTrue(created);
             Assert.AreEqual(Path.Combine(_root, ".claude", "skills", "spellbound", "SKILL.md"), path);
             var text = File.ReadAllText(path);
@@ -35,29 +41,36 @@ namespace Spellbound.Core.Editor.Tests {
 
         [Test]
         public void AgentsCreatesTheFileWithOneBlock() {
-            var path = ContextInstaller.Install(ContextInstallTarget.Agents, _root, out var created);
+            var path = ContextInstaller.Install(ContextInstallTarget.Agents, _root, Catalog, Version, out var created);
             Assert.IsTrue(created);
             Assert.AreEqual(Path.Combine(_root, "AGENTS.md"), path);
-            Assert.IsTrue(GeneratedBlock.IsCurrent(File.ReadAllText(path), ContextInstaller.BlockName));
+            var text = File.ReadAllText(path);
+            var hash = GeneratedBlock.StoredHash(text, ContextInstaller.BlockName);
+            StringAssert.StartsWith("<!-- spellbound:context " + hash + " core-context " + Version + " -->\n", text);
+            Assert.AreEqual(GeneratedBlock.Hash(GeneratedBlock.Body(text, ContextInstaller.BlockName)),
+                GeneratedBlock.StoredHash(text, ContextInstaller.BlockName));
         }
 
         [Test]
         public void ARerunReplacesOnlyTheBlockAndKeepsTheNotesAroundIt() {
             var path = Path.Combine(_root, "CLAUDE.md");
-            File.WriteAllText(path, "# My notes\n\nkeep this\n\n" + GeneratedBlock.Render(ContextInstaller.BlockName, "stale") + "\n\nand this\n");
-            ContextInstaller.Install(ContextInstallTarget.Claude, _root, out var created);
+            var earlier = GeneratedBlock.Render(ContextInstaller.BlockName, "an earlier stub");
+            File.WriteAllText(path, "# My notes\n\nkeep this\n\n" + earlier + "\n\nand this\n");
+            ContextInstaller.Install(ContextInstallTarget.Claude, _root, Catalog, Version, out var created);
             Assert.IsFalse(created);
             var text = File.ReadAllText(path);
             StringAssert.StartsWith("# My notes\n\nkeep this\n\n<!-- spellbound:context ", text);
             StringAssert.EndsWith("<!-- /spellbound:context -->\n\nand this\n", text);
-            StringAssert.DoesNotContain("stale", text);
-            Assert.IsTrue(GeneratedBlock.IsCurrent(text, ContextInstaller.BlockName));
+            StringAssert.DoesNotContain("an earlier stub", text);
+            StringAssert.Contains(" core-context " + Version + " -->\n", text);
+            Assert.AreEqual(GeneratedBlock.Hash(GeneratedBlock.Body(text, ContextInstaller.BlockName)),
+                GeneratedBlock.StoredHash(text, ContextInstaller.BlockName));
         }
 
         [Test]
         public void TheStubNamesNoPipelineSpelling() {
-            StringAssert.DoesNotContain("spellbound_run", AgentContextStub.Body);
-            StringAssert.DoesNotContain("spellbound run", AgentContextStub.Body);
+            StringAssert.DoesNotContain("spellbound_run", AgentContextStub.Body(Catalog));
+            StringAssert.DoesNotContain("spellbound run", AgentContextStub.Body(Catalog));
         }
     }
 }

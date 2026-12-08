@@ -13,30 +13,31 @@ namespace Spellbound.Core.Observations {
             Declaration = declaration ?? throw new ArgumentNullException(nameof(declaration));
         }
 
-        public void Record(ObservationContext context, Tick tick, ulong subject) {
+        public ObservationReport Record(ObservationContext context, Tick tick, ulong subject) {
             if (context == null) {
                 throw new ArgumentNullException(nameof(context));
             }
 
-            context.RecordOccurrence(Declaration, tick, subject, ReadOnlySpan<uint>.Empty);
+            return context.RecordOccurrence(Declaration, tick, subject, ReadOnlySpan<uint>.Empty);
         }
 
-        public void Record(ObservationContext context, Tick tick, ulong subject, ulong value) {
+        public ObservationReport Record(ObservationContext context, Tick tick, ulong subject, ulong value) {
             if (context == null) {
                 throw new ArgumentNullException(nameof(context));
             }
 
             if (context.IsDiscard) {
-                return;
+                return ObservationReport.Discarded;
             }
 
             Span<uint> values = stackalloc uint[2];
             values[0] = (uint)value;
             values[1] = (uint)(value >> 32);
-            context.RecordOccurrence(Declaration, tick, subject, values);
+            return context.RecordOccurrence(Declaration, tick, subject, values);
         }
 
-        public void Record(ObservationContext context, Tick tick, ulong subject, ReadOnlySpan<uint> values) {
+        public ObservationReport Record(ObservationContext context, Tick tick, ulong subject,
+            ReadOnlySpan<uint> values) {
             if (context == null) {
                 throw new ArgumentNullException(nameof(context));
             }
@@ -47,7 +48,7 @@ namespace Spellbound.Core.Observations {
                     + values.Length + " were given.", nameof(values));
             }
 
-            context.RecordOccurrence(Declaration, tick, subject, values);
+            return context.RecordOccurrence(Declaration, tick, subject, values);
         }
 
         public override string ToString() => Declaration.ToString();
