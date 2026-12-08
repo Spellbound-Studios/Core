@@ -1,3 +1,13 @@
+## [2.0.0-beta.13] - 2026-12-08
+
+### ⚠ BREAKING CHANGES
+
+* **core:** ViewpointRegistry and a logger ready before its settings arrive (#326)
+
+### Features
+
+* **core:** ViewpointRegistry and a logger ready before its settings arrive ([#326](https://github.com/Spellbound-Studios/Core/issues/326)) ([537dde8](https://github.com/Spellbound-Studios/Core/commit/537dde81c14713ffe3777d98259e447a377b3fc3))
+
 ## Unreleased
 
 ### Changed
