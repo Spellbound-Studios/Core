@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 544eda6bc92ea13419135eff91c1fca2, type: 3}
+  m_Name: OperationSettings
+  m_EditorClassIdentifier: Spellbound.Core::Spellbound.Core.Operations.OperationSettings
+  trace: 0
+  disabledGroups: []
+  windowAudiences:
+  - developer
+  - approver
+  maximumLineLength: 4096
+  maximumResultLines: 200
+  maximumHistoryEntries: 1000
+  draftsFolder: Assets/Drafts
+  ledgerFolder: Assets/_Project/Ledger
+  stillnessDelayMilliseconds: 400
+  checkBudgetMilliseconds: 50
+  maximumStoredValueLength: 80
