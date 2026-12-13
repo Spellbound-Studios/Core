@@ -1,7 +1,7 @@
 name: release
 on:
   push:
-    branches: [main, beta, rc, 'release-*']
+    branches: [main, 'release-*']
   workflow_dispatch:
     inputs:
       dry-run:
