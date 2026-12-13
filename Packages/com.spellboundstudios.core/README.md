@@ -1,103 +1,335 @@
 # Spellbound.Core
 
-Core gives every package one vocabulary: logging, packing bytes, identity, seeded random streams, ticks, reference frames, budgets, operations and validation of authored content.
+Core is the foundation every Spellbound package builds on, and a game can use it on its own. It gives the game and each installed package one vocabulary for logging, packing bytes, operations, settings, observations, time, identity and authored content.
+
+## What Core is and is not
+
+Core is a set of small parts that a game combines: logging through `Log` with the outputs the game chooses; packing values into bytes for a save file or the network; operations, one C# method that code, the Spellbound window and the Unity command line can all call; settings assets and registries of authored definitions; observations measured against budgets, and the intent ledger; participant ids, ticks, the tick clock and the seeded random stream; reference frames and poses; viewpoints; the authoring contract, which checks what a designer or an agent authors; the stable hash and stable ids; and test helpers in an assembly of their own.
+
+Core draws and spawns nothing: it has no world-object framework, no in-game console and no chat window. It is not networking: Core packs bytes, and who receives them is the job of the game's networking layer. It holds no game's numbers: Core gives vocabulary and defaults, and every value a game tunes stays in the game.
 
 ## Install
 
-Add this line to `Packages/manifest.json`, replacing `<version>` with a release tag:
+Add this line to `Packages/manifest.json`, replacing `<version>` with a released version from CHANGELOG.md, such as 3.1.0, so the line ends in `#v3.1.0`:
 
 ```
 "com.spellboundstudios.core": "https://github.com/Spellbound-Studios/Core.git?path=/Packages/com.spellboundstudios.core#v<version>"
 ```
 
-The Spellbound window in Core installs it for you.
+Core needs Unity 6000.3 or newer. It depends on the Unity engine and on two of Unity's built-in modules, IMGUI (`com.unity.modules.imgui`) and UI Toolkit (`com.unity.modules.uielements`), so a project that turned either module off gets it back when it installs Core. Nothing else is installed with it.
 
 To use Core's test helpers, add `Spellbound.Core.Testing` to the references of your own test assembly definition. That assembly compiles in the Editor when the Unity Test Framework is installed at version 1.1.0 or later and below 3.0.0, so nothing else in `Packages/manifest.json` changes.
 
 ## Front door
 
-`CoreKit` is the entry point to everything this package offers.
+`CoreKit`, in `Spellbound.Core`, is the door to Core's services: `CoreKit.Operations` runs operation lines, `CoreKit.Settings` reads settings assets, `CoreKit.Packing` packs into buffers and reads payloads from the wire, `CoreKit.Observations` declares observations and makes the context of a world, `CoreKit.Time` starts tick clocks and `CoreKit.Intents` makes intent ledgers. The plain types are used on their own, without `CoreKit`: `Log`, `Packer` and `IPacker`, `StableHash` and `StableId`, `SeededStream`, `ReferenceFramePose` and `ViewpointRegistry`.
 
-## Operations
+## The first five minutes
 
-An operation is a public static method that is also callable as a line of text, so one declaration serves C#, a console, an editor window and an agent on the Unity command line.
+**Log one line.** `Log`, in `Spellbound.Core.Logging`, takes the place of `Debug.Log`:
 
 ```csharp
-[assembly: OperationGroup("mygame", "Match commands for development builds.")]
+Log.Info("The game started.");
+```
 
-public static class MatchOperations {
-    [Operation("gold", "Adjusts your own gold purse. Negative amounts subtract.", OperationEffect.Writes)]
-    public static string Gold([Argument("Amount to add; negative subtracts.")] int amount) {
-        return "Adjusted your gold by " + amount + ".";
+Each level compiles only when its define is set, and `Log.Error` always compiles. Create a Log Config with Create > Spellbound > Log Config, assign it under Edit > Project Settings > Spellbound, pick a level and press Apply, which writes the defines for the selected build target. That is your first settings asset. With none assigned, the Warning and Error lines that compile reach the Unity console.
+
+**Declare an operation.** Name your group once, on your assembly:
+
+```csharp
+[assembly: OperationGroup("mygame", "Commands for development builds of my game.")]
+```
+
+Then mark a public static method on a public static class:
+
+```csharp
+public static class TimeOperations {
+    [Operation("time-scale", "Sets how fast game time runs.", OperationEffect.Writes)]
+    public static string TimeScale(OperationContext context,
+        [Argument("The new scale; 1 is normal speed.")] float scale) {
+        if (context.DryRun) {
+            return "Would set the time scale to " + scale + ".";
+        }
+
+        Time.timeScale = scale;
+        return "Set the time scale to " + scale + ".";
     }
 }
 ```
 
-Run a line from anywhere:
+**Run it.** From code:
 
 ```csharp
-var run = CoreKit.Operations.Run("mygame gold 50", OperationCaller.Development(), ObservationContext.Discard);
-Debug.Log(run.Result.Text);
+var run = CoreKit.Operations.Run("mygame time-scale 0.5", OperationCaller.Development(),
+    ObservationContext.Discard);
+Log.Info(run.Result.Text);
 ```
 
-- A line is `<group> <operation> [arguments]`. `mygame gold 50` and `mygame gold --amount 50` are the same call. When an operation name is unique across the installed groups the group may be left out.
-- The first word of every result is its status: `succeeded`, `invalid` (the line did not parse or bind), `failed` (a valid call found a fault), `refused` (not allowed now or by this caller) or `previewed` (a dry run).
-- `OperationEffect.Destroys` is refused without `--confirm`. `--dry-run` sets `OperationContext.DryRun` and answers `previewed:`; a writing or deleting operation that takes no `OperationContext` cannot preview, so `--dry-run` on it is refused as `invalid:` instead of running it, and its refusal without `--confirm` says only "Add --confirm to apply".
-- `Audience` is an open string, default `developer`; a caller holds a set of audiences and `anyone` is held by everyone. `Availability` refuses an operation outside edit or play mode with the Unity CLI command to run first.
-- A parameter of type `OperationContext` is filled by the host, never parsed: `DryRun`, `Confirmed`, `Caller`, `Host`, `Observations` (the context the run was given), a cancellation token and `Report(line)` for progress.
-- An operation that returns a `Task` or `Task<T>` completes later; `OperationRun` is a `CustomYieldInstruction` a Play Mode test can `yield return`, and `AsTask()` awaits it.
-- Teach the line a new argument type with a class marked `[ArgumentParser]` that implements `IArgumentParser<T>`; change how a returned value becomes text with `[ResultRenderer]` and `IResultRenderer`. Both are found in marked assemblies, so there is no startup call.
-- `core help`, `core help --group <name>`, `core about`, `core history` and `core stats` ship with Core.
-- A group declared `[assembly: OperationGroup("name", "job", Listed = false)]` is left out of `core help` and of the suggestion for an unknown line; `core help --all` lists every group, the unlisted ones included, with every operation and its arguments.
-- `OperationSettings` is optional. Create it with Create > Spellbound > Operation Settings and assign it under Project Settings > Spellbound to switch on tracing, disable groups or change the limits.
-- With `com.unity.pipeline` installed, the Unity command line runs any line through one command: `unity command spellbound_run --line "core help"` (Pipeline 0.9 and 0.10 spell it `unity command spellbound run`; find it with `unity command --query spellbound`). A line that does not bind, fails or is refused comes back as a failed command, exit 6, whose message carries the status word after Pipeline's own prefix: a deleting operation run without `--confirm` prints `Command Execution Failed. refused: this operation deletes data`, with the way forward on the next line. Pass `--result-only` to print the result alone as one JSON string whose line breaks are escaped as `\n`, as in `"succeeded: <first line>\n<second line>"`. The bridge compiles only for the Pipeline versions its assembly definition names, and Core.Editor writes one console line when the installed Pipeline is outside them.
-- A line run on the Unity command line records its observations, such as its group's `<group>.operations` cost, into the one live world; pass `--world <name>` to choose one when several are live, where it otherwise records nowhere. The command's `--world` chooses where the line records; an operation's own `--world` argument, such as `core observation`'s, stays inside the line. A `--world` that is not live is refused as `invalid:` with the live worlds listed.
-- Every package ships `AGENTS.md` at its root with the headings Purpose, Front door, Rules, Not for, Gaps and Ledger. `core context` lists the installed packages; `core context --package <group>` prints one package's file with its generated operation block refreshed; `core context-install --target Skill` (or `Agents`, `Claude`) writes the stub that tells an agent how to reach the packages, built from the installed operations and stamped `<!-- spellbound:context <hash> core-context <version> -->`, and `core context` names a stub whose Core version or text is out of date with the `core context-install --target <target>` line that rewrites it; `core ledger` prints every package's Ledger rows.
-- `core unity-ledger` checks the Ledger rows of every installed package and of this project, and `--package <id>` checks one installed package alone. A verdict is Moved, Builds on, Keeps, Watch or Decided: Decided is a move that is decided and not yet made, whose row passes only when its type resolves here. Only a Moved row whose type left this project carries an Evidence entry that reads "now lives at" followed by the full type name, and the row passes only when that type resolves here.
+From the editor, Window > Spellbound opens the Operations page, which lists the operation, builds a form for its arguments and runs it. From the Unity command line, when `com.unity.pipeline` is installed:
+
+```bash
+unity command spellbound_run --line "mygame time-scale 0.5"
+```
+
+Every answer starts with its status word: `succeeded`, `invalid`, `failed`, `refused` or `previewed`.
+
+**Read your own settings.** A settings asset derives from `SettingsAsset`:
+
+```csharp
+public sealed class SoundSettings : SettingsAsset {
+    public float musicVolume = 0.8f;
+}
+```
+
+Edit > Project Settings > Spellbound now shows a row for it, where Create saves a new asset and Assign picks one. Code reads the assigned asset, or the class's own values when none is assigned:
+
+```csharp
+var sound = CoreKit.Settings.Get<SoundSettings>();
+music.volume = sound.musicVolume;
+```
+
+**Pack a payload.** A type that goes into a save or onto the network implements `IPacker`:
+
+```csharp
+public struct HighScore : IPacker {
+    public string name;
+    public int points;
+
+    public void Pack(ref Span<byte> buffer) {
+        Packer.WriteString(ref buffer, name);
+        Packer.WriteInt(ref buffer, points);
+    }
+
+    public void Unpack(ref ReadOnlySpan<byte> buffer) {
+        name = Packer.ReadString(ref buffer);
+        points = Packer.ReadInt(ref buffer);
+    }
+}
+```
+
+```csharp
+var best = new HighScore { name = "Ada", points = 4200 };
+var bytes = Packer.ToBytes(in best);
+
+if (CoreKit.Packing.TryUnpack(bytes, out HighScore loaded)) {
+    Log.Info(loaded.name + " scored " + loaded.points + ".");
+}
+```
+
+## Logging and sinks
+
+`Log` writes a line once and hands it to every registered sink, so one call can reach the Unity console, a file and the game's own console. The level is the floor at run time as well as at compile time. Core ships `UnityConsoleSink`, `FileSink`, `CallSiteLogSink`, `TallyingLogSink` and `RecordingLogSink`; a game's own output implements `ILogSink` as a public class with a parameterless constructor, and the Log Config's inspector then lists it. Code that belongs to a world passes its `ObservationContext` first, so each line names its world.
+
+```csharp
+var recording = new RecordingLogSink(LogLevel.Verbose);
+
+using (Log.AddScopedSink(recording, CoreKit.Settings.Get<LogConfig>(), LogLevel.Verbose)) {
+    Log.Error(world, "The save file could not be read.");
+}
+```
+
+More: [Documentation~/logging.md](Documentation~/logging.md).
+
+## Packing
+
+Packing turns a value into little-endian bytes and back, for the save format and the network. `IPacker` and the `Packer` reads and writes are the first thing to reach for; `CoreKit.Packing` adds packing into a buffer you own, pooled packing that allocates nothing after warm-up, wire reads that refuse short or oversized payloads, the layout fingerprint and the delta between two payloads. `BitWriter` and `BitReader`, used on their own, pack bits, varints and quantized values into a span.
+
+```csharp
+using (var pooled = CoreKit.Packing.PackPooled(in best)) {
+    saveFile.Write(pooled.Bytes);
+}
+
+var layout = CoreKit.Packing.Fingerprint(typeof(HighScore));
+```
+
+The fingerprint is one number over a layout's field types, order and encoding, never its names, so a store can key saved bytes by it and notice when a layout changed. `PackedLayoutFingerprint.ReferenceLayoutFingerprint` pins what the fingerprint gives for one fixed layout, so a change to the fingerprint itself shows as a change to that value. More: [Documentation~/packing.md](Documentation~/packing.md).
+
+## Operations and the three hosts
+
+An operation is a public static method that is also a line of text, so one declaration serves three hosts: code through `CoreKit.Operations`, the Spellbound window's Operations page, and the Unity command line through `spellbound_run`. A line is `<group> <operation> [arguments]`, and `--name value` sets an argument by name.
+
+```csharp
+var about = await CoreKit.Operations.Run("core about", OperationCaller.Development(),
+    ObservationContext.Discard).AsTask();
+```
+
+- `OperationEffect.Destroys` is refused without `--confirm`, and `--dry-run` sets `OperationContext.DryRun` and answers `previewed`.
+- An operation that returns a task completes later; `OperationRun` is a yield instruction a Play Mode test can yield.
+- `IArgumentParser<T>` teaches the line a new argument type, and `IResultRenderer` changes how a result becomes text.
+- `core help`, `core about`, `core history` and `core stats` ship with Core, and lists take `--offset` and `--limit`.
+- `OperationSettings`, assigned under Project Settings > Spellbound, switches on tracing, turns groups off and sets the limits.
+- On the command line a line that does not bind, fails or is refused exits 6, and `--result-only` prints the result alone. `unity command --query spellbound` finds the command when a Pipeline version spells it differently.
+
+More: [Documentation~/operations.md](Documentation~/operations.md).
+
+## Settings and registries
+
+A settings asset is a ScriptableObject that derives from `SettingsAsset` and is assigned under Edit > Project Settings > Spellbound; a player build carries the assigned assets with no code of yours. A registry is a list of authored definitions that code finds by name or by stable id: its entries asset derives from `RegistryEntries<TEntry>`, in a file of its own, and `AssetRegistry<TEntry>` reads it.
+
+```csharp
+public sealed class ColorPaletteEntries : RegistryEntries<ColorPalette> { }
+```
+
+```csharp
+var palettes = AssetRegistry<ColorPalette>.FromEntriesAsset<ColorPaletteEntries>(palette => palette.name);
+var warm = palettes.Get("Warm");
+```
+
+The entries asset's Refresh button lists every definition of its type under Assets, and a build warns once for each definition no entries asset lists or excludes. More: [Documentation~/settings-and-registries.md](Documentation~/settings-and-registries.md).
+
+## Observation, budgets and the intent ledger
+
+A package declares what it measures once, as static fields, and reports each measurement into the `ObservationContext` of the world it belongs to. A world makes its context with `CoreKit.Observations.CreateContext` and disposes it when the world ends. A cost carries a budget, so a tool or a test can see when something runs over.
+
+```csharp
+public static class PaletteObservations {
+    public static readonly Cost Blend = CoreKit.Observations.Cost("mygame.palette.blend",
+        "Time to blend two colour palettes.", ObservationUnit.Milliseconds, 0.5, 0);
+}
+```
+
+```csharp
+using (PaletteObservations.Blend.Measure(world)) {
+    BlendPalettes();
+}
+```
+
+`core observations` lists the readings of a live world. The intent ledger, an `IntentLedger` made by `CoreKit.Intents`, tells a world whether a participant's numbered intent was applied already, so a repeated intent is answered from its receipt and never applied twice. More: [Documentation~/observation.md](Documentation~/observation.md).
+
+## Participants, ticks, the clock and the seeded stream
+
+A `ParticipantId` is an opaque id for whoever acts, never a connection or a platform type. A `Tick` is one step of simulated time at a `TickRate`, a `TickClock` advances every fixed step, and a `SeededStream` gives the same rolls from the same seed on every machine.
+
+```csharp
+var dice = new SeededStream(42);
+var roll = dice.NextInteger(1, 7);
+var clock = CoreKit.Time.StartClock(TickRate.PerSecond(30), gameObject.scene, world);
+clock.Stepped += tick => Simulate(tick);
+```
+
+More: [Documentation~/participants-and-time.md](Documentation~/participants-and-time.md).
+
+## Reference frames and poses
+
+A reference frame is anything that carries poses with it, such as a moving platform. A `ReferenceFramePose` is a position and rotation inside one frame, and `IReferenceFrame` turns it into a world pose and back.
+
+```csharp
+var onPlatform = ReferenceFramePose.FromWorld(new Pose(position, rotation), platform);
+var inWorld = onPlatform.ToWorld(platform);
+```
+
+A `ReferenceFrameDirectory` finds a frame by its id. More: [Documentation~/reference-frames.md](Documentation~/reference-frames.md).
 
 ## Viewpoints
 
-`Spellbound.Core.Viewpoints` holds the viewpoints a world wakes things around. One `ViewpointRegistry` is made per world instance and holds nothing static; each `Viewpoint` carries its `ViewpointId`, its position, its collision radius and its detail radius. `Add(position, collisionRadius, detailRadius)` issues ids from 1 in each registry and never reuses one; `Move(id, position)` and `Update(id, position, collisionRadius, detailRadius)` answer false for an unknown id, and `Remove(id)` answers false the second time. A radius below zero or not finite, or a position with a component that is not finite, throws `ArgumentOutOfRangeException`. `All` is a span over the registry's packed array and reads without allocating; its order is not the order of adding, and a span taken before an `Add` or a `Remove` is no longer valid. `Read(list)` fills a caller-owned list. `Added`, `Moved` (raised by `Move` and by `Update`) and `Removed` each pass the viewpoint as `in Viewpoint`. A viewpoint crossing worlds is removed from one registry and then added to the other.
-
-## Settings assets
-
-A settings asset is a ScriptableObject that derives from `SettingsAsset`, such as `LogConfig` or `OperationSettings`. Code reads one with `CoreKit.Settings.Get<T>()`, which returns the assigned asset or, with none assigned, one kept default holding the class's own values. `CoreKit.Settings.TryGet<T>(out T settings)` answers false for that default. `CoreKit.Settings.Changed` reports the settings type and its new instance whenever the asset in use changes, and `CoreKit.Settings.Override<T>(instance)` puts another instance in place for a test until the returned scope is disposed. The logger is ready before any settings arrive: until a `LogConfig` is applied or a sink is registered, `Log` writes Warning and Error lines to the Unity console and drops lower levels.
-
-Project Settings > Spellbound shows one row per settings type in the project, with its owning package and its assigned asset or the word Defaults. Create saves a new asset, in Assets/Settings unless another folder is chosen, and Assign picks an existing asset from any folder. In the editor, only the asset assigned on that page counts.
-
-A player build carries the assigned assets in a settings manifest that Core's build step makes for that build, adds to the preloaded assets and deletes when the build ends. When the player starts, the manifest hands each asset to `CoreKit.Settings` under the settings type it was assigned to, so a settings type needs no code of its own for a build.
-
-A registry of definitions reads an entries asset, a `RegistryEntries<TEntry>` subclass declared in its own file, assigned on the same page. Its Refresh button lists every definition of the entry type under Assets, leaving out Assets/Samples, packages and the definitions in its Excluded list, and a build warns once for each definition that no entries asset lists or excludes.
-
-## Stable ids
-
-A `StableId`, in `Spellbound.Core.StableIds`, is a 64-bit id an authored thing is given once, when it is created, and keeps for life. It is written as 16 hexadecimal digits, and `StableId.None`, all zeros, means no id. `StableId.Mint()` draws a random id other than None. Minting is an authoring act, so code that must give the same result on two machines reads ids and never mints them.
-
-An asset that derives from `StableIdAsset` holds its own id. The editor mints it when the asset is first saved, and a rename, a move, a reimport, a lost .meta file, the inspector's Reset or a preset leaves it unchanged. The inspector shows it and does not let it be edited. An asset that holds a list of rows gives each row a `StableId` field and calls `StableIdRows.EnsureUnique` from its OnValidateAsset override, which mints an id for a row holding None and for the later of two rows holding one id, as when a list grows by copying its last row. Row ids are unique inside their asset. The override marks the asset dirty when `EnsureUnique` changes a row, because that mark is how the editor learns that the row ids changed:
+A viewpoint is a place a world wakes things around, such as a player's camera. A `ViewpointRegistry` is made per world and holds each `Viewpoint` with its position, a collision radius and a detail radius.
 
 ```csharp
-#if UNITY_EDITOR
-if (StableIdRows.EnsureUnique(rows, row => row.id, (row, id) => { row.id = id; return row; }) > 0)
-    UnityEditor.EditorUtility.SetDirty(this);
-#endif
+var viewpoints = new ViewpointRegistry();
+var camera = viewpoints.Add(Vector3.zero, 1f, 120f);
+viewpoints.Move(camera, new Vector3(0f, 0f, 10f));
 ```
 
-Two kinds of change reach the asset's file with no save step: an id the editor assigns when a file arrives or when it reads the project, and an id or row ids minted while an asset loads, because Unity drops the dirty mark of a change made during a load and nothing else would save it. A file that arrives in the project is written while it is imported. An asset already in the project is written when the editor reads the project, at its first update after the project opens. An asset loaded later, or read again from its file after a script reload, is written at the next editor update. A change made while the author edits the asset in the inspector, such as a copied row or the inspector's Reset, only marks the asset dirty and reaches the file with the author's save. An asset whose file already holds its ids, and whose OnValidateAsset marks nothing while it loads, is not written.
+Its `All` span reads without allocating, and its `Added`, `Moved` and `Removed` events tell a system what changed. More: [Documentation~/viewpoints.md](Documentation~/viewpoints.md).
 
-A revision that `core revise` makes of a `StableIdAsset` definition is a copy with its own id, and approving it with `core approve` writes its content over the original and leaves the original's id unchanged.
+## The authoring contract, drafts and checks
 
-A duplicated asset arrives holding the original's id, so the editor gives the copy a new id, logs a warning naming both paths and leaves the original alone. Before the copy is saved, the editor calls the copy's OnDuplicated override: a copy keeps its rows' ids unless that method mints new ones. When two assets already in the project hold one id, as after a hand edit or a merge, neither can be told to be the copy, so the editor changes neither and logs an error naming both paths and the id. Both messages also give the id as the decimal number the asset file stores after `value:`, so a search of the project finds both files. The author keeps the asset other content refers to, duplicates the other one and deletes it, and the duplicate gets a new id.
+A definition a designer or an agent authors implements `IAuthoredDefinition` and writes its findings into a `ValidationReport`. The editor runs it in the inspector, on save, and through `core validate`; another package adds a check to your type with `IDefinitionCheck<T>` and `RegisteredDefinitionCheckAttribute`.
 
-The editor reads every file whose main object is a ScriptableObject and every .asset file whatever its main object. A `StableIdAsset` kept inside another kind of file, such as a prefab or a scene, is not read. An asset holding None in a package this project cannot save is not minted: the editor logs an error naming its path once, and the package's author opens it in the package's own project, where the id is written.
+```csharp
+public sealed class ColorPalette : StableIdAsset, IAuthoredDefinition {
+    public Color[] colors = new Color[0];
 
-A `StableId` field that refers to another thing takes 16 hexadecimal digits typed or pasted in the inspector and refuses anything else. A field marked `[Immutable]` is shown and cannot be edited. The asset's own id can be selected and copied but not edited. One package refers to another package's thing by storing its `StableId` and resolves it through that package's `AssetRegistry<TEntry>`. When that package is not installed, nothing resolves the id and the field does nothing.
+    public void Validate(ValidationReport report) {
+        if (colors.Length == 0) {
+            report.Error("mygame.empty-palette", "A palette needs at least one colour.", "colors");
+        }
+    }
+}
+```
 
-### Upgrading from 2.0
+A draft waits in the drafts folder, Assets/Drafts by default, until `core approve` moves it into the project, and `core approve` is refused while the draft has an error. `core drafts` lists the drafts and `core revise` copies an approved definition back into a draft. More: [Documentation~/authoring.md](Documentation~/authoring.md).
 
-The 2.0 types HashedScriptableObject, with its Guid and Hash, and HashedAssetTools, with its Tools > Spellbound > Restamp All Hashed Assets menu, are removed, and a definition derives from `StableIdAsset` in their place. `AssetRegistry<TEntry>` takes a `StableId` as its key wherever it took a hash: GetHash and TryGetHash are now `GetId` and `TryGetId`, and `Get`, `TryGet`, `Contains`, `GetName` and `TryGetName` take a `StableId`. `AssetRegistry<TEntry>` is no longer an `IRegistry<TEntry>` and implements `IStableIdRegistry<TEntry>`. `RegistryPacker` writes such an entry as its 8-byte id where 2.0 wrote a 4-byte hash, so data saved through `RegistryPacker` with 2.0 does not load and is saved again. An asset that existed before the upgrade holds no id in its file.
+## The stable hash and stable ids
 
-The first time the project is opened with this version of Core, the editor mints an id for every such asset and writes it to the asset's file as soon as it has read the project, with no save step. The guid and hash lines a 2.0 asset file holds leave the file when it is written. One person opens the project once, waits for the editor to finish loading and commits the changed asset files before anyone else pulls, so two machines do not mint different ids for one asset. The next open reads the same ids and writes nothing.
+`StableHash` gives the same number for the same bytes or text on every machine. A `StableId` is a 64-bit id an authored thing is given once, when it is created, and keeps for life; an asset that derives from `StableIdAsset` holds its own, which the editor mints on its first save, and a duplicate of the asset gets a new one.
+
+```csharp
+var key = StableHash.Fnv1A64("palette.warm");
+var id = palette.Id;
+```
+
+Minting is an authoring act: code that must agree on two machines reads ids and never calls `StableId.Mint`. A rename, a move, a reimport or the inspector's Reset keeps an asset's id, and a revision approved with `core approve` keeps the original's. A duplicate gets a new id and a warning naming both files, and two assets already in the project that hold one id are both left as they are, with an error naming both. An id the editor gives an asset that arrives in the project or is already there reaches the file with no save step, except in a file that arrives in one import with the script that defines its type, as from a package sample, whose id reaches the file when the editor closes. An asset with a list of rows calls `StableIdRows.EnsureUnique` from its OnValidateAsset override and marks itself dirty when that changes a row, and another package's thing is referred to by its id through that package's `AssetRegistry<TEntry>`. More: [Documentation~/stable-ids-and-hashing.md](Documentation~/stable-ids-and-hashing.md).
+
+## The testing assembly
+
+`Spellbound.Core.Testing` holds the helpers other packages' tests use: `GoldenHash` and `DeterminismAssert` pin a deterministic result to one number, `GuardTripping` trips observation guards, and `DeterministicFloatModeScan` reports a named job whose source does not ask for deterministic floats.
+
+```csharp
+var hash = GoldenHash.Start().Append(new SeededStream(7).NextUnsigned());
+DeterminismAssert.GoldenHash(expectedHexadecimal, hash, "the first roll of seed 7");
+```
+
+More: [Documentation~/testing.md](Documentation~/testing.md).
+
+## The editor
+
+- Window > Spellbound opens the Spellbound window. Its Operations page lists, fills in and runs every operation; a package adds a page with a class that derives from `WindowPage` and carries `WindowPageAttribute`.
+- Edit > Project Settings > Spellbound shows one row per settings type in the project, with its package and its assigned asset or the word Defaults.
+- Create > Spellbound makes Core's settings assets: Log Config, Operation Settings, Observation Settings, Intent Ledger Settings, Guard Policy, Editor Look Settings and Package Identity.
+- The inspector of an authored definition shows its report with a Run checks button, and the Log Config inspector writes the log defines with Apply.
+- `EditorLook.Dress` gives an editor window or inspector the installed look; Core ships no theme of its own.
+
+## Where things are
+
+| Path | What it holds |
+|---|---|
+| Runtime | `Spellbound.Core`, everything above, with `CoreKit` as its front door. It references the engine alone. |
+| Runtime/Pipeline | `Spellbound.Core.Pipeline`, the `spellbound_run` command, compiled only with a supported `com.unity.pipeline`. |
+| Editor | `Spellbound.Core.Editor`: the Spellbound window, the settings page, the inspectors and the editor operations. |
+| Testing | `Spellbound.Core.Testing`, the test helpers. |
+| Tests/Editor, Tests/Runtime | Core's own edit-mode and play-mode tests. |
+| Samples~/Benchmarks | A sample that times the packer; import it from the Package Manager's Samples tab. |
+| Documentation~ | The documentation index and one page per capability. |
+| AGENTS.md | The dense reference for agents, with the operations and dependencies generated from the code. |
+| CHANGELOG.md | Every release and what it changed. |
+| Surface.txt | Every public type and member, so a change to the public surface shows in review. |
+
+## Versions and upgrades
+
+Core follows semantic versioning, and nobody types a version. Each pull request title says what kind of change it is: `fix` releases a patch, `feat` a minor version, and a `!` before the colon a major version. Core releases from `main` alone: each releasing merge writes the version into package.json, adds the entry to CHANGELOG.md and tags `v<version>`.
+
+Names removed or renamed from 1.x to 2.0:
+
+| 1.x | 2.0 |
+|---|---|
+| ResourceRegistry, read from a Resources folder | `AssetRegistry<TEntry>`, read from a `RegistryEntries<TEntry>` asset |
+| ObjectPool in Spellbound.Core.ObjectPooling | Unity's `UnityEngine.Pool.ObjectPool<T>`, with `PoolExtensions.Prewarm` |
+| The console assembly Spellbound.Core.Console and its commands | Operations: `OperationGroupAttribute`, `OperationAttribute` and `CoreKit.Operations` |
+| The world-object framework: ObjectPreset, PresetRegistry, ObjectParent, TransformData | The WorldObjects package |
+| LogConfig.logFileName | `LogConfig.processName` |
+| LogConfigEditor | `LogSettingsInspector` |
+| A Log Config in a Resources folder | A Log Config assigned under Project Settings > Spellbound |
+| The Packer reads and writes ending in Bitwise | The `Packer` reads and writes of the same name without it |
+
+Names removed or renamed from 2.0 to 3.0:
+
+| 2.0 | 3.0 |
+|---|---|
+| HashedScriptableObject, with its Guid and Hash | `StableIdAsset`, with `StableIdAsset.Id` |
+| HashedAssetTools and Tools > Spellbound > Restamp All Hashed Assets | Nothing: the editor mints ids |
+| AssetRegistry GetHash and TryGetHash | `AssetRegistry<TEntry>.GetId` and `AssetRegistry<TEntry>.TryGetId` |
+| The 32-bit hash forms of Get, TryGet, Contains, GetName and TryGetName | The `StableId` forms of the same names |
+| AssetRegistry as an IRegistry | `IStableIdRegistry<TEntry>` |
+
+`RegistryPacker` writes an entry as its 8-byte id where 2.0 wrote a 4-byte hash, so data saved through `RegistryPacker` with 2.0 does not load and is saved again. An asset that existed before 3.0 holds no id in its file. The first time the project is opened with Core 3.0 or later, the editor mints an id for every such asset and writes it to the asset's file as soon as it has read the project, with no save step; the guid and hash lines a 2.0 asset file holds leave the file when it is written. One person opens the project once, waits for the editor to finish loading and commits the changed asset files before anyone else pulls, so two machines do not mint different ids for one asset. The next open reads the same ids and writes nothing.
 
 ## Rules
 
-The binding rules are the rulebook at https://github.com/Spellbound-Studios/Roadmap/blob/main/Rulebook.md
+The binding rules are the rulebook at https://github.com/Spellbound-Studios/Roadmap/blob/main/Rulebook.md. The ones a game meets first:
+
+- Log through `Log`, never through `Debug.Log`.
+- A script branches on the first word of an operation's result; the words after it are for people and agents.
+- Nothing per frame or per tick goes through an operation: the host reads, parses and allocates on every call.
+- An observation key is declared once, by one package, as a static field of a class that holds only declarations.
+- Ids are minted when something is authored, never while the game runs.

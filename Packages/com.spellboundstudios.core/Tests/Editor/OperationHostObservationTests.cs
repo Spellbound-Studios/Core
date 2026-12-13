@@ -115,5 +115,35 @@ namespace Spellbound.Core.Editor.Tests {
 
             Assert.AreEqual(2, found);
         }
+
+        [Test]
+        public void TheCoreGroupsDurationDeclaresADefaultBudgetInMilliseconds() {
+            var coreDuration = ObservationKey.Parse("core.operations");
+            ObservationDeclaration found = null;
+
+            foreach (var declaration in CoreKit.Observations.Declared()) {
+                if (declaration.Key == coreDuration) {
+                    found = declaration;
+                }
+            }
+
+            Assert.IsNotNull(found, "core.operations is not declared");
+            Assert.AreEqual(ObservationUnit.Milliseconds, found.Unit);
+            Assert.IsTrue(found.HasDefaultBudget, "core.operations has no default budget");
+        }
+
+        [Test]
+        public void AnotherGroupsDurationDeclaresNoBudget() {
+            ObservationDeclaration found = null;
+
+            foreach (var declaration in CoreKit.Observations.Declared()) {
+                if (declaration.Key == Duration) {
+                    found = declaration;
+                }
+            }
+
+            Assert.IsNotNull(found, "fixture.operations is not declared");
+            Assert.IsFalse(found.HasDefaultBudget, "fixture.operations declares a budget of " + found.DefaultBudget);
+        }
     }
 }

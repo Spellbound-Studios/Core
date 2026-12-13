@@ -60,11 +60,16 @@ namespace Spellbound.Core.Editor.Tests {
         public void APooledPackStaysWithinTwiceItsMeasuredTime() {
             var stack = new InventoryStack { ItemId = 7, Count = 2, Slot = 3, Durability = 0.5f };
 
-            var nanosecondsPerPack = BestNanoseconds("pooled pack", Items * Repeats, () => {
-                for (var repeat = 0; repeat < Items * Repeats; repeat++) {
+            void PackRepeatedly(int calls) {
+                for (var repeat = 0; repeat < calls; repeat++) {
                     using var packed = Packer.PackPooled(in stack);
                 }
-            });
+            }
+
+            PackRepeatedly(Items * Repeats);
+            var nanosecondsPerPack = BatchTiming.FastestNanosecondsPerCall(PackRepeatedly);
+            Log.Emit(LogLevel.Info, "PackerGrowthThroughput: pooled pack nanoseconds, fastest batch "
+                                    + nanosecondsPerPack.ToString("F2"));
 
             Assert.LessOrEqual(nanosecondsPerPack, 2 * PooledPackNanoseconds,
                 "nanoseconds per pack " + nanosecondsPerPack.ToString("F2"));

@@ -19,7 +19,7 @@ Debug.Log(run.Result.Text);
 
 `CoreKit.Intents.Sequence(participant)` starts the `IntentSequence` a writer stamps each intent with: an `IntentKey` of a `ParticipantId` (an opaque id, never a connection or a platform type) and a sequence from 1 that throws rather than wrapping, packed as twelve bytes through `IPacker`, `IntentKey.TryUnpack` or `Write` and `TryRead` on the bit writer. `CoreKit.Intents.CreateLedger(rate, observations)`, or `CreateLedger(settings, rate, observations)` with an `IntentLedgerSettings` asset, makes one world's `IntentLedger`, converting the departure grace from seconds to ticks once: `Check(key, out receipt)` answers `Unseen` (apply it), `Applied` with the `IntentReceipt` kept for a repeat, or `Stale` (older than the participant's window); `Record(key, receipt)` never overwrites; `Depart(participant, now)`, `Return(participant)`, `Rejoin(participant)`, `NextSequence(participant)` and `Expire(now)`, called by whoever steps the world, drop a departed participant's window once its grace has passed, tell a returning participant the sequence after its last applied one, and let a client that counts from 1 again start a new window with its first key (`Rejoin` also ends the departure, so `Expire` keeps that window). The ledger reports `core.intent.ledger_bytes`, `core.intent.repeats`, `core.intent.stale` and `core.intent.windows_dropped` into the context it was given.
 
-`Spellbound.Core.Viewpoints` holds the viewpoints a world wakes things around. One `ViewpointRegistry` is made per world instance and holds nothing static; each `Viewpoint` carries its `ViewpointId`, its position, its collision radius and its detail radius. `Add(position, collisionRadius, detailRadius)` issues ids from 1 in each registry and never reuses one; `Move(id, position)` and `Update(id, position, collisionRadius, detailRadius)` answer false for an unknown id, and `Remove(id)` answers false the second time. A radius below zero or not finite, or a position with a component that is not finite, throws `ArgumentOutOfRangeException`. `All` is a span over the registry's packed array and reads without allocating; its order is not the order of adding, and a span taken before an `Add` or a `Remove` is no longer valid. `Read(list)` fills a caller-owned list. `Added`, `Moved` (raised by `Move` and by `Update`) and `Removed` each pass the viewpoint as `in Viewpoint`. A viewpoint crossing worlds is removed from one registry and then added to the other.
+`Spellbound.Core.Viewpoints` holds the viewpoints a world wakes things around. One `ViewpointRegistry` is made per world instance and holds nothing static; each `Viewpoint` carries its `ViewpointId`, its position, its collision radius and its detail radius. `Add(position, collisionRadius, detailRadius)` issues ids from 1 in each registry and never reuses one; `Move(id, position)` and `Update(id, position, collisionRadius, detailRadius)` answer false for an unknown id, and `Remove(id)` answers false the second time. A radius below zero or not finite, or a position with a component that is not finite, throws ArgumentOutOfRangeException. `All` is a span over the registry's packed array and reads without allocating; its order is not the order of adding, and a span taken before an `Add` or a `Remove` is no longer valid. `Read(list)` fills a caller-owned list. `Added`, `Moved` (raised by `Move` and by `Update`) and `Removed` each pass the viewpoint as `in Viewpoint`. A viewpoint crossing worlds is removed from one registry and then added to the other.
 
 `Spellbound.Core.StableIds` holds `StableId`, the 64-bit id an authored thing is given once and keeps for life, written as 16 hexadecimal digits, with `StableId.None` meaning no id. Minting is an authoring act: `StableId.Mint()` runs in the editor when a thing is authored, and code that must give the same result on two machines reads ids and never mints them. `StableIdPacker` packs an id as 8 bytes. A list of rows inside an asset keeps its row ids unique with `StableIdRows.EnsureUnique` and finds a repeated id with `StableIdRows.TryFindDuplicate`. In `Spellbound.Core.Registries`, an asset that derives from `StableIdAsset` holds its own `Id`, which the editor mints when the asset is first saved; a duplicate of the asset gets a new id. `AssetRegistry<TEntry>` resolves entries by `StableId` (`Get`, `TryGet`, `Contains`), gives the id of a named entry (`GetId`, `TryGetId`) and implements `IStableIdRegistry<TEntry>`; `RegistryPacker` writes an `IStableIdEntry` as its 8-byte id and reads it back through an `IStableIdRegistry<TEntry>`.
 
@@ -33,40 +33,52 @@ A package declares what it is once, in the `Identity.asset` at its root, a `Pack
 
 An editor window or inspector takes the installed look with `EditorLook.Dress(root)`: the theme class, Core's layout sheet, every sheet a package registered through `EditorLook.Register(LookSource)` and the project's own from an `EditorLookSettings` asset. Core ships no theme; a `HeaderBar` shows one of the `HeaderStates`, and `ButtonVariants` and `ChipTones` name the shared classes a look styles. A look or project rule is scoped under `.sb-theme`, so it wins over Core's layout sheet.
 
-<!-- spellbound:operations a1564664 core-context 1 -->
+<!-- spellbound:operations 0a1ec0ba core-context 1 -->
 com.spellboundstudios.core
 Operations of the group `core`, run as `<group> <operation> [arguments]`:
 - `core about`: Describes this process: the Unity version and the operation groups it holds. [reads, anyone]
 - `core approve --target <asset> [--to <text>]`: Moves a draft out of the drafts folder into the project, keeping its GUID, or writes a revision over its original; refused while the draft has an error finding. [writes, approver]
   - `--target`: The draft, as asset:<path> or asset:<name>.
   - `--to`: The folder under Assets the approved asset moves to; a revision takes none. Default: none.
-- `core context [--package <text>]`: Lists the installed Spellbound packages with their front doors and operations, or prints one package's agent context with its generated blocks refreshed. Run it first: it names any agent instructions Core wrote that are out of date and the line that rewrites them. [reads, anyone]
+- `core context [--package <text>] [--offset <integer> = 0] [--limit <integer> = 0]`: Lists the installed Spellbound packages with their front doors and operations, or prints one package's agent context with its generated blocks refreshed. Run it first: it names any agent instructions Core wrote that are out of date and the line that rewrites them. [reads, anyone]
   - `--package`: The operation group or package id to print in full; leave it out to list every package. Default: none.
+  - `--offset`: How many entries to skip from the start of the list. Default: 0.
+  - `--limit`: How many entries to list at most; zero lists every one. Default: 0.
 - `core context-install --target <one of Skill, Agents, Claude>`: Writes the stub that tells an agent how to reach the installed packages: a skill file, or a block in the project's AGENTS.md or CLAUDE.md. [writes, developer]
   - `--target`: Skill writes .claude/skills/spellbound/SKILL.md; Agents and Claude write one delimited block into AGENTS.md or CLAUDE.md at the project root.
 - `core context-write --package <text>`: Writes one package's AGENTS.md with its generated blocks refreshed from the live catalog; the text outside the blocks keeps every byte. [writes, developer]
   - `--package`: The operation group or package id whose AGENTS.md to write.
-- `core drafts`: Lists the definitions waiting in the drafts folder with the state of their report, when each was saved, and for a revision its original and when that was saved. [reads, developer]
-- `core help [--group <text>] [--all <true or false> = false]`: Lists the operation groups, or the operations of one group with their arguments. [reads, anyone]
+- `core drafts [--offset <integer> = 0] [--limit <integer> = 0]`: Lists the definitions waiting in the drafts folder with the state of their report, when each was saved, and for a revision its original and when that was saved. [reads, developer]
+  - `--offset`: How many entries to skip from the start of the list. Default: 0.
+  - `--limit`: How many entries to list at most; zero lists every one. Default: 0.
+- `core help [--group <text>] [--all <true or false> = false] [--offset <integer> = 0] [--limit <integer> = 0]`: Lists the operation groups, or the operations of one group with their arguments. [reads, anyone]
   - `--group`: The group to list; leave it out to list every group. Default: none.
   - `--all`: True to list every operation of every group, the unlisted groups included. Default: false.
+  - `--offset`: How many entries to skip from the start of the list. Default: 0.
+  - `--limit`: How many entries to list at most; zero lists every one. Default: 0.
 - `core history [--offset <integer> = 0] [--limit <integer> = 50]`: Lists the operation lines this host has run, oldest first, with their status, caller and frame. [reads, developer]
   - `--offset`: How many entries to skip from the start. Default: 0.
   - `--limit`: How many entries to list. Default: 50.
 - `core history-write --path <text>`: Writes the operation lines this host has run to a file, oldest first, one line each as it ran. [writes, developer]
   - `--path`: The file to write; a relative path starts from the working folder, the project in the editor.
-- `core ledger`: Lists every installed Spellbound package's Ledger rows: the Unity types it builds on and what moved out of it. [reads, anyone]
+- `core ledger [--offset <integer> = 0] [--limit <integer> = 0]`: Lists every installed Spellbound package's Ledger rows: the Unity types it builds on and what moved out of it. [reads, anyone]
+  - `--offset`: How many entries to skip from the start of the list. Default: 0.
+  - `--limit`: How many entries to list at most; zero lists every one. Default: 0.
 - `core observation --key <text> [--world <text>]`: Prints one observation key: its declaration, its reading in one world and the counts by reason. [reads, anyone]
   - `--key`: The key, as package.subject.name.
   - `--world`: The world whose reading to show; leave it out when one world is live. Default: none.
-- `core observations [--world <text>] [--prefix <text>]`: Lists the declared observation keys with their readings in one world: kind, unit, value, count, peak, budget and quality level. [reads, anyone]
+- `core observations [--world <text>] [--prefix <text>] [--offset <integer> = 0] [--limit <integer> = 0]`: Lists the declared observation keys with their readings in one world: kind, unit, value, count, peak, budget and quality level. [reads, anyone]
   - `--world`: The world whose readings to show; leave it out when one world is live. Default: none.
   - `--prefix`: Only the keys that start with this text. Default: none.
+  - `--offset`: How many entries to skip from the start of the list. Default: 0.
+  - `--limit`: How many entries to list at most; zero lists every one. Default: 0.
 - `core preview --target <asset>`: Describes an authored definition: its previewer's summary and pictures, and the lines every registered check contributes. [reads, anyone]
   - `--target`: The definition asset, as asset:<path> or asset:<name>.
 - `core revise --target <asset>`: Copies an approved definition into the drafts folder as <name>-revision and names the definitions it references; approving the revision writes it over the original and keeps its GUID. [writes, developer]
   - `--target`: The approved definition, as asset:<path> or asset:<name>.
-- `core stats`: Lists each operation this host has run with its calls, failures and durations in milliseconds. [reads, developer]
+- `core stats [--offset <integer> = 0] [--limit <integer> = 0]`: Lists each operation this host has run with its calls, failures and durations in milliseconds. [reads, developer]
+  - `--offset`: How many entries to skip from the start of the list. Default: 0.
+  - `--limit`: How many entries to list at most; zero lists every one. Default: 0.
 - `core unity-ledger [--move-form <true or false> = false] [--package <text>]`: Checks every ledger of Unity systems the installed packages and this project rest on: a row whose type contradicts its verdict is wrong, a row whose editor or watched package moved past its judgement is stale, with the changelog lines that carry a watch word. [reads, anyone]
   - `--move-form`: True to print the lines for the Move issue form instead of the report. Default: false.
   - `--package`: The one installed package whose ledger to check; leave it out to check every installed package's ledger and this project's own. Default: none.
@@ -76,8 +88,10 @@ Operations of the group `core`, run as `<group> <operation> [arguments]`:
   - `--timings`: True to append a table with the milliseconds each validator and check took. Default: false.
 <!-- /spellbound:operations -->
 
-<!-- spellbound:depends 0ac5c4d9 core-context 1 -->
-Depends on the Unity engine alone.
+<!-- spellbound:depends 4116b480 core-context 1 -->
+Depends on:
+- `com.unity.modules.imgui` 1.0.0
+- `com.unity.modules.uielements` 1.0.0
 Bridges, each compiled only when its package is installed:
 - `Spellbound.Core.Pipeline` when `com.unity.pipeline` is in [0.8.0-exp.1,0.9.0-exp.1)
 - `Spellbound.Core.Pipeline` when `com.unity.pipeline` is in [0.9.0-exp.1,0.10.0-exp.1)
@@ -105,7 +119,7 @@ The binding rules are the rulebook at https://github.com/Spellbound-Studios/Road
 - An operation that could outlast a domain reload is a `<name>-start` and `<name>-status` pair; an operation never opens a modal dialog.
 - Nothing per frame or per tick goes through an operation: the host reflects, parses and allocates per call.
 - `OperationSettings` is optional and is assigned under Project Settings > Spellbound. Every field has a default, so no asset is required, and no setting grants the Unity command line an audience. The command line holds `developer`, plus `approver` when a person lists it, comma separated, in the EditorPrefs key `PipelineCaller.GrantKey` names, "Spellbound.Core.Bridge.Audiences", on this machine; any other audience listed there, `authority` included, is never held and is named in one warning: a developer who can run code makes the grant on purpose with `EditorPrefs.SetString("Spellbound.Core.Bridge.Audiences", "approver")` in the editor. A player build's command line holds `developer` only. A bridge that may add a package or compile or run code can grant itself anything, so the key keeps the grant out of every asset and file the bridge writes, and a project that wants a sealed bridge turns off every Pipeline command that adds a package or compiles or runs code: package_add, reload_file, reload_file_editor_interpreter, reload_file_player_interpreter, write_text_file, import_asset, create_script, recompile, eval, eval_file and run_script.
-- A line run on the Unity command line records its observations into the one live world, or into the live world `--world` names; with several live and none named it records nowhere, and a `--world` that is not live is refused as `invalid:` with the live worlds listed. `ObservationContexts.TryResolve` resolves a name to its live world, or no name to the one live world, and otherwise answers `ObservationContext.Discard`; a door that refuses several live worlds checks `ObservationContexts.All.Count` first, as `core observation` does.
+- A line run on the Unity command line records its observations into the one live world, or into the live world `--world` names; with several live and none named it records nowhere, and a `--world` that is not live is refused as `invalid:` with the live worlds listed. `ObservationContexts.TryResolve` resolves a name to its live world, or no name to the one live world, and otherwise answers `ObservationContext.Discard`; a door that refuses several live worlds checks the count of `ObservationContexts.All` first, as `core observation` does.
 - `core approve` needs the audience `approver` and is refused while the draft has an error finding; a draft lives in `OperationSettings.draftsFolder` (default `Assets/Drafts`) and every path an authoring operation writes is under `Assets` or `Library/Spellbound`.
 - An observation key is declared once, by one package, as an immutable static field of a class that holds only declarations (`<Package>Observations`), with a required description; a second declaration of a key with another kind or description throws at static initialisation. `Declared()` finds such classes in every assembly that references Core and runs their static constructors, so a class that mixes a declaration with other static state is not scanned. A context is read and written on the main thread; `CallSiteLogSink` drops a line emitted from another thread and counts the drop in `DroppedOffThread`.
 - A reading's `Value`, `Total` and `Peak` follow the kind: a counter's value is its running total and its peak the largest single add; an occurrence's value is its count; a gauge's value is the last set and its peak the highest; a cost's value is the last amount, its total the sum and its peak the largest amount. `Count` is the number of reports in every kind.

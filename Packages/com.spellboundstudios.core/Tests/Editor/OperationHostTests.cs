@@ -348,6 +348,24 @@ namespace Spellbound.Core.Editor.Tests {
         }
 
         [Test]
+        public void AnInvocationMayLeaveOutTrailingValuesThatHaveDefaults() {
+            var description = _host.Catalog.Describe("fixture", "add");
+            var invocation = new OperationInvocation(description.Identifier, new object[] { 2 });
+            Assert.AreEqual("succeeded: 3", _host.Run(invocation, _developer, ObservationContext.Discard).Result.Text);
+        }
+
+        [Test]
+        public void AnInvocationMissingARequiredValueOrWithTooManyIsInvalidAndNamesTheAcceptedRange() {
+            var description = _host.Catalog.Describe("fixture", "add");
+            var missing = new OperationInvocation(description.Identifier, new object[0]);
+            Assert.AreEqual("invalid: fixture add takes 1 to 2 values; 0 were given",
+                _host.Run(missing, _developer, ObservationContext.Discard).Result.Text);
+            var tooMany = new OperationInvocation(description.Identifier, new object[] { 1, 2, 3 });
+            Assert.AreEqual("invalid: fixture add takes 1 to 2 values; 3 were given",
+                _host.Run(tooMany, _developer, ObservationContext.Discard).Result.Text);
+        }
+
+        [Test]
         public void ParseProducesAnInvocationTheHostRuns() {
             var invocation = _host.Parse("fixture add 2 --right 9", null, out var failure);
             Assert.IsNull(failure);

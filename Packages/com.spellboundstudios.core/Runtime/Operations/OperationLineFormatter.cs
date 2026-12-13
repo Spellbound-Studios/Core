@@ -20,10 +20,10 @@ namespace Spellbound.Core.Operations {
             }
 
             var given = values ?? Array.Empty<object>();
+            var refusal = ArgumentBinder.ValueCountRefusal(operation, given.Count);
 
-            if (given.Count != operation.Arguments.Count) {
-                throw new ArgumentException(operation.Line + " takes " + operation.Arguments.Count + " values; "
-                                            + given.Count + " were given.", nameof(values));
+            if (refusal != null) {
+                throw new ArgumentException(refusal + ".", nameof(values));
             }
 
             var tokens = new List<LineToken> {

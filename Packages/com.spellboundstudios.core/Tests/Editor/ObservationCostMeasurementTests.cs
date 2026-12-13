@@ -1,7 +1,6 @@
 // Copyright (c) Spellbound Studios. All rights reserved.
 
 using System;
-using System.Diagnostics;
 using System.Globalization;
 using NUnit.Framework;
 using Spellbound.Core.Observations;
@@ -12,7 +11,6 @@ namespace Spellbound.Core.Editor.Tests {
     [Category("Measurement")]
     public class ObservationCostMeasurementTests {
         private const int WarmCalls = 10_000;
-        private const int TimedCalls = 1_000_000;
         private const double TargetNanoseconds = 1000;
         private const ulong Subject = 11;
 
@@ -41,8 +39,10 @@ namespace Spellbound.Core.Editor.Tests {
 
         [Test]
         public void AnOccurrenceWriteIsUnderOneMicrosecond() {
-            RecordOccurrences(WarmCalls);
-            var nanoseconds = Time(RecordOccurrences);
+            var recorder = _context.Recorder;
+            RecordOccurrences(recorder.Capacity + WarmCalls);
+            Assert.AreEqual(recorder.Capacity, recorder.UsedCells);
+            var nanoseconds = BatchTiming.FastestNanosecondsPerCall(RecordOccurrences);
             var figure = Report("OCCURRENCE_WRITE_NS", nanoseconds);
             Assert.Less(nanoseconds, TargetNanoseconds, figure);
             Assert.Pass(figure);
@@ -51,7 +51,7 @@ namespace Spellbound.Core.Editor.Tests {
         [Test]
         public void ACounterAddIsUnderOneMicrosecond() {
             AddCounts(WarmCalls);
-            var nanoseconds = Time(AddCounts);
+            var nanoseconds = BatchTiming.FastestNanosecondsPerCall(AddCounts);
             var figure = Report("COUNTER_ADD_NS", nanoseconds);
             Assert.Less(nanoseconds, TargetNanoseconds, figure);
             Assert.Pass(figure);
@@ -63,7 +63,7 @@ namespace Spellbound.Core.Editor.Tests {
             Assert.AreEqual(1, _context.GuardEntryCount);
 
             CheckGuards(WarmCalls);
-            var nanoseconds = Time(CheckGuards);
+            var nanoseconds = BatchTiming.FastestNanosecondsPerCall(CheckGuards);
             var figure = Report("GUARD_CHECK_NS", nanoseconds);
             Assert.AreEqual(1, _context.GuardEntryCount);
             Assert.Less(nanoseconds, TargetNanoseconds, figure);
@@ -86,13 +86,6 @@ namespace Spellbound.Core.Editor.Tests {
             for (var index = 0; index < calls; index++) {
                 Embedded.Check(_context, true, Subject, Tick.Zero);
             }
-        }
-
-        private static double Time(Action<int> calls) {
-            var stopwatch = Stopwatch.StartNew();
-            calls(TimedCalls);
-            stopwatch.Stop();
-            return stopwatch.ElapsedTicks * 1_000_000_000.0 / Stopwatch.Frequency / TimedCalls;
         }
 
         private static string Report(string name, double nanoseconds) {

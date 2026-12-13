@@ -17,8 +17,94 @@ MonoBehaviour:
     revision: 1
     subjects:
     - Testing/Spellbound.Core.Testing.asmdef
-    reason: a testing library gated on the test framework's presence, not a bridge; PackageCheck A1 reads every version-define-gated assembly as a bridge (raised against PackageCheck)
-    endsAt: 2.0.0
+    - Tests/Editor/Pipeline/Spellbound.Core.Pipeline.Tests.asmdef
+    - Tests/Editor/Spellbound.Core.Editor.Tests.asmdef
+    - Tests/Runtime/Spellbound.Core.Tests.asmdef
+    reason: a test or testing assembly that declares a version define is not a bridge,
+      and A1 reads every assembly with a version define as one; PackageCheck#57 fixes
+      A1
+    endsAt: 4.0.0
+    handle: Judsin1349
+    grouped: 0
+  - rule: A11
+    revision: 1
+    subjects:
+    - AGENTS.md#ed97d368
+    - AGENTS.md#ab534c99
+    - AGENTS.md#4bf50bdc
+    - AGENTS.md#15924a52
+    - AGENTS.md#1b814a0a
+    - AGENTS.md#388fc28c
+    - AGENTS.md#d3be089e
+    - AGENTS.md#c6c02ad6
+    - AGENTS.md#ef1be65d
+    reason: core unity-ledger passes these rows; A11 does not know the Moved and
+      Decided verdicts and reads a row about a Unity feature with no type of ours
+      as an error; PackageCheck#77 fixes A11
+    endsAt: 4.0.0
+    handle: Judsin1349
+    grouped: 0
+  - rule: A1
+    revision: 1
+    subjects:
+    - Runtime/Pipeline/Spellbound.Core.Pipeline.asmdef
+    reason: the public types of the bridge exist for the Unity Pipeline package to
+      discover and are not an interface a developer calls; making them internal removes
+      them from the surface, which is a breaking change, so they become internal
+      in 4.0.0
+    endsAt: 4.0.0
+    handle: Judsin1349
+    grouped: 0
+  - rule: D9
+    revision: 1
+    subjects:
+    - Testing/Spellbound.Core.Testing.asmdef#8309bd02
+    reason: PackageCheck reads Spellbound.Core.Testing as a test assembly only by
+      its UnityEngine.TestRunner reference, so without it A3 lists the testing library
+      as a bridge and V3 puts its types on the surface; D9 reads the reference as
+      unused; PackageCheck#75 fixes D9
+    endsAt: 4.0.0
+    handle: Judsin1349
+    grouped: 0
+  - rule: A6
+    revision: 1
+    subjects:
+    - Tests/Editor/OperationFixture/Spellbound.Core.Tests.OperationFixture.asmdef
+    reason: the group fixture belongs to a test fixture under Tests/Editor, not to
+      the package's own operations, and A6 reads it as a group of the package; PackageCheck#93
+      fixes A6
+    endsAt: 4.0.0
+    handle: Judsin1349
+    grouped: 0
+  - rule: C5
+    revision: 1
+    subjects:
+    - Runtime/Operations/SceneObjectArgumentTypeParser.cs#d4e6242a
+    reason: the rule does not apply here, because the parser resolves the scene path
+      a person typed on an operation line, and typed text has no serialized field
+      to come from
+    endsAt: 4.0.0
+    handle: Judsin1349
+    grouped: 0
+  - rule: A6
+    revision: 1
+    subjects:
+    - Tests/Editor/DocumentationExamples/Spellbound.Core.Tests.DocumentationExamples.asmdef
+    reason: the group mygame belongs to the documentation example of declaring an
+      operation, which compiles in the documentation examples assembly, not to the
+      package's own operations, and A6 reads it as a group of the package; PackageCheck#93
+      fixes A6
+    endsAt: 4.0.0
+    handle: Judsin1349
+    grouped: 0
+  - rule: V7
+    revision: 1
+    subjects:
+    - README.md#638f1c5c
+    reason: rule V7 builds the install address from the short name of the package
+      while the folder of Core is com.spellboundstudios.core, so it rejects the README
+      address that really installs Core; PackageCheck#89 fixes V7
+    endsAt: 4.0.0
     handle: Judsin1349
     grouped: 0
   answers: []

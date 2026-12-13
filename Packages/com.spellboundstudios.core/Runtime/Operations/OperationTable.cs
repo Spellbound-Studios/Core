@@ -11,6 +11,8 @@ namespace Spellbound.Core.Operations {
 
         public IReadOnlyList<string> Columns { get; }
         public IReadOnlyList<IReadOnlyList<string>> Rows => _rows;
+        internal string Footer { get; set; }
+        internal int FirstRow { get; set; }
 
         public OperationTable(params string[] columns) {
             if (columns == null || columns.Length == 0) {
@@ -54,6 +56,10 @@ namespace Spellbound.Core.Operations {
             foreach (var row in _rows) {
                 builder.Append('\n');
                 AppendRow(builder, row, widths);
+            }
+
+            if (Footer != null) {
+                builder.Append('\n').Append(Footer);
             }
 
             return builder.ToString();

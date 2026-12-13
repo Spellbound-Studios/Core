@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 
 namespace Spellbound.Core.Operations {
     internal static class ArgumentBinder {
@@ -133,15 +134,20 @@ namespace Spellbound.Core.Operations {
         public static bool TryBindValues(OperationDescription operation, IReadOnlyList<object> values, out object[] bound,
             out string error) {
             bound = new object[operation.Arguments.Count];
-            error = null;
+            error = ValueCountRefusal(operation, values.Count);
 
-            if (values.Count != operation.Arguments.Count) {
-                error = operation.Line + " takes " + operation.Arguments.Count + " values; " + values.Count + " were given";
+            if (error != null) {
                 return false;
             }
 
-            for (var i = 0; i < values.Count; i++) {
+            for (var i = 0; i < bound.Length; i++) {
                 var argument = operation.Arguments[i];
+
+                if (i >= values.Count) {
+                    bound[i] = argument.Default;
+                    continue;
+                }
+
                 var value = values[i];
 
                 if (value == null) {
@@ -167,6 +173,31 @@ namespace Spellbound.Core.Operations {
             }
 
             return true;
+        }
+
+        public static string ValueCountRefusal(OperationDescription operation, int given) {
+            var required = RequiredCount(operation);
+            var count = operation.Arguments.Count;
+
+            if (given >= required && given <= count) {
+                return null;
+            }
+
+            var accepted = required == count ? count.ToString(CultureInfo.InvariantCulture)
+                : required.ToString(CultureInfo.InvariantCulture) + " to "
+                  + count.ToString(CultureInfo.InvariantCulture);
+            return operation.Line + " takes " + accepted + " values; " + given.ToString(CultureInfo.InvariantCulture)
+                   + " were given";
+        }
+
+        private static int RequiredCount(OperationDescription operation) {
+            for (var index = operation.Arguments.Count - 1; index >= 0; index--) {
+                if (!operation.Arguments[index].HasDefault) {
+                    return index + 1;
+                }
+            }
+
+            return 0;
         }
 
         private static int IndexOf(OperationDescription operation, string name) {

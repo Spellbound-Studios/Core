@@ -16,6 +16,11 @@ namespace Spellbound.Core.Editor.Tests {
         private const string Message = "the edit-mode sink carries this line to the console";
         private const string LogEntriesTypeName = "UnityEditor.LogEntries";
         private const string LogEntryTypeName = "UnityEditor.LogEntry";
+#if UNITY_6000_4_OR_NEWER
+        private const string LogEntryContextFieldName = "entityId";
+#else
+        private const string LogEntryContextFieldName = "instanceID";
+#endif
 
         private readonly List<string> _console = new List<string>();
         private RecordingLogSink _recording;
@@ -59,7 +64,7 @@ namespace Spellbound.Core.Editor.Tests {
                            + nameof(AnErrorLoggedOutsidePlayModeReachesTheConsoleWithItsContext) + ":";
             Assert.IsTrue(_console.Exists(entry => entry.StartsWith(expected) && entry.EndsWith(Message)),
                 string.Join("\n", _console));
-            Assert.AreEqual(_context.GetEntityId(), ConsoleContextOf(Message));
+            Assert.AreEqual(LogEntryContextOf(_context), ConsoleContextOf(Message));
             var recorded = _recording.Entries;
             Assert.AreEqual(1, recorded.Length);
             Assert.AreSame(_context, recorded[0].Context);
@@ -86,6 +91,14 @@ namespace Spellbound.Core.Editor.Tests {
             Assert.AreEqual(1, _console.FindAll(entry => entry.EndsWith(Message)).Count);
         }
 
+        private static object LogEntryContextOf(UnityEngine.Object context) {
+#if UNITY_6000_4_OR_NEWER
+            return context.GetEntityId();
+#else
+            return context.GetInstanceID();
+#endif
+        }
+
         private static object ConsoleContextOf(string message) {
             var editor = typeof(EditorWindow).Assembly;
             var logEntries = editor.GetType(LogEntriesTypeName);
@@ -95,7 +108,7 @@ namespace Spellbound.Core.Editor.Tests {
             var end = logEntries?.GetMethod("EndGettingEntries", flags);
             var getEntry = logEntries?.GetMethod("GetEntryInternal", flags);
             var messageField = logEntry?.GetField("message", flags);
-            var contextField = logEntry?.GetField("entityId", flags);
+            var contextField = logEntry?.GetField(LogEntryContextFieldName, flags);
 
             if (start == null || end == null || getEntry == null || messageField == null || contextField == null) {
                 Assert.Inconclusive("the editor's console entries are not reachable through reflection");

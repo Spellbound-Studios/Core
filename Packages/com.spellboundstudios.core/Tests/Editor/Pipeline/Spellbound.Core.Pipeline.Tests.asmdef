@@ -3,10 +3,7 @@
     "rootNamespace": "",
     "references": [
         "Spellbound.Core",
-        "Spellbound.Core.Pipeline",
-        "Spellbound.Core.Tests.OperationFixture",
-        "UnityEngine.TestRunner",
-        "UnityEditor.TestRunner"
+        "Spellbound.Core.Pipeline"
     ],
     "includePlatforms": [
         "Editor"

@@ -53,7 +53,8 @@ namespace Spellbound.Core.Editor.Tests {
             StringAssert.Contains("\n## Ledger\n", text);
             Assert.IsTrue(GeneratedBlock.IsCurrent(text, AgentContextBlocks.OperationsBlock));
             var body = GeneratedBlock.Body(text, AgentContextBlocks.OperationsBlock).Replace("\r\n", "\n");
-            StringAssert.Contains("- `core context [--package <text>]`", body);
+            StringAssert.Contains(
+                "- `core context [--package <text>] [--offset <integer> = 0] [--limit <integer> = 0]`", body);
             StringAssert.StartsWith("com.spellboundstudios.core\nOperations of the group `core`", body);
         }
 

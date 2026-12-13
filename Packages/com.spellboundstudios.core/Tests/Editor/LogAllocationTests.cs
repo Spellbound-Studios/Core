@@ -2,12 +2,12 @@
 
 using System;
 using System.IO;
+using System.Reflection;
 using System.Threading;
 using NUnit.Framework;
 using Spellbound.Core.Logging;
 using Spellbound.Core.Observations;
 using UnityEngine;
-using UnityEngine.Profiling;
 using UnityEngine.TestTools.Constraints;
 using Is = UnityEngine.TestTools.Constraints.Is;
 
@@ -16,7 +16,7 @@ namespace Spellbound.Core.Editor.Tests {
         private const int WarmUpLines = 200;
         private const int MeasuredLines = 1000;
         private const string SteadyLine = "a steady line from one call site";
-        private const string AllocationMarker = "GC.Alloc";
+        private const string WriterDrainMethod = "WriteQueuedLines";
 
         private Log.SinkSuspension _suspension;
         private LogConfig _settings;
@@ -63,18 +63,20 @@ namespace Spellbound.Core.Editor.Tests {
             WarmUp();
             _file.HoldWriter();
             LogAThousandLines();
-            var allocations = Recorder.Get(AllocationMarker);
-            allocations.enabled = false;
-            allocations.CollectFromAllThreads();
-            allocations.enabled = true;
+            var drainTheQueue = WriterDrain(_file);
+            Assert.AreEqual(MeasuredLines, _file.QueuedLineCount);
 
+            Assert.That(drainTheQueue, Is.Not.AllocatingGCMemory());
+
+            Assert.AreEqual(0, _file.QueuedLineCount, "The file sink's writer did not drain its queue.");
             _file.ReleaseWriter();
-            var drained = WriterDrained();
-
-            allocations.enabled = false;
-            Assert.IsTrue(drained, "The file sink's writer did not drain its queue.");
-            Assert.AreEqual(0, allocations.sampleBlockCount, "Allocations while the writer drained a thousand lines.");
             Assert.AreEqual(WarmUpLines + MeasuredLines, WrittenLines());
+        }
+
+        private static TestDelegate WriterDrain(FileSink file) {
+            var drain = typeof(FileSink).GetMethod(WriterDrainMethod, BindingFlags.Instance | BindingFlags.NonPublic);
+            Assert.IsNotNull(drain, "The file sink has no " + WriterDrainMethod + " method to drain its queue.");
+            return (TestDelegate)Delegate.CreateDelegate(typeof(TestDelegate), file, drain);
         }
 
         private void WarmUp() {
