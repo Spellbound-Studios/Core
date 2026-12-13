@@ -1,5 +1,6 @@
 // Copyright (c) Spellbound Studios. All rights reserved.
 
+#if SPELLBOUND_CORE_TESTS_PHYSICS
 using System.Collections;
 using System.Collections.Generic;
 using NUnit.Framework;
@@ -132,3 +133,4 @@ namespace Spellbound.Core.Tests {
         }
     }
 }
+#endif

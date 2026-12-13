@@ -1,8 +1,12 @@
 // Copyright (c) Spellbound Studios. All rights reserved.
 
 using System;
+using System.Globalization;
+using System.IO;
+using System.Linq;
 using NUnit.Framework;
 using Spellbound.Core.Authoring.Editor;
+using Spellbound.Core.Logging;
 using Spellbound.Core.Observations;
 using Spellbound.Core.Operations;
 using Spellbound.Core.Editor.Tests.AuthoringFixture;
@@ -52,15 +56,18 @@ namespace Spellbound.Core.Editor.Tests {
         [Test]
         public void CreateRefusesANameThatExistsOrIsNotAFileName() {
             DefinitionDrafts.Create<FixtureDefinition>("Twice", null, _settings);
-            Assert.Throws<ArgumentException>(() => DefinitionDrafts.Create<FixtureDefinition>("Twice", null, _settings));
-            Assert.Throws<ArgumentException>(() => DefinitionDrafts.Create<FixtureDefinition>("Sub/Folder", null, _settings));
+            Assert.Throws<ArgumentException>(() =>
+                DefinitionDrafts.Create<FixtureDefinition>("Twice", null, _settings));
+            Assert.Throws<ArgumentException>(() =>
+                DefinitionDrafts.Create<FixtureDefinition>("Sub/Folder", null, _settings));
             Assert.Throws<ArgumentException>(() => DefinitionDrafts.Create<FixtureDefinition>(" ", null, _settings));
         }
 
         [Test]
         public void ApproveIsRefusedWhileTheDraftHasAnError() {
             var draft = DefinitionDrafts.Create<FixtureDefinition>("Empty", null, _settings);
-            var approved = DefinitionDrafts.TryApprove(draft.Asset, _folder.Path + "/Content", _settings, out var path, out var refusal);
+            var approved = DefinitionDrafts.TryApprove(draft.Asset, _folder.Path + "/Content", _settings, out var path,
+                out var refusal);
             Assert.IsFalse(approved);
             Assert.IsNull(path);
             StringAssert.Contains("1 error finding", refusal);
@@ -71,26 +78,31 @@ namespace Spellbound.Core.Editor.Tests {
         [Test]
         public void ApproveIsRefusedForAnAssetOutsideTheDraftsFolder() {
             var asset = _folder.Create("Settled", "settled", 1);
-            Assert.IsFalse(DefinitionDrafts.TryApprove(asset, _folder.Path + "/Content", _settings, out _, out var refusal));
+            Assert.IsFalse(DefinitionDrafts.TryApprove(asset, _folder.Path + "/Content", _settings, out _,
+                out var refusal));
             StringAssert.Contains("is not in the drafts folder", refusal);
         }
 
         [Test]
         public void ApproveIsRefusedForAFolderOutsideAssetsOrInsideTheDrafts() {
-            var draft = DefinitionDrafts.Create<FixtureDefinition>("Placed", definition => definition.title = "placed", _settings);
+            var draft = DefinitionDrafts.Create<FixtureDefinition>("Placed", definition => definition.title = "placed",
+                _settings);
             Assert.IsFalse(DefinitionDrafts.TryApprove(draft.Asset, "Packages/com.spellboundstudios.core", _settings,
                 out _, out var outside));
             StringAssert.Contains("not a folder under Assets", outside);
             Assert.IsFalse(DefinitionDrafts.TryApprove(draft.Asset, "../Elsewhere", _settings, out _, out _));
-            Assert.IsFalse(DefinitionDrafts.TryApprove(draft.Asset, _folder.Path + "/Drafts/Inner", _settings, out _, out var inside));
+            Assert.IsFalse(DefinitionDrafts.TryApprove(draft.Asset, _folder.Path + "/Drafts/Inner", _settings, out _,
+                out var inside));
             StringAssert.Contains("outside the drafts folder", inside);
         }
 
         [Test]
         public void ApproveMovesTheAssetAndKeepsItsGuid() {
-            var draft = DefinitionDrafts.Create<FixtureDefinition>("Moved", definition => definition.title = "moved", _settings);
+            var draft = DefinitionDrafts.Create<FixtureDefinition>("Moved", definition => definition.title = "moved",
+                _settings);
             var guid = AssetDatabase.AssetPathToGUID(draft.Path);
-            Assert.IsTrue(DefinitionDrafts.TryApprove(draft.Asset, _folder.Path + "/Content/Ores", _settings, out var path, out var refusal), refusal);
+            Assert.IsTrue(DefinitionDrafts.TryApprove(draft.Asset, _folder.Path + "/Content/Ores", _settings,
+                out var path, out var refusal), refusal);
             Assert.AreEqual(_folder.Path + "/Content/Ores/Moved.asset", path);
             Assert.AreEqual(guid, AssetDatabase.AssetPathToGUID(path));
             Assert.IsNull(AssetDatabase.LoadMainAssetAtPath(draft.Path));
@@ -102,8 +114,10 @@ namespace Spellbound.Core.Editor.Tests {
         [Test]
         public void ApproveIsRefusedWhenTheDestinationExists() {
             var existing = _folder.Create("Clash", "clash", 1, _folder.Subfolder("Content"));
-            var draft = DefinitionDrafts.Create<FixtureDefinition>("Clash", definition => definition.title = "draft", _settings);
-            Assert.IsFalse(DefinitionDrafts.TryApprove(draft.Asset, _folder.Path + "/Content", _settings, out _, out var refusal));
+            var draft = DefinitionDrafts.Create<FixtureDefinition>("Clash", definition => definition.title = "draft",
+                _settings);
+            Assert.IsFalse(DefinitionDrafts.TryApprove(draft.Asset, _folder.Path + "/Content", _settings, out _,
+                out var refusal));
             StringAssert.Contains("exists already", refusal);
             Assert.AreEqual("clash", existing.title);
         }
@@ -190,6 +204,53 @@ namespace Spellbound.Core.Editor.Tests {
             Assert.IsNull(AssetDatabase.LoadMainAssetAtPath(draft.Path));
             Assert.AreEqual(0, DefinitionDrafts.List(_settings).Count);
             Assert.IsFalse(DefinitionReportCache.TryGet(draft.Path, out _));
+        }
+
+        [Test]
+        public void ApproveOfARevisionOfAStableIdAssetKeepsTheOriginalsIdAndTakesTheRevisionsContent() {
+            var original = ScriptableObject.CreateInstance<FixtureStableIdDefinition>();
+            original.title = "granite";
+            original.threshold = 2;
+            var originalPath = _folder.Subfolder("Content") + "/Granite.asset";
+            AssetDatabase.CreateAsset(original, originalPath);
+            AssetDatabase.SaveAssets();
+            var originalId = original.Id;
+            Assert.IsFalse(originalId.IsNone);
+
+            var draft = DefinitionDrafts.Revise(original, _settings, out var refusal);
+            Assert.IsNull(refusal);
+            var revision = (FixtureStableIdDefinition)draft.Asset;
+            Assert.AreNotEqual(originalId, revision.Id, "the revision kept the original's id");
+            revision.title = "polished granite";
+            revision.threshold = 5;
+            EditorUtility.SetDirty(revision);
+            AssetDatabase.SaveAssets();
+
+            var suspension = Log.SuspendSinks();
+            var sink = new RecordingLogSink(LogLevel.Verbose);
+            Log.AddSink(sink, null, LogLevel.Verbose);
+
+            try {
+                Assert.IsTrue(DefinitionDrafts.TryApprove(revision, null, _settings, out var path, out refusal),
+                    refusal);
+                Assert.AreEqual(originalPath, path);
+            }
+            finally {
+                Log.RemoveSink(sink);
+                suspension.Dispose();
+            }
+
+            var messages = string.Join("\n", sink.Entries.Select(entry => entry.Level + " " + entry.Message));
+            Assert.AreEqual(0, sink.CountOf(LogLevel.Error), messages);
+            Assert.AreEqual(0, sink.CountOf(LogLevel.Warning), messages);
+            var reloaded = AssetDatabase.LoadAssetAtPath<FixtureStableIdDefinition>(originalPath);
+            Assert.AreEqual(originalId, reloaded.Id, "the original lost its id");
+            Assert.AreEqual("polished granite", reloaded.title);
+            Assert.AreEqual(5, reloaded.threshold);
+            Assert.AreEqual("Granite", reloaded.name);
+            StringAssert.Contains("value: " + originalId.Value.ToString(CultureInfo.InvariantCulture) + "\n",
+                File.ReadAllText(originalPath).Replace("\r", string.Empty));
+            Assert.IsNull(AssetDatabase.LoadMainAssetAtPath(draft.Path));
         }
 
         [Test]

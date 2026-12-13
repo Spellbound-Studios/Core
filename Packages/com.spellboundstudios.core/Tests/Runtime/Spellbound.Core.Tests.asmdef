@@ -18,6 +18,12 @@
     "defineConstraints": [
         "UNITY_INCLUDE_TESTS"
     ],
-    "versionDefines": [],
+    "versionDefines": [
+        {
+            "name": "com.unity.modules.physics",
+            "expression": "[1.0.0,2.0.0)",
+            "define": "SPELLBOUND_CORE_TESTS_PHYSICS"
+        }
+    ],
     "noEngineReferences": false
 }

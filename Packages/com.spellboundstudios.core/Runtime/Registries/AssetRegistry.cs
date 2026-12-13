@@ -4,16 +4,18 @@ using System;
 using System.Collections.Generic;
 using Spellbound.Core.Logging;
 using Spellbound.Core.Settings;
+using Spellbound.Core.StableIds;
 using UnityEngine;
 
 namespace Spellbound.Core.Registries {
-    public sealed class AssetRegistry<TEntry> : IRegistry<TEntry>, IDisposable
-            where TEntry : ScriptableObject, IRegistryEntry {
+    public sealed class AssetRegistry<TEntry> : IStableIdRegistry<TEntry>, IDisposable
+            where TEntry : ScriptableObject, IStableIdEntry {
         private readonly Func<IReadOnlyList<TEntry>> _entrySource;
         private readonly Func<TEntry, string> _nameSelector;
         private readonly Action<TEntry> _validateEntry;
 
-        private readonly HashRegistry<TEntry> _entries = new();
+        private readonly Dictionary<StableId, TEntry> _byId = new();
+        private readonly List<TEntry> _all = new();
         private readonly Dictionary<string, TEntry> _byName = new();
 
         private Action<Type, SettingsAsset> _settingsChanged;
@@ -61,7 +63,7 @@ namespace Spellbound.Core.Registries {
             get {
                 EnsureLoaded();
 
-                return _entries.Count;
+                return _all.Count;
             }
         }
 
@@ -69,27 +71,24 @@ namespace Spellbound.Core.Registries {
             get {
                 EnsureLoaded();
 
-                return _entries.All;
+                return _all;
             }
         }
 
-        public bool TryGet(uint hash, out TEntry entry) {
+        public bool TryGet(StableId id, out TEntry entry) {
             EnsureLoaded();
 
-            return _entries.TryGet(hash, out entry);
+            if (!id.IsNone)
+                return _byId.TryGetValue(id, out entry);
+
+            entry = null;
+
+            return false;
         }
 
-        public TEntry Get(uint hash) {
-            EnsureLoaded();
+        public TEntry Get(StableId id) => TryGet(id, out var entry) ? entry : null;
 
-            return _entries.TryGet(hash, out var entry) ? entry : null;
-        }
-
-        public bool Contains(uint hash) {
-            EnsureLoaded();
-
-            return _entries.Contains(hash);
-        }
+        public bool Contains(StableId id) => TryGet(id, out _);
 
         public TEntry Get(string entryName) {
             RequireNameIndex();
@@ -98,7 +97,7 @@ namespace Spellbound.Core.Registries {
             return entryName != null && _byName.TryGetValue(entryName, out var entry) ? entry : null;
         }
 
-        public uint GetHash(string entryName) {
+        public StableId GetId(string entryName) {
             var entry = Get(entryName);
 
             if (entry == null) {
@@ -106,27 +105,26 @@ namespace Spellbound.Core.Registries {
                     $"{typeof(TEntry).Name} '{entryName}' is not registered. List it in the registry's entries.");
             }
 
-            return entry.Hash;
+            return entry.Id;
         }
 
-        public bool TryGetHash(string entryName, out uint hash) {
+        public bool TryGetId(string entryName, out StableId id) {
             var entry = Get(entryName);
-            hash = entry == null ? 0u : entry.Hash;
+            id = entry == null ? StableId.None : entry.Id;
 
             return entry != null;
         }
 
         public bool IsRegistered(string entryName) => Get(entryName) != null;
 
-        public string GetName(uint hash) {
+        public string GetName(StableId id) {
             RequireNameIndex();
-            EnsureLoaded();
 
-            return _entries.TryGet(hash, out var entry) ? _nameSelector(entry) : null;
+            return TryGet(id, out var entry) ? _nameSelector(entry) : null;
         }
 
-        public bool TryGetName(uint hash, out string entryName) {
-            entryName = GetName(hash);
+        public bool TryGetName(StableId id, out string entryName) {
+            entryName = GetName(id);
 
             return entryName != null;
         }
@@ -162,20 +160,21 @@ namespace Spellbound.Core.Registries {
                         if (entry == null)
                             continue;
 
-                        if (entry.Hash == 0u) {
+                        if (entry.Id.IsNone) {
                             Log.Error(
-                                $"{typeof(TEntry).Name} '{entry.name}' has no stamped identity; select the " +
-                                "asset once in the editor so it restamps, then save the project. Entry skipped.");
+                                $"{typeof(TEntry).Name} '{entry.name}' holds no id, so it was skipped. The editor " +
+                                "gives an asset its id when it first imports or loads it; save the project after.");
 
                             continue;
                         }
 
-                        RejectHashCollision(entry);
+                        RejectSharedId(entry);
                         IndexByName(entry);
 
                         _validateEntry?.Invoke(entry);
 
-                        _entries.Add(entry);
+                        _byId.Add(entry.Id, entry);
+                        _all.Add(entry);
                     }
                 }
             }
@@ -188,13 +187,14 @@ namespace Spellbound.Core.Registries {
             _isLoaded = true;
         }
 
-        private void RejectHashCollision(TEntry entry) {
-            if (!_entries.TryGet(entry.Hash, out var existing))
+        private void RejectSharedId(TEntry entry) {
+            if (!_byId.TryGetValue(entry.Id, out var existing))
                 return;
 
             throw new InvalidOperationException(
-                $"{typeof(TEntry).Name} hash collision: asset '{entry.name}' collides with '{existing.name}' at hash " +
-                $"{entry.Hash}. Regenerate one asset's GUID to resolve.");
+                $"{typeof(TEntry).Name} assets '{existing.name}' and '{entry.name}' both hold the id {entry.Id}. The " +
+                "editor reports this when they are imported. Keep the one other content refers to, then duplicate " +
+                "the other and delete it: the duplicate gets a new id.");
         }
 
         private void IndexByName(TEntry entry) {
@@ -227,7 +227,8 @@ namespace Spellbound.Core.Registries {
         }
 
         private void Clear() {
-            _entries.Clear();
+            _byId.Clear();
+            _all.Clear();
             _byName.Clear();
             _isLoaded = false;
         }

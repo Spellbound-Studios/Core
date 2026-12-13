@@ -2,6 +2,7 @@
 
 using System.Collections.Generic;
 using Spellbound.Core.Settings;
+using Spellbound.Core.StableIds;
 using UnityEngine;
 
 namespace Spellbound.Core.Registries {
@@ -10,7 +11,7 @@ namespace Spellbound.Core.Registries {
     }
 
     public abstract class RegistryEntries<TEntry> : SettingsAsset, IRegistryExclusions
-        where TEntry : ScriptableObject, IRegistryEntry {
+        where TEntry : ScriptableObject, IStableIdEntry {
         [SerializeField] private List<TEntry> entries = new();
         [SerializeField] private List<string> excluded = new();
 

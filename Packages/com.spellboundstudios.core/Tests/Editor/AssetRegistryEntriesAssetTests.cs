@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Text.RegularExpressions;
 using NUnit.Framework;
 using Spellbound.Core.Registries;
+using Spellbound.Core.StableIds;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -32,7 +33,7 @@ namespace Spellbound.Core.Editor.Tests {
         }
 
         [Test]
-        public void AnAssignedEntriesAssetResolvesEachOfItsThreeDefinitionsByHashAndByName() {
+        public void AnAssignedEntriesAssetResolvesEachOfItsThreeDefinitionsByIdAndByName() {
             var definitions = new[] { Make(11u, "Forest"), Make(12u, "Desert"), Make(13u, "Tundra") };
             var entries = Track(RegistryTestAssets.Entries(definitions));
 
@@ -43,7 +44,7 @@ namespace Spellbound.Core.Editor.Tests {
                 Assert.AreEqual(3, registry.Count);
 
                 foreach (var definition in definitions) {
-                    Assert.AreSame(definition, registry.Get(definition.hash), definition.definitionName + " by hash");
+                    Assert.AreSame(definition, registry.Get(definition.Id), definition.definitionName + " by id");
                     Assert.AreSame(definition, registry.Get(definition.definitionName),
                         definition.definitionName + " by name");
                 }
@@ -68,7 +69,7 @@ namespace Spellbound.Core.Editor.Tests {
                     definition => definition.definitionName);
 
                 foreach (var definition in definitions) {
-                    Assert.AreSame(definition, registry.Get(definition.hash), definition.definitionName + " by hash");
+                    Assert.AreSame(definition, registry.Get(definition.Id), definition.definitionName + " by id");
                     Assert.AreSame(definition, registry.Get(definition.definitionName),
                         definition.definitionName + " by name");
                 }
@@ -86,7 +87,7 @@ namespace Spellbound.Core.Editor.Tests {
 
             Assert.AreEqual(0, registry.Count);
             Assert.IsEmpty(registry.All);
-            Assert.IsNull(registry.Get(11u));
+            Assert.IsNull(registry.Get(new StableId(11)));
             Assert.IsNull(registry.Get("Forest"));
 
             registry.Reload();
@@ -107,12 +108,13 @@ namespace Spellbound.Core.Editor.Tests {
             var replacing = Make(52u, "Mesa");
 
             using (CoreKit.Settings.Override(Track(RegistryTestAssets.Entries(arriving)))) {
-                Assert.AreSame(arriving, registry.Get(51u), "The arriving entries asset was not read.");
+                Assert.AreSame(arriving, registry.Get(new StableId(51)), "The arriving entries asset was not read.");
                 Assert.AreSame(arriving, registry.Get("Fjord"));
 
                 using (CoreKit.Settings.Override(Track(RegistryTestAssets.Entries(replacing)))) {
-                    Assert.AreSame(replacing, registry.Get(52u), "The changed entries asset was not read.");
-                    Assert.IsNull(registry.Get(51u));
+                    Assert.AreSame(replacing, registry.Get(new StableId(52)),
+                        "The changed entries asset was not read.");
+                    Assert.IsNull(registry.Get(new StableId(51)));
                 }
             }
 
@@ -128,19 +130,20 @@ namespace Spellbound.Core.Editor.Tests {
                 var registry = AssetRegistry<RegistryTestDefinition>.FromEntriesAsset<RegistryTestEntries>(
                     definition => definition.definitionName);
 
-                Assert.AreSame(kept, registry.Get(61u));
+                Assert.AreSame(kept, registry.Get(new StableId(61)));
 
                 registry.Dispose();
 
                 using (CoreKit.Settings.Override(Track(RegistryTestAssets.Entries(arriving)))) {
-                    Assert.AreSame(kept, registry.Get(61u), "A disposed registry was emptied by a new entries asset.");
-                    Assert.IsNull(registry.Get(62u));
+                    Assert.AreSame(kept, registry.Get(new StableId(61)),
+                        "A disposed registry was emptied by a new entries asset.");
+                    Assert.IsNull(registry.Get(new StableId(62)));
                 }
             }
         }
 
-        private RegistryTestDefinition Make(uint hash, string definitionName) =>
-            Track(RegistryTestAssets.Definition(hash, definitionName));
+        private RegistryTestDefinition Make(ulong idValue, string definitionName) =>
+            Track(RegistryTestAssets.Definition(idValue, definitionName));
 
         private T Track<T>(T created) where T : Object {
             _created.Add(created);
