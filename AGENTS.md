@@ -60,10 +60,11 @@ Never edit `version` in `package.json`. The release writes it.
 ## Releasing
 
 - Nobody types a version, edits the changelog or picks a tag name: the release writes the version in `package.json` and the entry in `CHANGELOG.md` from the pull request titles, and makes the tag.
-- Pull requests land on `beta`, and each merge releases the next `-beta.N`.
-- A person promotes `beta` to `rc` with `bash scripts/promote-release.sh rc`, which merges `beta` into `rc` and pushes the merge; the release tags `-rc.N`, which the strangers run against.
-- A person promotes `rc` to `main` with `bash scripts/promote-release.sh main` only on a green `strangers` status; the merge is pushed by an organisation owner, the bypass of the protected `main`, and the release tags the final version.
-- After a final release, `bash scripts/promote-release.sh sync` merges `main` into `beta`, because the release refuses a beta below main's last release; `rc` is refused until it has run.
+- Core's pull requests land on `main` while the packages are private, and each releasing merge there makes the final tag, `v<version>`, with no `-beta.N` or `-rc.N` tag before it. Core has no `beta` and no `rc` branch and does not use `scripts/promote-release.sh`; its `beta`, release candidate and `main` stages come back when Core is sold.
+- In every other package, pull requests land on `beta`, and each merge releases the next `-beta.N`.
+- In every other package, a person promotes `beta` to `rc` with `bash scripts/promote-release.sh rc`, which merges `beta` into `rc` and pushes the merge; the release tags `-rc.N`, which the strangers run against.
+- In every other package, a person promotes `rc` to `main` with `bash scripts/promote-release.sh main` only on a green `strangers` status; the merge is pushed by an organisation owner, the bypass of the protected `main`, and the release tags the final version.
+- In every other package, after a final release, `bash scripts/promote-release.sh sync` merges `main` into `beta`, because the release refuses a beta below main's last release; `rc` is refused until it has run.
 - Each released branch carries its own release commit, so a promotion is a merge, never a fast-forward. `--dry-run` prints the checks and the commands without running them.
 - Core's `v1.1.9` is the one tag made before releases came from commits: its baseline, so Core's rewrite releases as `2.0.0-beta.N`. Every other package's first release is `1.0.0-beta.1`.
 
