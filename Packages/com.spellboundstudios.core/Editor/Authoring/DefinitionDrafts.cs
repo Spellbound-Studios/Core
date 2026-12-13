@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using Spellbound.Core.Operations;
+using Spellbound.Core.Registries;
 using UnityEditor;
 using UnityEngine;
 using PackageInfo = UnityEditor.PackageManager.PackageInfo;
@@ -16,6 +17,7 @@ namespace Spellbound.Core.Authoring.Editor {
         public const string RevisionLabel = "spellbound-revision";
 
         private const string ScriptProperty = "m_Script";
+        private const string StableIdProperty = "id";
 
         public static string Folder(OperationSettings settings) {
             var folder = settings != null ? settings.draftsFolder : null;
@@ -45,7 +47,8 @@ namespace Spellbound.Core.Authoring.Editor {
 
             if (AssetDatabase.LoadMainAssetAtPath(path) != null) {
                 throw new ArgumentException(
-                    "A draft already exists at " + path + "; pick another name or approve or delete it first.", nameof(name));
+                    "A draft already exists at " + path + "; pick another name or approve or delete it first.",
+                    nameof(name));
             }
 
             ProjectPaths.EnsureFolder(Folder(settings));
@@ -317,7 +320,7 @@ namespace Spellbound.Core.Authoring.Editor {
             }
 
             var original = AssetDatabase.LoadMainAssetAtPath(originalPath) as ScriptableObject;
-            EditorUtility.CopySerialized(revision, original);
+            CopyKeepingTheOriginalsId(revision, original);
             original.name = originalName;
             EditorUtility.SetDirty(original);
             AssetDatabase.SaveAssets();
@@ -337,10 +340,29 @@ namespace Spellbound.Core.Authoring.Editor {
             return true;
         }
 
+        private static void CopyKeepingTheOriginalsId(ScriptableObject revision, ScriptableObject original) {
+            if (!(revision is StableIdAsset revisionAsset) || !(original is StableIdAsset originalAsset)) {
+                EditorUtility.CopySerialized(revision, original);
+                return;
+            }
+
+            var revisionId = revisionAsset.Id;
+            revisionAsset.AssignId(originalAsset.Id);
+
+            try {
+                EditorUtility.CopySerialized(revision, original);
+            }
+            finally {
+                revisionAsset.AssignId(revisionId);
+            }
+        }
+
         private static string DifferingProperty(ScriptableObject revision, UnityEngine.Object original) {
             if (original == null) {
                 return "the asset";
             }
+
+            var skipsId = revision is StableIdAsset;
 
             using (var revisionObject = new SerializedObject(revision))
             using (var originalObject = new SerializedObject(original)) {
@@ -350,7 +372,8 @@ namespace Spellbound.Core.Authoring.Editor {
                 while (property.NextVisible(enterChildren)) {
                     enterChildren = false;
 
-                    if (property.propertyPath == ScriptProperty) {
+                    if (property.propertyPath == ScriptProperty
+                        || (skipsId && property.propertyPath == StableIdProperty)) {
                         continue;
                     }
 

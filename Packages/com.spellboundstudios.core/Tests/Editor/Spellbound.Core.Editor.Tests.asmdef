@@ -11,8 +11,6 @@
         "Spellbound.Core.Tests.AuthoringFixture",
         "Spellbound.Core.Testing",
         "Unity.Burst",
-        "Unity.Collections",
-        "Unity.Mathematics",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],
