@@ -1,3 +1,9 @@
+## [3.0.0-beta.2] - 2026-12-13
+
+### Fixes
+
+* **registries:** an asset from before 3.0 has its id written to its file on the first open ([#350](https://github.com/Spellbound-Studios/Core/issues/350)) ([2e884c9](https://github.com/Spellbound-Studios/Core/commit/2e884c995f149c1c48b626c65208b2e2d8770439))
+
 ## [3.0.0-beta.1] - 2026-12-13
 
 ### ⚠ BREAKING CHANGES
