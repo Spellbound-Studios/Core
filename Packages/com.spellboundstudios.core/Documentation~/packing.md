@@ -111,7 +111,7 @@ if (CoreKit.Packing.PackDelta(baseline, current, delta, out var deltaLength)) {
 
 ## Notice when a layout changed
 
-`CoreKit.Packing.Fingerprint` gives one number over a layout's field types, their order and the bytes a sample packs to, never the field names, so a store can key saved bytes by it. It answers false in its `out` argument when no sample of the type could be packed and the number covers the shape alone. `CoreKit.Packing.Describe` writes the layout as text.
+`CoreKit.Packing.Fingerprint` gives one number over a layout's field types, their order and the bytes a sample packs to, never the field names, so a store can key saved bytes by it. It answers false in its `out` argument when no sample of the type could be packed and the number covers the shape alone. The sample holds one element in a list, one entry in a `Dictionary` and one element in a `HashSet`, so a section that writes either by hand in its own `Pack` is covered too. `CoreKit.Packing.Describe` writes the layout as text.
 
 ```csharp
 var fingerprint = CoreKit.Packing.Fingerprint(typeof(ShipState), out var coversEncoding);

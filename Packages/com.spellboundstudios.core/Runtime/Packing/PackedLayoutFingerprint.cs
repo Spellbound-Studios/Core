@@ -8,7 +8,7 @@ using Spellbound.Core.Hashing;
 
 namespace Spellbound.Core.Packing {
     public static class PackedLayoutFingerprint {
-        public const ulong ReferenceLayoutFingerprint = 0x7d7d9a32b1b17530UL;
+        public const ulong ReferenceLayoutFingerprint = 0xb212d38abf866316UL;
 
         public static ulong Of(Type type) => Of(type, out _);
 
@@ -79,6 +79,37 @@ namespace Spellbound.Core.Packing {
                 }
 
                 return list;
+            }
+
+            if (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(Dictionary<,>)) {
+                var arguments = type.GetGenericArguments();
+                var dictionary = (IDictionary)Activator.CreateInstance(type);
+
+                if (!filling.Contains(arguments[0]) && !filling.Contains(arguments[1])) {
+                    var key = Sample(arguments[0], ref counter, filling);
+                    var value = Sample(arguments[1], ref counter, filling);
+
+                    if (key != null && value != null) {
+                        dictionary.Add(key, value);
+                    }
+                }
+
+                return dictionary;
+            }
+
+            if (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(HashSet<>)) {
+                var element = type.GetGenericArguments()[0];
+                var hashSet = Activator.CreateInstance(type);
+
+                if (!filling.Contains(element)) {
+                    var sample = Sample(element, ref counter, filling);
+
+                    if (sample != null) {
+                        type.GetMethod(nameof(HashSet<object>.Add)).Invoke(hashSet, new[] { sample });
+                    }
+                }
+
+                return hashSet;
             }
 
             if (type.IsPointer || type.IsInterface || type.IsAbstract || type.ContainsGenericParameters) {
