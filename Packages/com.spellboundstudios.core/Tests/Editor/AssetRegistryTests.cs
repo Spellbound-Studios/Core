@@ -2,22 +2,24 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using NUnit.Framework;
+using Spellbound.Core.Logging;
 using Spellbound.Core.Registries;
+using Spellbound.Core.StableIds;
 using UnityEngine;
-using UnityEngine.TestTools;
 
 namespace Spellbound.Core.Editor.Tests {
     public class AssetRegistryTests {
-        private class Entry : ScriptableObject, IRegistryEntry {
-            public uint Hash { get; private set; }
+        private class Entry : ScriptableObject, IStableIdEntry {
+            public StableId Id { get; private set; }
             public string EntryName { get; private set; }
 
-            public static Entry Create(uint hash, string entryName = null, string assetName = null) {
+            public static Entry Create(ulong idValue, string entryName = null, string assetName = null) {
                 var entry = CreateInstance<Entry>();
-                entry.Hash = hash;
+                entry.Id = new StableId(idValue);
                 entry.EntryName = entryName;
-                entry.name = assetName ?? entryName ?? $"Entry{hash}";
+                entry.name = assetName ?? entryName ?? $"Entry{idValue}";
 
                 return entry;
             }
@@ -25,19 +27,19 @@ namespace Spellbound.Core.Editor.Tests {
 
         private readonly List<Entry> _created = new();
 
-        private Entry Make(uint hash, string entryName = null, string assetName = null) {
-            var entry = Entry.Create(hash, entryName, assetName);
+        private Entry Make(ulong idValue, string entryName = null, string assetName = null) {
+            var entry = Entry.Create(idValue, entryName, assetName);
             _created.Add(entry);
 
             return entry;
         }
 
+        private static StableId Id(ulong value) => new(value);
+
         private static Func<IReadOnlyList<Entry>> SourceOf(params Entry[] entries) => () => entries;
 
         [TearDown]
         public void TearDown() {
-            LogAssert.ignoreFailingMessages = false;
-
             foreach (var entry in _created)
                 UnityEngine.Object.DestroyImmediate(entry);
 
@@ -50,7 +52,7 @@ namespace Spellbound.Core.Editor.Tests {
             var registry = new AssetRegistry<Entry>(() => {
                 loads++;
 
-                return new[] { Make(1u), Make(2u) };
+                return new[] { Make(1), Make(2) };
             });
 
             Assert.AreEqual(0, loads);
@@ -63,89 +65,95 @@ namespace Spellbound.Core.Editor.Tests {
         }
 
         [Test]
-        public void ResolvesByHash() {
-            var entry = Make(42u);
-            var registry = new AssetRegistry<Entry>(SourceOf(entry));
+        public void AnEntryIsFoundByItsIdAndNoneOrAnIdNobodyHoldsFindsNothing() {
+            var entry = Make(0x0123456789ABCDEF);
+            var registry = new AssetRegistry<Entry>(SourceOf(entry, Make(1)));
 
-            Assert.AreSame(entry, registry.Get(42u));
-            Assert.IsTrue(registry.TryGet(42u, out var resolved));
+            Assert.AreSame(entry, registry.Get(entry.Id));
+            Assert.IsTrue(registry.TryGet(entry.Id, out var resolved));
             Assert.AreSame(entry, resolved);
-            Assert.IsTrue(registry.Contains(42u));
+            Assert.IsTrue(registry.Contains(entry.Id));
+
+            foreach (var missing in new[] { StableId.None, Id(99) }) {
+                Assert.IsNull(registry.Get(missing), missing.ToString());
+                Assert.IsFalse(registry.TryGet(missing, out var nothing), missing.ToString());
+                Assert.IsNull(nothing);
+                Assert.IsFalse(registry.Contains(missing), missing.ToString());
+            }
         }
 
         [Test]
-        public void MissingHashResolvesToNull() {
-            var registry = new AssetRegistry<Entry>(SourceOf(Make(1u)));
+        public void AnIdHeldByTwoEntriesThrowsNamingBothAndAnEntryHoldingNoneIsSkippedWithAnError() {
+            var registry = new AssetRegistry<Entry>(
+                SourceOf(Make(3, assetName: "First"), Make(3, assetName: "Second")));
 
-            Assert.IsNull(registry.Get(99u));
-            Assert.IsFalse(registry.TryGet(99u, out _));
-            Assert.IsFalse(registry.Contains(99u));
+            var exception = Assert.Throws<InvalidOperationException>(() => registry.EnsureLoaded());
+
+            StringAssert.Contains("'First'", exception.Message);
+            StringAssert.Contains("'Second'", exception.Message);
+            StringAssert.Contains(Id(3).ToString(), exception.Message);
+
+            var held = Make(5);
+            var withNone = new AssetRegistry<Entry>(SourceOf(Make(0, assetName: "Unminted"), held));
+            var sink = new RecordingLogSink(LogLevel.Verbose);
+
+            using (Log.SuspendSinks())
+            using (Log.AddScopedSink(sink, null, LogLevel.Verbose)) {
+                Assert.AreEqual(1, withNone.Count);
+                Assert.AreSame(held, withNone.Get(held.Id));
+            }
+
+            Assert.AreEqual(1, sink.CountOf(LogLevel.Error),
+                string.Join("\n", sink.Entries.Select(entry => entry.Message)));
+            Assert.IsTrue(sink.Contains(LogLevel.Error, "'Unminted'"));
         }
 
         [Test]
-        public void ResolvesByName() {
-            var entry = Make(7u, "Vitality");
+        public void ANameGivesItsEntrysIdAndThatIdGivesTheNameBack() {
+            var entry = Make(7, "Vitality");
             var registry = new AssetRegistry<Entry>(SourceOf(entry), entry => entry.EntryName);
 
             Assert.AreSame(entry, registry.Get("Vitality"));
-            Assert.AreEqual(7u, registry.GetHash("Vitality"));
-            Assert.IsTrue(registry.TryGetHash("Vitality", out var hash));
-            Assert.AreEqual(7u, hash);
+            Assert.AreEqual(Id(7), registry.GetId("Vitality"));
+            Assert.IsTrue(registry.TryGetId("Vitality", out var id));
+            Assert.AreEqual(Id(7), id);
             Assert.IsTrue(registry.IsRegistered("Vitality"));
-            Assert.AreEqual("Vitality", registry.GetName(7u));
+            Assert.AreEqual("Vitality", registry.GetName(id));
+            Assert.IsTrue(registry.TryGetName(id, out var entryName));
+            Assert.AreEqual("Vitality", entryName);
+            Assert.IsFalse(registry.TryGetName(Id(8), out _));
         }
 
         [Test]
         public void UnknownNameFailsWithoutThrowingOnTryPath() {
-            var registry = new AssetRegistry<Entry>(SourceOf(Make(7u, "Vitality")), entry => entry.EntryName);
+            var registry = new AssetRegistry<Entry>(SourceOf(Make(7, "Vitality")), entry => entry.EntryName);
 
             Assert.IsNull(registry.Get("Strength"));
             Assert.IsFalse(registry.IsRegistered("Strength"));
-            Assert.IsFalse(registry.TryGetHash("Strength", out var hash));
-            Assert.AreEqual(0u, hash);
-            Assert.Throws<KeyNotFoundException>(() => registry.GetHash("Strength"));
+            Assert.IsFalse(registry.TryGetId("Strength", out var id));
+            Assert.AreEqual(StableId.None, id);
+            Assert.Throws<KeyNotFoundException>(() => registry.GetId("Strength"));
         }
 
         [Test]
         public void NameLookupWithoutSelectorThrows() {
-            var registry = new AssetRegistry<Entry>(SourceOf(Make(7u, "Vitality")));
+            var registry = new AssetRegistry<Entry>(SourceOf(Make(7, "Vitality")));
 
             Assert.Throws<InvalidOperationException>(() => registry.Get("Vitality"));
-            Assert.Throws<InvalidOperationException>(() => registry.GetName(7u));
-        }
-
-        [Test]
-        public void UnstampedEntryIsSkipped() {
-            LogAssert.ignoreFailingMessages = true;
-            var stamped = Make(5u);
-            var registry = new AssetRegistry<Entry>(SourceOf(Make(0u), stamped));
-
-            Assert.AreEqual(1, registry.Count);
-            Assert.AreSame(stamped, registry.Get(5u));
+            Assert.Throws<InvalidOperationException>(() => registry.GetName(Id(7)));
         }
 
         [Test]
         public void NullEntryIsSkipped() {
-            var registry = new AssetRegistry<Entry>(() => new[] { null, Make(5u) });
+            var registry = new AssetRegistry<Entry>(() => new[] { null, Make(5) });
 
             Assert.AreEqual(1, registry.Count);
-        }
-
-        [Test]
-        public void HashCollisionThrows() {
-            var registry = new AssetRegistry<Entry>(
-                SourceOf(Make(3u, assetName: "First"), Make(3u, assetName: "Second")));
-
-            var exception = Assert.Throws<InvalidOperationException>(() => registry.EnsureLoaded());
-
-            StringAssert.Contains("First", exception.Message);
-            StringAssert.Contains("Second", exception.Message);
         }
 
         [Test]
         public void DuplicateNameThrows() {
             var registry = new AssetRegistry<Entry>(
-                SourceOf(Make(1u, "Vitality", "A"), Make(2u, "Vitality", "B")), entry => entry.EntryName);
+                SourceOf(Make(1, "Vitality", "A"), Make(2, "Vitality", "B")), entry => entry.EntryName);
 
             var exception = Assert.Throws<InvalidOperationException>(() => registry.EnsureLoaded());
 
@@ -154,20 +162,20 @@ namespace Spellbound.Core.Editor.Tests {
 
         [Test]
         public void EmptyNameThrows() {
-            var registry = new AssetRegistry<Entry>(SourceOf(Make(1u, assetName: "Unnamed")), entry => entry.EntryName);
+            var registry = new AssetRegistry<Entry>(SourceOf(Make(1, assetName: "Unnamed")), entry => entry.EntryName);
 
             Assert.Throws<InvalidOperationException>(() => registry.EnsureLoaded());
         }
 
         [Test]
         public void ValidatorRunsForEveryEntry() {
-            var validated = new List<uint>();
+            var validated = new List<StableId>();
             var registry = new AssetRegistry<Entry>(
-                SourceOf(Make(1u), Make(2u)), validateEntry: entry => validated.Add(entry.Hash));
+                SourceOf(Make(1), Make(2)), validateEntry: entry => validated.Add(entry.Id));
 
             registry.EnsureLoaded();
 
-            CollectionAssert.AreEqual(new[] { 1u, 2u }, validated);
+            CollectionAssert.AreEqual(new[] { Id(1), Id(2) }, validated);
         }
 
         [Test]
@@ -177,10 +185,10 @@ namespace Spellbound.Core.Editor.Tests {
                 () => {
                     attempts++;
 
-                    return attempts == 1 ? new[] { Make(1u), Make(2u) } : new[] { Make(1u) };
+                    return attempts == 1 ? new[] { Make(1), Make(2) } : new[] { Make(1) };
                 },
                 validateEntry: entry => {
-                    if (entry.Hash == 2u)
+                    if (entry.Id == Id(2))
                         throw new InvalidOperationException("bad entry");
                 });
 
@@ -195,7 +203,7 @@ namespace Spellbound.Core.Editor.Tests {
             var registry = new AssetRegistry<Entry>(() => {
                 loads++;
 
-                return new[] { Make(1u) };
+                return new[] { Make(1) };
             });
 
             registry.EnsureLoaded();
@@ -213,8 +221,8 @@ namespace Spellbound.Core.Editor.Tests {
                 loads++;
 
                 return loads == 1
-                        ? new[] { Make(1u, "Vitality") }
-                        : new[] { Make(1u, "Vitality"), Make(2u, "Strength") };
+                        ? new[] { Make(1, "Vitality") }
+                        : new[] { Make(1, "Vitality"), Make(2, "Strength") };
             }, entry => entry.EntryName);
 
             Assert.AreEqual(1, registry.Count);
@@ -222,7 +230,7 @@ namespace Spellbound.Core.Editor.Tests {
             registry.Reload();
 
             Assert.AreEqual(2, registry.Count);
-            Assert.AreEqual(2u, registry.GetHash("Strength"));
+            Assert.AreEqual(Id(2), registry.GetId("Strength"));
         }
 
         [Test]
@@ -234,12 +242,13 @@ namespace Spellbound.Core.Editor.Tests {
         }
 
         [Test]
-        public void ImplementsRegistryContractForPacking() {
-            var entry = Make(11u);
-            IRegistry<Entry> registry = new AssetRegistry<Entry>(SourceOf(entry));
+        public void ImplementsTheStableIdRegistryContractForPacking() {
+            var entry = Make(11);
+            IStableIdRegistry<Entry> registry = new AssetRegistry<Entry>(SourceOf(entry));
 
             Assert.AreEqual(1, registry.Count);
-            Assert.AreSame(entry, registry.Get(11u));
+            Assert.AreSame(entry, registry.Get(entry.Id));
+            Assert.IsFalse(typeof(IRegistry<Entry>).IsAssignableFrom(typeof(AssetRegistry<Entry>)));
         }
     }
 }

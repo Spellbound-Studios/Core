@@ -1,14 +1,15 @@
 // Copyright (c) Spellbound Studios. All rights reserved.
 
 using System.Collections.Generic;
+using Spellbound.Core.StableIds;
 using UnityEditor;
 using UnityEngine;
 
 namespace Spellbound.Core.Editor.Tests {
     public static class RegistryTestAssets {
-        public static RegistryTestDefinition Definition(uint hash, string definitionName) {
+        public static RegistryTestDefinition Definition(ulong idValue, string definitionName) {
             var definition = ScriptableObject.CreateInstance<RegistryTestDefinition>();
-            definition.hash = hash;
+            definition.id = new StableId(idValue);
             definition.definitionName = definitionName;
             definition.name = definitionName;
 

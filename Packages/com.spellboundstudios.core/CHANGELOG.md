@@ -1,3 +1,28 @@
+## Unreleased
+
+### Removed
+
+- `Spellbound.Core.Registries.HashedScriptableObject` with its members `HashedScriptableObject.Guid`, `HashedScriptableObject.Hash` and `HashedScriptableObject.OnValidateAsset`; a definition derives from `StableIdAsset` instead.
+- `Spellbound.Core.Registries.HashedAssetTools` and its menu Tools > Spellbound > Restamp All Hashed Assets.
+- `AssetRegistry<TEntry>.GetHash(string)`, `AssetRegistry<TEntry>.TryGetHash(string, out uint)` and the `uint` forms of `AssetRegistry<TEntry>.Get`, `AssetRegistry<TEntry>.TryGet`, `AssetRegistry<TEntry>.Contains`, `AssetRegistry<TEntry>.GetName` and `AssetRegistry<TEntry>.TryGetName`.
+- `package.json` lists no Unity package: `com.unity.entities`, `com.unity.entities.graphics`, `com.unity.mathematics`, `com.unity.burst` and `com.unity.collections` are no longer dependencies, and Core depends on the Unity engine alone.
+
+### Changed
+
+- `AssetRegistry<TEntry>` is keyed by `StableId`: `AssetRegistry<TEntry>.GetId(string)` and `AssetRegistry<TEntry>.TryGetId(string, out StableId)` replace `GetHash` and `TryGetHash`, and `Get`, `TryGet`, `Contains`, `GetName` and `TryGetName` take a `StableId`. It implements `IStableIdRegistry<TEntry>` and is no longer an `IRegistry<TEntry>`.
+- `RegistryPacker` writes an `IStableIdEntry` as its 8-byte id where 2.0 wrote a 4-byte hash, so data saved through `RegistryPacker` with 2.0 does not load.
+- `Spellbound.Core.Tooling.ImmutableDrawer` moves from the `Spellbound.Core` assembly to the `Spellbound.Core.Editor` assembly in the same namespace, gains `ImmutableDrawer.CreatePropertyGUI(SerializedProperty)` and shows a `StableId` field as 16 hexadecimal digits that can be selected and copied but not edited.
+
+### Added
+
+- `Spellbound.Core.StableIds.StableId`: `StableId.None`, `StableId.Mint()`, `StableId.TryParse(string, out StableId)`, `StableId.Value`, `StableId.IsNone`, `StableId.new(ulong)`, equality, comparison and `ToString()` as 16 upper case hexadecimal digits; `TryParse` takes either case.
+- `Spellbound.Core.StableIds.IStableIdEntry` with `IStableIdEntry.Id`.
+- `Spellbound.Core.StableIds.StableIdPacker`: `Write(ref Span<byte>, StableId)`, `Read(ref ReadOnlySpan<byte>)` and `TryRead(ref ReadOnlySpan<byte>, out StableId)`, 8 bytes per id.
+- `Spellbound.Core.StableIds.StableIdRows`: `EnsureUnique<TRow>` and `TryFindDuplicate<TRow>`.
+- `Spellbound.Core.Registries.StableIdAsset`: `StableIdAsset.Id`, `StableIdAsset.Create<TAsset>(StableId)` and the overrides `StableIdAsset.OnValidateAsset()` and `StableIdAsset.OnDuplicated()`; the editor mints an asset's id when it is first saved and gives a duplicate a new id.
+- `Spellbound.Core.Registries.IStableIdRegistry<TEntry>` with `All`, `Count`, `Contains(StableId)`, `Get(StableId)` and `TryGet(StableId, out TEntry)`.
+- `RegistryPacker.Write(ref Span<byte>, IStableIdEntry)` and `RegistryPacker.Read<TEntry>(ref ReadOnlySpan<byte>, IStableIdRegistry<TEntry>)`.
+
 ## [2.0.0] - 2026-12-08
 
 ### ⚠ BREAKING CHANGES
@@ -117,8 +142,6 @@
 ### Features
 
 * **core:** ViewpointRegistry and a logger ready before its settings arrive ([#326](https://github.com/Spellbound-Studios/Core/issues/326)) ([537dde8](https://github.com/Spellbound-Studios/Core/commit/537dde81c14713ffe3777d98259e447a377b3fc3))
-
-## Unreleased
 
 ### Changed
 
