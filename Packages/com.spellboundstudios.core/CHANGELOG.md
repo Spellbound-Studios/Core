@@ -1,3 +1,13 @@
+## [3.0.0-beta.1] - 2026-12-13
+
+### ⚠ BREAKING CHANGES
+
+* **registries:** one 64-bit StableId for every authored thing, written once and never recomputed (#341)
+
+### Features
+
+* **registries:** one 64-bit StableId for every authored thing, written once and never recomputed ([#341](https://github.com/Spellbound-Studios/Core/issues/341)) ([fd59929](https://github.com/Spellbound-Studios/Core/commit/fd59929d054384a2b2d1566eaff8060c9f4cb54f))
+
 ## Unreleased
 
 ### Removed
