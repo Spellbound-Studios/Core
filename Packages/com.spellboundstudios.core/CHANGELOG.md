@@ -1,3 +1,9 @@
+## [3.1.0] - 2026-12-13
+
+### Features
+
+* **operations:** listing operations page, the package check is answered and the readme says how ([#354](https://github.com/Spellbound-Studios/Core/issues/354)) ([625bc74](https://github.com/Spellbound-Studios/Core/commit/625bc74046ed0e6480ebfb307547a0aac92f4fbf))
+
 ## [3.0.0] - 2026-12-13
 
 ### ⚠ BREAKING CHANGES
