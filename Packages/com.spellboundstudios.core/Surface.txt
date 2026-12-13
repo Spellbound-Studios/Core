@@ -1291,7 +1291,7 @@ member Spellbound.Core.Packing.IPacker.Unpack(ref System.ReadOnlySpan<System.Byt
 member Spellbound.Core.Packing.ISmartPacker.CreateNewInstance() : Spellbound.Core.Packing.ISmartPacker
 member Spellbound.Core.Packing.PackedLayoutFingerprint.Of(System.Type) : static System.UInt64
 member Spellbound.Core.Packing.PackedLayoutFingerprint.Of(System.Type, out System.Boolean) : static System.UInt64
-member Spellbound.Core.Packing.PackedLayoutFingerprint.ReferenceLayoutFingerprint : const System.UInt64 = 9042553169350063408
+member Spellbound.Core.Packing.PackedLayoutFingerprint.ReferenceLayoutFingerprint : const System.UInt64 = 12831550881204167446
 member Spellbound.Core.Packing.Packer.AreBytesEqual(System.Byte[], System.Byte[]) : static System.Boolean
 member Spellbound.Core.Packing.Packer.BuildPayload(Spellbound.Core.Packing.Packer.PackWriter) : static System.Byte[]
 member Spellbound.Core.Packing.Packer.BuildPayload(Spellbound.Core.Packing.Packer.PackWriter, in Spellbound.Core.Packing.PackingLimits) : static System.Byte[]
@@ -2226,7 +2226,7 @@ type Spellbound.Core.Window.Editor.WindowPageDescription : sealed class
 type Spellbound.Core.Window.Editor.WindowPages : sealed class
 type Spellbound.Core.Window.Editor.WindowShell : class : UnityEngine.UIElements.VisualElement
 stored Spellbound.Core.Intents.IntentKey 2e7cd802
-stored Spellbound.Core.Packing.PackedReferenceLayout d2478d62
+stored Spellbound.Core.Packing.PackedReferenceLayout 11c5a0bc
 EditorLookSettings.excludedKeys : string list
 EditorLookSettings.styleSheets : PPtr<$StyleSheet> list
 GuardPolicy.holdSeconds : double

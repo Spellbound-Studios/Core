@@ -68,6 +68,8 @@ namespace Spellbound.Core.Packing {
         public int* Cursor;
         public int[] Numbers;
         public List<int> Entries;
+        public Dictionary<string, int> Totals;
+        public HashSet<int> Tags;
         public Position Place;
         public Pair<int> Limits;
         public Branch Tree;
@@ -108,6 +110,19 @@ namespace Spellbound.Core.Packing {
             }
 
             Packer.PackIntList(ref buffer, Entries);
+            Packer.WriteVarInt(ref buffer, Totals.Count);
+
+            foreach (var total in Totals) {
+                Packer.WriteString(ref buffer, total.Key);
+                Packer.WriteInt(ref buffer, total.Value);
+            }
+
+            Packer.WriteVarInt(ref buffer, Tags.Count);
+
+            foreach (var tag in Tags) {
+                Packer.WriteInt(ref buffer, tag);
+            }
+
             Packer.WriteInt(ref buffer, Place.Column);
             Packer.WriteFloat(ref buffer, Place.Height);
             Packer.WriteInt(ref buffer, Limits.First);
@@ -158,6 +173,21 @@ namespace Spellbound.Core.Packing {
             }
 
             Entries = Packer.UnpackIntList(ref buffer);
+            var totalCount = Packer.ReadVarInt(ref buffer);
+            Totals = new Dictionary<string, int>(totalCount);
+
+            for (var index = 0; index < totalCount; index++) {
+                var name = Packer.ReadString(ref buffer);
+                Totals.Add(name, Packer.ReadInt(ref buffer));
+            }
+
+            var tagCount = Packer.ReadVarInt(ref buffer);
+            Tags = new HashSet<int>();
+
+            for (var index = 0; index < tagCount; index++) {
+                Tags.Add(Packer.ReadInt(ref buffer));
+            }
+
             Place.Column = Packer.ReadInt(ref buffer);
             Place.Height = Packer.ReadFloat(ref buffer);
             Limits.First = Packer.ReadInt(ref buffer);

@@ -30,6 +30,8 @@ namespace Spellbound.Core.Editor.Tests {
             ArrayOfATypeBeingFilled,
             FilledList,
             ListOfATypeBeingFilled,
+            FilledDictionary,
+            FilledHashSet,
             Interface,
             AbstractClass,
             EngineOrRuntimeClass,
@@ -225,6 +227,146 @@ namespace Spellbound.Core.Editor.Tests {
             public void Unpack(ref ReadOnlySpan<byte> buffer) => Total = Packer.ReadInt(ref buffer);
         }
 
+        private struct PriceList : IPacker {
+            public Dictionary<string, int> Prices;
+
+            public void Pack(ref Span<byte> buffer) {
+                Packer.WriteVarInt(ref buffer, Prices.Count);
+
+                foreach (var price in Prices) {
+                    Packer.WriteString(ref buffer, price.Key);
+                    Packer.WriteInt(ref buffer, price.Value);
+                }
+            }
+
+            public void Unpack(ref ReadOnlySpan<byte> buffer) {
+                var count = Packer.ReadVarInt(ref buffer);
+                Prices = new Dictionary<string, int>(count);
+
+                for (var index = 0; index < count; index++) {
+                    var item = Packer.ReadString(ref buffer);
+                    Prices.Add(item, Packer.ReadInt(ref buffer));
+                }
+            }
+        }
+
+        private struct PriceListWithVariablePrices : IPacker {
+            public Dictionary<string, int> Prices;
+
+            public void Pack(ref Span<byte> buffer) {
+                Packer.WriteVarInt(ref buffer, Prices.Count);
+
+                foreach (var price in Prices) {
+                    Packer.WriteString(ref buffer, price.Key);
+                    Packer.WriteVarInt(ref buffer, price.Value);
+                }
+            }
+
+            public void Unpack(ref ReadOnlySpan<byte> buffer) {
+                var count = Packer.ReadVarInt(ref buffer);
+                Prices = new Dictionary<string, int>(count);
+
+                for (var index = 0; index < count; index++) {
+                    var item = Packer.ReadString(ref buffer);
+                    Prices.Add(item, Packer.ReadVarInt(ref buffer));
+                }
+            }
+        }
+
+        private struct TagSet : IPacker {
+            public HashSet<int> Tags;
+
+            public void Pack(ref Span<byte> buffer) {
+                Packer.WriteVarInt(ref buffer, Tags.Count);
+
+                foreach (var tag in Tags) {
+                    Packer.WriteInt(ref buffer, tag);
+                }
+            }
+
+            public void Unpack(ref ReadOnlySpan<byte> buffer) {
+                var count = Packer.ReadVarInt(ref buffer);
+                Tags = new HashSet<int>();
+
+                for (var index = 0; index < count; index++) {
+                    Tags.Add(Packer.ReadInt(ref buffer));
+                }
+            }
+        }
+
+        private struct TagSetWithVariableTags : IPacker {
+            public HashSet<int> Tags;
+
+            public void Pack(ref Span<byte> buffer) {
+                Packer.WriteVarInt(ref buffer, Tags.Count);
+
+                foreach (var tag in Tags) {
+                    Packer.WriteVarInt(ref buffer, tag);
+                }
+            }
+
+            public void Unpack(ref ReadOnlySpan<byte> buffer) {
+                var count = Packer.ReadVarInt(ref buffer);
+                Tags = new HashSet<int>();
+
+                for (var index = 0; index < count; index++) {
+                    Tags.Add(Packer.ReadVarInt(ref buffer));
+                }
+            }
+        }
+
+        private struct PricedOrder : IPacker {
+            public long Total;
+            public Dictionary<string, int> Prices;
+
+            public void Pack(ref Span<byte> buffer) {
+                Packer.WriteInt(ref buffer, (int)Total);
+                Packer.WriteVarInt(ref buffer, Prices.Count);
+
+                foreach (var price in Prices) {
+                    Packer.WriteString(ref buffer, price.Key);
+                    Packer.WriteInt(ref buffer, price.Value);
+                }
+            }
+
+            public void Unpack(ref ReadOnlySpan<byte> buffer) {
+                Total = Packer.ReadInt(ref buffer);
+                var count = Packer.ReadVarInt(ref buffer);
+                Prices = new Dictionary<string, int>(count);
+
+                for (var index = 0; index < count; index++) {
+                    var item = Packer.ReadString(ref buffer);
+                    Prices.Add(item, Packer.ReadInt(ref buffer));
+                }
+            }
+        }
+
+        private struct PricedOrderWithLongTotal : IPacker {
+            public long Total;
+            public Dictionary<string, int> Prices;
+
+            public void Pack(ref Span<byte> buffer) {
+                Packer.WriteLong(ref buffer, Total);
+                Packer.WriteVarInt(ref buffer, Prices.Count);
+
+                foreach (var price in Prices) {
+                    Packer.WriteString(ref buffer, price.Key);
+                    Packer.WriteInt(ref buffer, price.Value);
+                }
+            }
+
+            public void Unpack(ref ReadOnlySpan<byte> buffer) {
+                Total = Packer.ReadLong(ref buffer);
+                var count = Packer.ReadVarInt(ref buffer);
+                Prices = new Dictionary<string, int>(count);
+
+                for (var index = 0; index < count; index++) {
+                    var item = Packer.ReadString(ref buffer);
+                    Prices.Add(item, Packer.ReadInt(ref buffer));
+                }
+            }
+        }
+
         [Test]
         public void ARenamedFieldKeepsTheFingerprint() {
             Assert.AreEqual(PackedLayoutFingerprint.Of(typeof(StackWithCount)),
@@ -255,6 +397,30 @@ namespace Spellbound.Core.Editor.Tests {
         public void PackersThatWriteTheSameFieldsDifferentlyHaveDifferentFingerprints() {
             Assert.AreNotEqual(PackedLayoutFingerprint.Of(typeof(StackWithCount)),
                 PackedLayoutFingerprint.Of(typeof(StackWithVariableCount)));
+        }
+
+        [Test]
+        public void DictionariesWhoseEntriesAreWrittenDifferentlyHaveDifferentFingerprints() {
+            Assert.AreNotEqual(PackedLayoutFingerprint.Of(typeof(PriceList)),
+                PackedLayoutFingerprint.Of(typeof(PriceListWithVariablePrices)));
+        }
+
+        [Test]
+        public void HashSetsWhoseElementsAreWrittenDifferentlyHaveDifferentFingerprints() {
+            Assert.AreNotEqual(PackedLayoutFingerprint.Of(typeof(TagSet)),
+                PackedLayoutFingerprint.Of(typeof(TagSetWithVariableTags)));
+        }
+
+        [Test]
+        public void AFieldBesideADictionaryWrittenInAnotherWidthChangesTheFingerprint() {
+            Assert.AreNotEqual(PackedLayoutFingerprint.Of(typeof(PricedOrder)),
+                PackedLayoutFingerprint.Of(typeof(PricedOrderWithLongTotal)));
+        }
+
+        [Test]
+        public void LayoutsWithoutADictionaryOrAHashSetGiveTheirPinnedFingerprints() {
+            Assert.AreEqual(0xd68177f51aecb4a1UL, PackedLayoutFingerprint.Of(typeof(StackWithCount)));
+            Assert.AreEqual(0x3b46c4e50fa5da91UL, PackedLayoutFingerprint.Of(typeof(Shelf)));
         }
 
         [Test]
@@ -343,6 +509,29 @@ namespace Spellbound.Core.Editor.Tests {
 
                 reached.Add(type.IsArray ? SampledFieldKind.FilledArray : SampledFieldKind.FilledList);
                 CollectFieldKinds(element, filling, reached);
+                return;
+            }
+
+            if (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(Dictionary<,>)) {
+                var arguments = type.GetGenericArguments();
+
+                if (!filling.Contains(arguments[0]) && !filling.Contains(arguments[1])) {
+                    reached.Add(SampledFieldKind.FilledDictionary);
+                    CollectFieldKinds(arguments[0], filling, reached);
+                    CollectFieldKinds(arguments[1], filling, reached);
+                }
+
+                return;
+            }
+
+            if (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(HashSet<>)) {
+                var element = type.GetGenericArguments()[0];
+
+                if (!filling.Contains(element)) {
+                    reached.Add(SampledFieldKind.FilledHashSet);
+                    CollectFieldKinds(element, filling, reached);
+                }
+
                 return;
             }
 
