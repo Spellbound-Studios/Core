@@ -69,6 +69,33 @@ A player build carries the assigned assets in a settings manifest that Core's bu
 
 A registry of definitions reads an entries asset, a `RegistryEntries<TEntry>` subclass declared in its own file, assigned on the same page. Its Refresh button lists every definition of the entry type under Assets, leaving out Assets/Samples, packages and the definitions in its Excluded list, and a build warns once for each definition that no entries asset lists or excludes.
 
+## Stable ids
+
+A `StableId`, in `Spellbound.Core.StableIds`, is a 64-bit id an authored thing is given once, when it is created, and keeps for life. It is written as 16 hexadecimal digits, and `StableId.None`, all zeros, means no id. `StableId.Mint()` draws a random id other than None. Minting is an authoring act, so code that must give the same result on two machines reads ids and never mints them.
+
+An asset that derives from `StableIdAsset` holds its own id. The editor mints it when the asset is first saved, and a rename, a move, a reimport, a lost .meta file, the inspector's Reset or a preset leaves it unchanged. The inspector shows it and does not let it be edited. An asset that holds a list of rows gives each row a `StableId` field and calls `StableIdRows.EnsureUnique` from its OnValidateAsset override, which mints an id for a row holding None and for the later of two rows holding one id, as when a list grows by copying its last row. Row ids are unique inside their asset. The override marks the asset dirty when `EnsureUnique` changes a row, because ids minted while an asset loads must reach the file:
+
+```csharp
+#if UNITY_EDITOR
+if (StableIdRows.EnsureUnique(rows, row => row.id, (row, id) => { row.id = id; return row; }) > 0)
+    UnityEditor.EditorUtility.SetDirty(this);
+#endif
+```
+
+A revision that `core revise` makes of a `StableIdAsset` definition is a copy with its own id, and approving it with `core approve` writes its content over the original and leaves the original's id unchanged.
+
+A duplicated asset arrives holding the original's id, so the editor gives the copy a new id, logs a warning naming both paths and leaves the original alone. Before the copy is saved, the editor calls the copy's OnDuplicated override: a copy keeps its rows' ids unless that method mints new ones. When two assets already in the project hold one id, as after a hand edit or a merge, neither can be told to be the copy, so the editor changes neither and logs an error naming both paths and the id. Both messages also give the id as the decimal number the asset file stores after `value:`, so a search of the project finds both files. The author keeps the asset other content refers to, duplicates the other one and deletes it, and the duplicate gets a new id.
+
+The editor reads every file whose main object is a ScriptableObject and every .asset file whatever its main object. A `StableIdAsset` kept inside another kind of file, such as a prefab or a scene, is not read. An asset holding None in a package this project cannot save is not minted: the editor logs an error naming its path once, and the package's author opens it in the package's own project, where the id is written.
+
+A `StableId` field that refers to another thing takes 16 hexadecimal digits typed or pasted in the inspector and refuses anything else. A field marked `[Immutable]` is shown and cannot be edited. The asset's own id can be selected and copied but not edited. One package refers to another package's thing by storing its `StableId` and resolves it through that package's `AssetRegistry<TEntry>`. When that package is not installed, nothing resolves the id and the field does nothing.
+
+### Upgrading from 2.0
+
+The 2.0 types HashedScriptableObject, with its Guid and Hash, and HashedAssetTools, with its Tools > Spellbound > Restamp All Hashed Assets menu, are removed, and a definition derives from `StableIdAsset` in their place. `AssetRegistry<TEntry>` takes a `StableId` as its key wherever it took a hash: GetHash and TryGetHash are now `GetId` and `TryGetId`, and `Get`, `TryGet`, `Contains`, `GetName` and `TryGetName` take a `StableId`. `AssetRegistry<TEntry>` is no longer an `IRegistry<TEntry>` and implements `IStableIdRegistry<TEntry>`. `RegistryPacker` writes such an entry as its 8-byte id where 2.0 wrote a 4-byte hash, so data saved through `RegistryPacker` with 2.0 does not load and is saved again. An asset that existed before the upgrade holds no id until the project is opened once.
+
+After a project upgrades to this version of Core, one person opens it once, lets the editor mint an id for every asset and commits the changed asset files, so two machines do not mint different ids for one asset.
+
 ## Rules
 
 The binding rules are the rulebook at https://github.com/Spellbound-Studios/Roadmap/blob/main/Rulebook.md

@@ -1520,21 +1520,21 @@ member Spellbound.Core.ReferenceFrames.UpGrid.OriginZ : readonly System.Single
 member Spellbound.Core.ReferenceFrames.UpGrid.TryIndexOf(System.Single, System.Single, System.Single, out System.Int32) : System.Boolean
 member Spellbound.Core.ReferenceFrames.UpGrid.new(Unity.Collections.NativeArray<Spellbound.Core.ReferenceFrames.UpDirection>, System.Single, System.Single, System.Single, System.Single, System.Int32, System.Int32, System.Int32)
 member Spellbound.Core.Registries.AssetRegistry<TEntry>.All : System.Collections.Generic.IReadOnlyList<TEntry> { get; }
-member Spellbound.Core.Registries.AssetRegistry<TEntry>.Contains(System.UInt32) : System.Boolean
+member Spellbound.Core.Registries.AssetRegistry<TEntry>.Contains(Spellbound.Core.StableIds.StableId) : System.Boolean
 member Spellbound.Core.Registries.AssetRegistry<TEntry>.Count : System.Int32 { get; }
 member Spellbound.Core.Registries.AssetRegistry<TEntry>.Dispose() : System.Void
 member Spellbound.Core.Registries.AssetRegistry<TEntry>.EnsureLoaded() : System.Void
 member Spellbound.Core.Registries.AssetRegistry<TEntry>.FromEntriesAsset<TEntries>(System.Func<TEntry, System.String>, System.Action<TEntry>) : static Spellbound.Core.Registries.AssetRegistry<TEntry>
+member Spellbound.Core.Registries.AssetRegistry<TEntry>.Get(Spellbound.Core.StableIds.StableId) : TEntry
 member Spellbound.Core.Registries.AssetRegistry<TEntry>.Get(System.String) : TEntry
-member Spellbound.Core.Registries.AssetRegistry<TEntry>.Get(System.UInt32) : TEntry
-member Spellbound.Core.Registries.AssetRegistry<TEntry>.GetHash(System.String) : System.UInt32
-member Spellbound.Core.Registries.AssetRegistry<TEntry>.GetName(System.UInt32) : System.String
+member Spellbound.Core.Registries.AssetRegistry<TEntry>.GetId(System.String) : Spellbound.Core.StableIds.StableId
+member Spellbound.Core.Registries.AssetRegistry<TEntry>.GetName(Spellbound.Core.StableIds.StableId) : System.String
 member Spellbound.Core.Registries.AssetRegistry<TEntry>.IsRegistered(System.String) : System.Boolean
 member Spellbound.Core.Registries.AssetRegistry<TEntry>.Reload() : System.Void
 member Spellbound.Core.Registries.AssetRegistry<TEntry>.Reset() : System.Void
-member Spellbound.Core.Registries.AssetRegistry<TEntry>.TryGet(System.UInt32, out TEntry) : System.Boolean
-member Spellbound.Core.Registries.AssetRegistry<TEntry>.TryGetHash(System.String, out System.UInt32) : System.Boolean
-member Spellbound.Core.Registries.AssetRegistry<TEntry>.TryGetName(System.UInt32, out System.String) : System.Boolean
+member Spellbound.Core.Registries.AssetRegistry<TEntry>.TryGet(Spellbound.Core.StableIds.StableId, out TEntry) : System.Boolean
+member Spellbound.Core.Registries.AssetRegistry<TEntry>.TryGetId(System.String, out Spellbound.Core.StableIds.StableId) : System.Boolean
+member Spellbound.Core.Registries.AssetRegistry<TEntry>.TryGetName(Spellbound.Core.StableIds.StableId, out System.String) : System.Boolean
 member Spellbound.Core.Registries.AssetRegistry<TEntry>.new(System.Func<System.Collections.Generic.IReadOnlyList<TEntry>>, System.Func<TEntry, System.String>, System.Action<TEntry>)
 member Spellbound.Core.Registries.HashRegistry<TEntry>.Add(TEntry) : System.Void
 member Spellbound.Core.Registries.HashRegistry<TEntry>.AddRange(System.Collections.Generic.IReadOnlyList<TEntry>) : System.Void
@@ -1545,21 +1545,29 @@ member Spellbound.Core.Registries.HashRegistry<TEntry>.Count : System.Int32 { ge
 member Spellbound.Core.Registries.HashRegistry<TEntry>.Get(System.UInt32) : TEntry
 member Spellbound.Core.Registries.HashRegistry<TEntry>.TryGet(System.UInt32, out TEntry) : System.Boolean
 member Spellbound.Core.Registries.HashRegistry<TEntry>.new()
-member Spellbound.Core.Registries.HashedScriptableObject.Guid : System.String { get; }
-member Spellbound.Core.Registries.HashedScriptableObject.Hash : System.UInt32 { get; }
-member Spellbound.Core.Registries.HashedScriptableObject.OnValidateAsset() : virtual System.Void
-member Spellbound.Core.Registries.HashedScriptableObject.new()
 member Spellbound.Core.Registries.IRegistry<TEntry>.All : System.Collections.Generic.IReadOnlyList<TEntry> { get; }
 member Spellbound.Core.Registries.IRegistry<TEntry>.Contains(System.UInt32) : System.Boolean
 member Spellbound.Core.Registries.IRegistry<TEntry>.Count : System.Int32 { get; }
 member Spellbound.Core.Registries.IRegistry<TEntry>.Get(System.UInt32) : TEntry
 member Spellbound.Core.Registries.IRegistry<TEntry>.TryGet(System.UInt32, out TEntry) : System.Boolean
 member Spellbound.Core.Registries.IRegistryEntry.Hash : System.UInt32 { get; }
+member Spellbound.Core.Registries.IStableIdRegistry<TEntry>.All : System.Collections.Generic.IReadOnlyList<TEntry> { get; }
+member Spellbound.Core.Registries.IStableIdRegistry<TEntry>.Contains(Spellbound.Core.StableIds.StableId) : System.Boolean
+member Spellbound.Core.Registries.IStableIdRegistry<TEntry>.Count : System.Int32 { get; }
+member Spellbound.Core.Registries.IStableIdRegistry<TEntry>.Get(Spellbound.Core.StableIds.StableId) : TEntry
+member Spellbound.Core.Registries.IStableIdRegistry<TEntry>.TryGet(Spellbound.Core.StableIds.StableId, out TEntry) : System.Boolean
 member Spellbound.Core.Registries.RegistryEntries<TEntry>.Entries : System.Collections.Generic.IReadOnlyList<TEntry> { get; }
 member Spellbound.Core.Registries.RegistryEntries<TEntry>.Excluded : System.Collections.Generic.IReadOnlyList<System.String> { get; }
 member Spellbound.Core.Registries.RegistryEntries<TEntry>.new()
 member Spellbound.Core.Registries.RegistryPacker.Read<TEntry>(ref System.ReadOnlySpan<System.Byte>, Spellbound.Core.Registries.IRegistry<TEntry>) : static TEntry
+member Spellbound.Core.Registries.RegistryPacker.Read<TEntry>(ref System.ReadOnlySpan<System.Byte>, Spellbound.Core.Registries.IStableIdRegistry<TEntry>) : static TEntry
 member Spellbound.Core.Registries.RegistryPacker.Write(ref System.Span<System.Byte>, Spellbound.Core.Registries.IRegistryEntry) : static System.Void
+member Spellbound.Core.Registries.RegistryPacker.Write(ref System.Span<System.Byte>, Spellbound.Core.StableIds.IStableIdEntry) : static System.Void
+member Spellbound.Core.Registries.StableIdAsset.Create<TAsset>(Spellbound.Core.StableIds.StableId) : static TAsset
+member Spellbound.Core.Registries.StableIdAsset.Id : Spellbound.Core.StableIds.StableId { get; }
+member Spellbound.Core.Registries.StableIdAsset.OnDuplicated() : virtual System.Void
+member Spellbound.Core.Registries.StableIdAsset.OnValidateAsset() : virtual System.Void
+member Spellbound.Core.Registries.StableIdAsset.new()
 member Spellbound.Core.Sampling.WeightedEntry<T>.candidate : T
 member Spellbound.Core.Sampling.WeightedEntry<T>.weight : System.Int32
 member Spellbound.Core.Sampling.WeightedTable<T>.Define(System.Collections.Generic.IEnumerable<Spellbound.Core.Sampling.WeightedEntry<T>>, System.Int32) : System.Void
@@ -1699,10 +1707,30 @@ member Spellbound.Core.Simulation.TickSpan.op_Equality(Spellbound.Core.Simulatio
 member Spellbound.Core.Simulation.TickSpan.op_GreaterThan(Spellbound.Core.Simulation.TickSpan, Spellbound.Core.Simulation.TickSpan) : static System.Boolean
 member Spellbound.Core.Simulation.TickSpan.op_Inequality(Spellbound.Core.Simulation.TickSpan, Spellbound.Core.Simulation.TickSpan) : static System.Boolean
 member Spellbound.Core.Simulation.TickSpan.op_LessThan(Spellbound.Core.Simulation.TickSpan, Spellbound.Core.Simulation.TickSpan) : static System.Boolean
+member Spellbound.Core.StableIds.IStableIdEntry.Id : Spellbound.Core.StableIds.StableId { get; }
+member Spellbound.Core.StableIds.StableId.CompareTo(Spellbound.Core.StableIds.StableId) : readonly System.Int32
+member Spellbound.Core.StableIds.StableId.Equals(Spellbound.Core.StableIds.StableId) : readonly System.Boolean
+member Spellbound.Core.StableIds.StableId.Equals(System.Object) : override readonly System.Boolean
+member Spellbound.Core.StableIds.StableId.GetHashCode() : override readonly System.Int32
+member Spellbound.Core.StableIds.StableId.IsNone : readonly System.Boolean { get; }
+member Spellbound.Core.StableIds.StableId.Mint() : static Spellbound.Core.StableIds.StableId
+member Spellbound.Core.StableIds.StableId.None : static readonly Spellbound.Core.StableIds.StableId
+member Spellbound.Core.StableIds.StableId.ToString() : override readonly System.String
+member Spellbound.Core.StableIds.StableId.TryParse(System.String, out Spellbound.Core.StableIds.StableId) : static System.Boolean
+member Spellbound.Core.StableIds.StableId.Value : readonly System.UInt64 { get; }
+member Spellbound.Core.StableIds.StableId.new(System.UInt64)
+member Spellbound.Core.StableIds.StableId.op_Equality(Spellbound.Core.StableIds.StableId, Spellbound.Core.StableIds.StableId) : static System.Boolean
+member Spellbound.Core.StableIds.StableId.op_Inequality(Spellbound.Core.StableIds.StableId, Spellbound.Core.StableIds.StableId) : static System.Boolean
+member Spellbound.Core.StableIds.StableIdPacker.Read(ref System.ReadOnlySpan<System.Byte>) : static Spellbound.Core.StableIds.StableId
+member Spellbound.Core.StableIds.StableIdPacker.TryRead(ref System.ReadOnlySpan<System.Byte>, out Spellbound.Core.StableIds.StableId) : static System.Boolean
+member Spellbound.Core.StableIds.StableIdPacker.Write(ref System.Span<System.Byte>, Spellbound.Core.StableIds.StableId) : static System.Void
+member Spellbound.Core.StableIds.StableIdRows.EnsureUnique<TRow>(System.Collections.Generic.IList<TRow>, System.Func<TRow, Spellbound.Core.StableIds.StableId>, System.Func<TRow, Spellbound.Core.StableIds.StableId, TRow>) : static System.Int32
+member Spellbound.Core.StableIds.StableIdRows.TryFindDuplicate<TRow>(System.Collections.Generic.IReadOnlyList<TRow>, System.Func<TRow, Spellbound.Core.StableIds.StableId>, out System.Int32, out System.Int32) : static System.Boolean
 member Spellbound.Core.Tooling.AssemblyScanning.IsSkipped(System.String) : static System.Boolean
 member Spellbound.Core.Tooling.AssemblyScanning.LoadableTypes(System.Reflection.Assembly) : static System.Collections.Generic.IReadOnlyList<System.Type>
 member Spellbound.Core.Tooling.AssemblyScanning.ScannableAssemblies() : static System.Collections.Generic.IEnumerable<System.Reflection.Assembly>
 member Spellbound.Core.Tooling.ImmutableAttribute.new()
+member Spellbound.Core.Tooling.ImmutableDrawer.CreatePropertyGUI(UnityEditor.SerializedProperty) : override UnityEngine.UIElements.VisualElement
 member Spellbound.Core.Tooling.ImmutableDrawer.OnGUI(UnityEngine.Rect, UnityEditor.SerializedProperty, UnityEngine.GUIContent) : override System.Void
 member Spellbound.Core.Tooling.ImmutableDrawer.new()
 member Spellbound.Core.Tooling.ObservableArray<T>.Add(T) : System.Void
@@ -2124,14 +2152,14 @@ type Spellbound.Core.ReferenceFrames.UpDirection : readonly struct
 type Spellbound.Core.ReferenceFrames.UpField : readonly struct
 type Spellbound.Core.ReferenceFrames.UpFieldForm : enum
 type Spellbound.Core.ReferenceFrames.UpGrid : readonly struct
-type Spellbound.Core.Registries.AssetRegistry<TEntry> : sealed class : Spellbound.Core.Registries.IRegistry<TEntry>, System.IDisposable
+type Spellbound.Core.Registries.AssetRegistry<TEntry> : sealed class : Spellbound.Core.Registries.IStableIdRegistry<TEntry>, System.IDisposable
 type Spellbound.Core.Registries.HashRegistry<TEntry> : class : Spellbound.Core.Registries.IRegistry<TEntry>
-type Spellbound.Core.Registries.HashedAssetTools : static class
-type Spellbound.Core.Registries.HashedScriptableObject : abstract class : UnityEngine.ScriptableObject, Spellbound.Core.Registries.IRegistryEntry
 type Spellbound.Core.Registries.IRegistry<TEntry> : interface
 type Spellbound.Core.Registries.IRegistryEntry : interface
+type Spellbound.Core.Registries.IStableIdRegistry<TEntry> : interface
 type Spellbound.Core.Registries.RegistryEntries<TEntry> : abstract class : Spellbound.Core.Settings.SettingsAsset
 type Spellbound.Core.Registries.RegistryPacker : static class
+type Spellbound.Core.Registries.StableIdAsset : abstract class : UnityEngine.ScriptableObject, Spellbound.Core.StableIds.IStableIdEntry
 type Spellbound.Core.Sampling.WeightedEntry<T> : struct
 type Spellbound.Core.Sampling.WeightedTable<T> : class : UnityEngine.ISerializationCallbackReceiver
 type Spellbound.Core.Sampling.WeightedTableAsset<T> : abstract class : UnityEngine.ScriptableObject
@@ -2153,6 +2181,10 @@ type Spellbound.Core.Simulation.Tick : readonly struct : System.IComparable<Spel
 type Spellbound.Core.Simulation.TickClock : sealed class
 type Spellbound.Core.Simulation.TickRate : readonly struct : System.IEquatable<Spellbound.Core.Simulation.TickRate>
 type Spellbound.Core.Simulation.TickSpan : readonly struct : System.IComparable<Spellbound.Core.Simulation.TickSpan>, System.IEquatable<Spellbound.Core.Simulation.TickSpan>
+type Spellbound.Core.StableIds.IStableIdEntry : interface
+type Spellbound.Core.StableIds.StableId : struct : System.IComparable<Spellbound.Core.StableIds.StableId>, System.IEquatable<Spellbound.Core.StableIds.StableId>
+type Spellbound.Core.StableIds.StableIdPacker : static class
+type Spellbound.Core.StableIds.StableIdRows : static class
 type Spellbound.Core.Tooling.AssemblyScanning : static class
 type Spellbound.Core.Tooling.ImmutableAttribute : class : UnityEngine.PropertyAttribute
 type Spellbound.Core.Tooling.ImmutableDrawer : class : UnityEditor.PropertyDrawer
