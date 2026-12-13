@@ -6,7 +6,10 @@
   "unity": "6000.3",
   "unityRelease": "0f1",
   "license": "MIT",
-  "dependencies": {},
+  "dependencies": {
+    "com.unity.modules.imgui": "1.0.0",
+    "com.unity.modules.uielements": "1.0.0"
+  },
   "author": {
     "name": "Spellbound Studios",
     "email": "Judsin1349@gmail.com",

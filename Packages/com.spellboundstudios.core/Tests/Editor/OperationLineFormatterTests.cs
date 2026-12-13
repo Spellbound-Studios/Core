@@ -37,6 +37,12 @@ namespace Spellbound.Core.Editor.Tests {
         }
 
         [Test]
+        public void MissingTrailingValuesWithDefaultsAreLeftOut() {
+            Assert.AreEqual("fixture add 2", Format("add", new object[] { 2 }));
+            Assert.AreEqual("fixture inspect 7", Format("inspect", new object[] { 7 }));
+        }
+
+        [Test]
         public void TextThatNeedsQuotesIsQuotedAndParsesBack() {
             var line = Format("echo", new object[] { "say \"hi\" --now" });
 
@@ -57,7 +63,21 @@ namespace Spellbound.Core.Editor.Tests {
         [Test]
         public void ARequiredValueThatIsMissingOrAWrongCountIsRefused() {
             Assert.Throws<ArgumentException>(() => Format("echo", new object[] { null }));
-            Assert.Throws<ArgumentException>(() => Format("add", new object[] { 1 }));
+            Assert.Throws<ArgumentException>(() => Format("add", new object[0]));
+        }
+
+        [Test]
+        public void AMissingRequiredValueIsRefusedNamingTheCounts() {
+            var refusal = Assert.Throws<ArgumentException>(() => Format("add", new object[0]));
+
+            StringAssert.Contains("fixture add takes 1 to 2 values; 0 were given.", refusal.Message);
+        }
+
+        [Test]
+        public void TooManyValuesAreRefusedNamingTheCounts() {
+            var refusal = Assert.Throws<ArgumentException>(() => Format("add", new object[] { 1, 2, 3 }));
+
+            StringAssert.Contains("fixture add takes 1 to 2 values; 3 were given.", refusal.Message);
         }
 
         [Test]

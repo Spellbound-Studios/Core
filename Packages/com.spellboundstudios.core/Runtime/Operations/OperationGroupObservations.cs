@@ -7,6 +7,8 @@ namespace Spellbound.Core.Operations {
     internal sealed class OperationGroupObservations {
         private const string DurationSuffix = ".operations";
         private const string FailuresSuffix = ".operation_failures";
+        private const string CoreGroupKey = "core";
+        private const double CoreBudgetMilliseconds = 1.0;
 
         private readonly Cost _duration;
         private readonly Counter _failures;
@@ -27,7 +29,7 @@ namespace Spellbound.Core.Operations {
             var duration = CoreKit.Observations.Cost(groupKey + DurationSuffix,
                 "The duration in milliseconds of each operation of the group '" + groupKey
                 + "' run by a host; the count is the calls and the peak the slowest call.",
-                ObservationUnit.Milliseconds);
+                ObservationUnit.Milliseconds, groupKey == CoreGroupKey ? CoreBudgetMilliseconds : double.NaN, 0);
             var failures = CoreKit.Observations.Counter(groupKey + FailuresSuffix,
                 "An operation of the group '" + groupKey + "' answered invalid, failed or refused."
                 + " The reason is the operation line.");

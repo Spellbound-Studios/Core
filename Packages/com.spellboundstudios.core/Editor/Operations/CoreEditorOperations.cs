@@ -9,17 +9,29 @@ using Spellbound.Core.UnityLedger;
 
 namespace Spellbound.Core.Operations.Editor {
     public static class CoreEditorOperations {
+        public static string Context(OperationContext context, string package) => Context(context, package, 0, 0);
+
         [Operation("context", "Lists the installed Spellbound packages with their front doors and operations, or "
             + "prints one package's agent context with its generated blocks refreshed. Run it first: it names any "
             + "agent instructions Core wrote that are out of date and the line that rewrites them.",
             OperationEffect.Reads, Audience = OperationAudiences.Anyone)]
         public static string Context(OperationContext context,
-            [Argument("The operation group or package id to print in full; leave it out to list every package.")] string package = null) {
+            [Argument("The operation group or package id to print in full; leave it out to list every package.")]
+            string package = null,
+            [Argument(OperationPage.OffsetDescription)] int offset = 0,
+            [Argument(OperationPage.LimitDescription)] int limit = 0) {
+            var page = OperationPage.Read(offset, limit);
+
             var catalog = context.Host.Catalog;
             var packages = InstalledPackages.All();
             var doors = BridgeDoors.Find();
 
             if (!string.IsNullOrWhiteSpace(package)) {
+                if (!page.IsWhole) {
+                    throw new OperationException("--offset and --limit page the list of packages and are left out "
+                                                 + "with --package", null, true);
+                }
+
                 var onePackage = new StringBuilder(OnePackage(catalog, packages, doors, package.Trim()));
                 AppendAgentInstructions(onePackage, catalog);
                 return onePackage.ToString();
@@ -27,25 +39,32 @@ namespace Spellbound.Core.Operations.Editor {
 
             var builder = new StringBuilder();
             builder.Append(packages.Count).Append(" Spellbound packages installed");
+            var index = 0;
 
             foreach (var installed in packages) {
-                AppendSummary(builder, catalog, doors, installed, null);
+                if (page.Holds(index++)) {
+                    AppendSummary(builder, catalog, doors, installed, null);
+                }
             }
 
             foreach (var group in catalog.Groups) {
                 var owner = PackageOf(group);
 
                 if (owner == null) {
-                    builder.Append('\n').Append("group ").Append(group.Name).Append(": ").Append(group.Operations.Count)
-                        .Append(" operations in ").Append(string.Join(", ", group.Assemblies)).Append(", no package");
+                    if (page.Holds(index++)) {
+                        builder.Append('\n').Append("group ").Append(group.Name).Append(": ")
+                            .Append(group.Operations.Count).Append(" operations in ")
+                            .Append(string.Join(", ", group.Assemblies)).Append(", no package");
+                    }
                 }
-                else if (!Contains(packages, owner)) {
+                else if (!Contains(packages, owner) && page.Holds(index++)) {
                     AppendSummary(builder, catalog, doors, owner, " (a package folder under Assets, not installed through the package manager)");
                 }
             }
 
             AppendAgentInstructions(builder, catalog);
             builder.Append("\nRun: core context --package <group>");
+            page.AppendTotal(builder, index);
             return builder.ToString();
         }
 
@@ -121,9 +140,14 @@ namespace Spellbound.Core.Operations.Editor {
             return (context.DryRun ? "would write " : "wrote ") + path;
         }
 
+        public static OperationTable Ledger() => Ledger(0, 0);
+
         [Operation("ledger", "Lists every installed Spellbound package's Ledger rows: the Unity types it builds on and what moved out of it.",
             OperationEffect.Reads, Audience = OperationAudiences.Anyone)]
-        public static OperationTable Ledger() {
+        public static OperationTable Ledger([Argument(OperationPage.OffsetDescription)] int offset = 0,
+            [Argument(OperationPage.LimitDescription)] int limit = 0) {
+            var page = OperationPage.Read(offset, limit);
+
             var table = new OperationTable("package", "row");
 
             foreach (var installed in InstalledPackages.All()) {
@@ -150,7 +174,7 @@ namespace Spellbound.Core.Operations.Editor {
                 }
             }
 
-            return table;
+            return page.Slice(table);
         }
 
         public static string Refresh(string text, OperationGroupDescription group, InstalledPackageDescription package, IReadOnlyList<BridgeDoor> doors) {

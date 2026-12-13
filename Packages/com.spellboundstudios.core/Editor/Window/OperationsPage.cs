@@ -37,6 +37,7 @@ namespace Spellbound.Core.Window.Editor {
         internal const string TableName = "result-table";
         internal const string TableRowName = "result-table-row";
         internal const string MoreName = "result-more";
+        internal const string TotalName = "result-total";
         internal const string ProgressName = "result-progress";
         internal const string HistoryCardName = "operation-history";
         internal const string HistoryListName = "history-list";
@@ -545,7 +546,11 @@ namespace Spellbound.Core.Window.Editor {
             }
 
             if (kept < table.Rows.Count) {
-                _table.Add(new Label(host.MoreLine(table.Rows.Count - kept, description)) { name = MoreName });
+                _table.Add(new Label(host.MoreLine(table.Rows.Count - kept, description, table)) { name = MoreName });
+            }
+
+            if (table.Footer != null) {
+                _table.Add(new Label(table.Footer) { name = TotalName });
             }
         }
 

@@ -9,11 +9,16 @@ using UnityEngine;
 
 namespace Spellbound.Core.Operations {
     public static class CoreOperations {
+        public static string Help(OperationContext context, string group, bool all) => Help(context, group, all, 0, 0);
+
         [Operation("help", "Lists the operation groups, or the operations of one group with their arguments.", OperationEffect.Reads,
             Audience = OperationAudiences.Anyone)]
         public static string Help(OperationContext context,
             [Argument("The group to list; leave it out to list every group.")] string group = null,
-            [Argument("True to list every operation of every group, the unlisted groups included.")] bool all = false) {
+            [Argument("True to list every operation of every group, the unlisted groups included.")] bool all = false,
+            [Argument(OperationPage.OffsetDescription)] int offset = 0,
+            [Argument(OperationPage.LimitDescription)] int limit = 0) {
+            var page = OperationPage.Read(offset, limit);
             var catalog = context.Host.Catalog;
             var builder = new StringBuilder();
 
@@ -24,7 +29,8 @@ namespace Spellbound.Core.Operations {
                     throw new OperationException("no group '" + group + "'", "Run: core help");
                 }
 
-                AppendGroup(builder, found, true, context.Host.Parsers);
+                AppendGroup(builder, found, true, context.Host.Parsers, page);
+                page.AppendTotal(builder, found.Operations.Count);
                 return builder.ToString();
             }
 
@@ -39,11 +45,12 @@ namespace Spellbound.Core.Operations {
             }
 
             builder.Append(groups).Append(" groups, ").Append(operations).Append(" operations");
+            var index = 0;
 
             foreach (var entry in catalog.Groups) {
-                if (all || entry.Listed) {
+                if ((all || entry.Listed) && page.Holds(index++)) {
                     builder.Append('\n');
-                    AppendGroup(builder, entry, all, context.Host.Parsers);
+                    AppendGroup(builder, entry, all, context.Host.Parsers, default);
                 }
             }
 
@@ -51,6 +58,7 @@ namespace Spellbound.Core.Operations {
                 builder.Append("\nRun: core help --group <name>, or core help --all");
             }
 
+            page.AppendTotal(builder, groups);
             return builder.ToString();
         }
 
@@ -79,14 +87,16 @@ namespace Spellbound.Core.Operations {
         public static OperationTable History(OperationContext context,
             [Argument("How many entries to skip from the start.")] int offset = 0,
             [Argument("How many entries to list.")] int limit = 50) {
+            var page = OperationPage.Read(offset, limit);
             var table = new OperationTable("frame", "caller", "status", "line");
             var history = context.Host.History;
 
-            for (var i = offset; i < history.Count && i < offset + limit; i++) {
+            for (var i = page.Offset; i < history.Count && i - page.Offset < page.Limit; i++) {
                 var entry = history[i];
                 table.AddRow(entry.Frame, entry.Caller, OperationResult.StatusWord(entry.Status), entry.Line);
             }
 
+            table.FirstRow = page.Offset;
             return table;
         }
 
@@ -103,9 +113,14 @@ namespace Spellbound.Core.Operations {
             return "wrote " + context.Host.WriteHistory(path) + " lines to " + path;
         }
 
+        public static OperationTable Statistics(OperationContext context) => Statistics(context, 0, 0);
+
         [Operation("stats", "Lists each operation this host has run with its calls, failures and durations in milliseconds.",
             OperationEffect.Reads)]
-        public static OperationTable Statistics(OperationContext context) {
+        public static OperationTable Statistics(OperationContext context,
+            [Argument(OperationPage.OffsetDescription)] int offset = 0,
+            [Argument(OperationPage.LimitDescription)] int limit = 0) {
+            var page = OperationPage.Read(offset, limit);
             var table = new OperationTable("operation", "calls", "failures", "total ms", "max ms");
 
             foreach (var statistic in context.Host.Statistics) {
@@ -113,11 +128,11 @@ namespace Spellbound.Core.Operations {
                     statistic.MaximumMilliseconds.ToString("F3"));
             }
 
-            return table;
+            return page.Slice(table);
         }
 
         private static void AppendGroup(StringBuilder builder, OperationGroupDescription group, bool withOperations,
-            ArgumentParserRegistry parsers) {
+            ArgumentParserRegistry parsers, OperationPage page) {
             builder.Append(group.Name);
 
             if (!string.IsNullOrWhiteSpace(group.Job)) {
@@ -129,7 +144,12 @@ namespace Spellbound.Core.Operations {
                 return;
             }
 
-            foreach (var operation in group.Operations) {
+            for (var index = 0; index < group.Operations.Count; index++) {
+                if (!page.Holds(index)) {
+                    continue;
+                }
+
+                var operation = group.Operations[index];
                 builder.Append("\n  ").Append(operation.Usage(parsers));
                 builder.Append("\n    ").Append(operation.Summary);
                 builder.Append(" [").Append(operation.Effect.ToString().ToLowerInvariant()).Append(", ").Append(operation.Audience);

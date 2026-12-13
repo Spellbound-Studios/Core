@@ -15,6 +15,7 @@ member Spellbound.Core.Authoring.Editor.AuthoredKeyScan.new(Spellbound.Core.Oper
 member Spellbound.Core.Authoring.Editor.AuthoredKeyScan.new(Spellbound.Core.Operations.OperationSettings, UnityEditor.SerializationMode)
 member Spellbound.Core.Authoring.Editor.AuthoringOperations.Approve(Spellbound.Core.Operations.OperationContext, UnityEngine.ScriptableObject, System.String) : static Spellbound.Core.Operations.OperationResult
 member Spellbound.Core.Authoring.Editor.AuthoringOperations.Drafts(Spellbound.Core.Operations.OperationContext) : static Spellbound.Core.Operations.OperationTable
+member Spellbound.Core.Authoring.Editor.AuthoringOperations.Drafts(Spellbound.Core.Operations.OperationContext, System.Int32, System.Int32) : static Spellbound.Core.Operations.OperationTable
 member Spellbound.Core.Authoring.Editor.AuthoringOperations.Preview(Spellbound.Core.Operations.OperationContext, UnityEngine.ScriptableObject) : static System.String
 member Spellbound.Core.Authoring.Editor.AuthoringOperations.Revise(Spellbound.Core.Operations.OperationContext, UnityEngine.ScriptableObject) : static Spellbound.Core.Operations.OperationResult
 member Spellbound.Core.Authoring.Editor.AuthoringOperations.Validate(Spellbound.Core.Operations.OperationContext, System.String, System.Boolean, System.Boolean) : static Spellbound.Core.Operations.OperationResult
@@ -808,6 +809,7 @@ member Spellbound.Core.Observations.ObservationKind.Gauge : Spellbound.Core.Obse
 member Spellbound.Core.Observations.ObservationKind.Occurrence : Spellbound.Core.Observations.ObservationKind = 1
 member Spellbound.Core.Observations.ObservationOperations.Observation(Spellbound.Core.Operations.OperationContext, System.String, System.String) : static Spellbound.Core.Operations.OperationResult
 member Spellbound.Core.Observations.ObservationOperations.Observations(Spellbound.Core.Operations.OperationContext, System.String, System.String) : static Spellbound.Core.Operations.OperationResult
+member Spellbound.Core.Observations.ObservationOperations.Observations(Spellbound.Core.Operations.OperationContext, System.String, System.String, System.Int32, System.Int32) : static Spellbound.Core.Operations.OperationResult
 member Spellbound.Core.Observations.ObservationQualityLevelOverride.key : System.String
 member Spellbound.Core.Observations.ObservationQualityLevelOverride.level : System.Int32
 member Spellbound.Core.Observations.ObservationRateCap.key : System.String
@@ -937,9 +939,11 @@ member Spellbound.Core.Operations.BridgeDoors.Signature(System.Reflection.Method
 member Spellbound.Core.Operations.BridgeDoors.Signature(System.Reflection.PropertyInfo) : static System.String
 member Spellbound.Core.Operations.CoreOperations.About(Spellbound.Core.Operations.OperationContext) : static System.String
 member Spellbound.Core.Operations.CoreOperations.Help(Spellbound.Core.Operations.OperationContext, System.String, System.Boolean) : static System.String
+member Spellbound.Core.Operations.CoreOperations.Help(Spellbound.Core.Operations.OperationContext, System.String, System.Boolean, System.Int32, System.Int32) : static System.String
 member Spellbound.Core.Operations.CoreOperations.History(Spellbound.Core.Operations.OperationContext, System.Int32, System.Int32) : static Spellbound.Core.Operations.OperationTable
 member Spellbound.Core.Operations.CoreOperations.HistoryWrite(Spellbound.Core.Operations.OperationContext, System.String) : static System.String
 member Spellbound.Core.Operations.CoreOperations.Statistics(Spellbound.Core.Operations.OperationContext) : static Spellbound.Core.Operations.OperationTable
+member Spellbound.Core.Operations.CoreOperations.Statistics(Spellbound.Core.Operations.OperationContext, System.Int32, System.Int32) : static Spellbound.Core.Operations.OperationTable
 member Spellbound.Core.Operations.Editor.AgentContextStub.BlockBody() : static System.String
 member Spellbound.Core.Operations.Editor.AgentContextStub.Body() : static System.String
 member Spellbound.Core.Operations.Editor.AgentContextStub.SkillBody() : static System.String
@@ -965,9 +969,11 @@ member Spellbound.Core.Operations.Editor.ContextInstaller.RelativePath(Spellboun
 member Spellbound.Core.Operations.Editor.ContextInstaller.Review(System.String) : static System.Collections.Generic.IReadOnlyList<System.String>
 member Spellbound.Core.Operations.Editor.ContextInstaller.SkillRelativePath : static readonly System.String
 member Spellbound.Core.Operations.Editor.CoreEditorOperations.Context(Spellbound.Core.Operations.OperationContext, System.String) : static System.String
+member Spellbound.Core.Operations.Editor.CoreEditorOperations.Context(Spellbound.Core.Operations.OperationContext, System.String, System.Int32, System.Int32) : static System.String
 member Spellbound.Core.Operations.Editor.CoreEditorOperations.ContextInstall(Spellbound.Core.Operations.OperationContext, Spellbound.Core.Operations.Editor.ContextInstallTarget) : static System.String
 member Spellbound.Core.Operations.Editor.CoreEditorOperations.ContextWrite(Spellbound.Core.Operations.OperationContext, System.String) : static System.String
 member Spellbound.Core.Operations.Editor.CoreEditorOperations.Ledger() : static Spellbound.Core.Operations.OperationTable
+member Spellbound.Core.Operations.Editor.CoreEditorOperations.Ledger(System.Int32, System.Int32) : static Spellbound.Core.Operations.OperationTable
 member Spellbound.Core.Operations.Editor.CoreEditorOperations.Refresh(System.String, Spellbound.Core.Operations.OperationGroupDescription, Spellbound.Core.Operations.InstalledPackageDescription, System.Collections.Generic.IReadOnlyList<Spellbound.Core.Operations.BridgeDoor>) : static System.String
 member Spellbound.Core.Operations.Editor.EditorAssemblies.IsConstrainedOnTests(System.String) : static System.Boolean
 member Spellbound.Core.Operations.Editor.EditorAssemblies.IsTestAssembly(System.String) : static System.Boolean
@@ -1285,6 +1291,7 @@ member Spellbound.Core.Packing.IPacker.Unpack(ref System.ReadOnlySpan<System.Byt
 member Spellbound.Core.Packing.ISmartPacker.CreateNewInstance() : Spellbound.Core.Packing.ISmartPacker
 member Spellbound.Core.Packing.PackedLayoutFingerprint.Of(System.Type) : static System.UInt64
 member Spellbound.Core.Packing.PackedLayoutFingerprint.Of(System.Type, out System.Boolean) : static System.UInt64
+member Spellbound.Core.Packing.PackedLayoutFingerprint.ReferenceLayoutFingerprint : const System.UInt64 = 9042553169350063408
 member Spellbound.Core.Packing.Packer.AreBytesEqual(System.Byte[], System.Byte[]) : static System.Boolean
 member Spellbound.Core.Packing.Packer.BuildPayload(Spellbound.Core.Packing.Packer.PackWriter) : static System.Byte[]
 member Spellbound.Core.Packing.Packer.BuildPayload(Spellbound.Core.Packing.Packer.PackWriter, in Spellbound.Core.Packing.PackingLimits) : static System.Byte[]
@@ -2219,6 +2226,7 @@ type Spellbound.Core.Window.Editor.WindowPageDescription : sealed class
 type Spellbound.Core.Window.Editor.WindowPages : sealed class
 type Spellbound.Core.Window.Editor.WindowShell : class : UnityEngine.UIElements.VisualElement
 stored Spellbound.Core.Intents.IntentKey 2e7cd802
+stored Spellbound.Core.Packing.PackedReferenceLayout d2478d62
 EditorLookSettings.excludedKeys : string list
 EditorLookSettings.styleSheets : PPtr<$StyleSheet> list
 GuardPolicy.holdSeconds : double

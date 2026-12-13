@@ -1,9 +1,7 @@
 {
     "name": "Spellbound.Core.Tests.BridgeDoorFixture",
     "rootNamespace": "",
-    "references": [
-        "Spellbound.Core"
-    ],
+    "references": [],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,

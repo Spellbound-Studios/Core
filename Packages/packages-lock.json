@@ -4,14 +4,17 @@
       "version": "file:com.spellboundstudios.core",
       "depth": 0,
       "source": "embedded",
-      "dependencies": {}
+      "dependencies": {
+        "com.unity.modules.imgui": "1.0.0",
+        "com.unity.modules.uielements": "1.0.0"
+      }
     },
     "com.spellboundstudios.packagecheck": {
       "version": "https://github.com/Spellbound-Studios/PackageCheck.git?path=/Packages/PackageCheck#beta",
       "depth": 0,
       "source": "git",
       "dependencies": {},
-      "hash": "2509db49ce59d2780b6cdf4855f2506ff5cb0e07"
+      "hash": "343c69c3e27e985c9029405218a8bb2f97e48f4b"
     },
     "com.unity.ai.navigation": {
       "version": "2.0.12",

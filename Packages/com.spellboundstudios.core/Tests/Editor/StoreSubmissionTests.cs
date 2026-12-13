@@ -44,21 +44,21 @@ namespace Spellbound.Core.Editor.Tests {
 
         [Test]
         public void ThePackageManifestHoldsEveryFieldTheStoreRequires() {
-            var manifest = Manifest();
-            Assert.IsNotEmpty(manifest.name, "name");
-            Assert.IsNotEmpty(manifest.displayName, "displayName");
-            Assert.IsNotEmpty(manifest.version, "version");
-            Assert.IsNotEmpty(manifest.unity, "unity");
-            Assert.IsNotEmpty(manifest.unityRelease, "unityRelease");
-            Assert.IsNotNull(manifest.author, "author");
-            Assert.IsNotEmpty(manifest.author.name, "author");
-            Assert.IsNotEmpty(manifest.description, "description");
+            var package = Package();
+            var editorRange = EditorRange();
+            Assert.IsNotEmpty(package.name, "name");
+            Assert.IsNotEmpty(package.displayName, "displayName");
+            Assert.IsNotEmpty(package.version, "version");
+            Assert.IsNotEmpty(editorRange.unity, "unity");
+            Assert.IsNotEmpty(editorRange.unityRelease, "unityRelease");
+            Assert.IsNotNull(package.author, "author");
+            Assert.IsNotEmpty(package.author.name, "author");
+            Assert.IsNotEmpty(package.description, "description");
         }
 
         [Test]
         public void ThePackageFolderTakesThePackageName() {
-            var manifest = Manifest();
-            Assert.AreEqual(manifest.name, Path.GetFileName(PackageFolder()));
+            Assert.AreEqual(Package().name, Path.GetFileName(PackageFolder()));
         }
 
         private static void AssertTestAssemblyFolderHolds(string relativeFolder, string assemblyName) {
@@ -66,20 +66,26 @@ namespace Spellbound.Core.Editor.Tests {
                 SearchOption.TopDirectoryOnly);
             Assert.AreEqual(1, definitions.Length,
                 relativeFolder + " holds " + definitions.Length + " assembly definitions.");
-            var definition = JsonUtility.FromJson<AssemblyDefinitionFile>(File.ReadAllText(definitions[0]));
-            Assert.AreEqual(assemblyName, definition.name);
+            var definitionAssetPath = Package().assetPath + "/" + relativeFolder.Replace('\\', '/') + "/"
+                                      + Path.GetFileName(definitions[0]);
+            Assert.AreEqual(definitionAssetPath,
+                CompilationPipeline.GetAssemblyDefinitionFilePathFromAssemblyName(assemblyName)?.Replace('\\', '/'));
             Assert.AreEqual(assemblyName + ".asmdef", Path.GetFileName(definitions[0]));
         }
 
-        private static PackageManifest Manifest() {
+        private static PackageEditorRange EditorRange() {
             var text = File.ReadAllText(Path.Combine(PackageFolder(), "package.json"));
-            return JsonUtility.FromJson<PackageManifest>(text);
+            return JsonUtility.FromJson<PackageEditorRange>(text);
+        }
+
+        private static PackageInfo Package() {
+            var package = PackageInfo.FindForAssembly(typeof(StableHash).Assembly);
+            Assert.IsNotNull(package, "Core's runtime assembly belongs to no package.");
+            return package;
         }
 
         private static string PackageFolder() {
-            var package = PackageInfo.FindForAssembly(typeof(StableHash).Assembly);
-            Assert.IsNotNull(package, "Core's runtime assembly belongs to no package.");
-            return package.resolvedPath.TrimEnd('/', '\\');
+            return Package().resolvedPath.TrimEnd('/', '\\');
         }
 
         private static string[] PackageAssemblyNames() {
@@ -92,24 +98,9 @@ namespace Spellbound.Core.Editor.Tests {
         }
 
         [Serializable]
-        private sealed class PackageManifest {
-            public string name = string.Empty;
-            public string displayName = string.Empty;
-            public string version = string.Empty;
+        private sealed class PackageEditorRange {
             public string unity = string.Empty;
             public string unityRelease = string.Empty;
-            public string description = string.Empty;
-            public PackageAuthor author;
-        }
-
-        [Serializable]
-        private sealed class PackageAuthor {
-            public string name = string.Empty;
-        }
-
-        [Serializable]
-        private sealed class AssemblyDefinitionFile {
-            public string name = string.Empty;
         }
     }
 }

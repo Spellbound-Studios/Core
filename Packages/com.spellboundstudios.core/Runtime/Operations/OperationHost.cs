@@ -1,6 +1,7 @@
 // Copyright (c) Spellbound Studios. All rights reserved.
 
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -405,13 +406,17 @@ namespace Spellbound.Core.Operations {
                 ?? (dryRun ? PreviewRefusal(description, confirmed) : null);
         }
 
-        internal string MoreLine(int more, OperationDescription description) {
+        internal string MoreLine(int more, OperationDescription description, object value) {
             var maximum = Settings.maximumResultLines;
-            var hasPaging = description != null && HasArgument(description, "offset")
-                                                 && HasArgument(description, "limit");
-            var hint = hasPaging
-                ? "add --offset " + maximum + " --limit " + maximum
-                : "the maximum is set in OperationSettings";
+            var table = value as OperationTable;
+            var countsLines = table != null || (value is IEnumerable && !(value is string));
+            var hasPaging = countsLines && description != null && HasArgument(description, "offset")
+                            && HasArgument(description, "limit");
+            var hint = !hasPaging || (table != null && maximum < 2)
+                ? "the maximum is set in OperationSettings"
+                : table != null
+                    ? "add --offset " + (table.FirstRow + maximum - 1) + " --limit " + (maximum - 1)
+                    : "add --offset " + maximum + " --limit " + maximum;
             return "... " + more.ToString("N0") + " more; " + hint;
         }
 
@@ -705,13 +710,13 @@ namespace Spellbound.Core.Operations {
             }
             else {
                 var text = Renderers.Render(returned);
-                result = OperationResult.Success(Cut(text, description), returned);
+                result = OperationResult.Success(Cut(text, description, returned), returned);
             }
 
             return dryRun ? result.AsPreviewed() : result;
         }
 
-        private string Cut(string text, OperationDescription description) {
+        private string Cut(string text, OperationDescription description, object returned) {
             var maximum = Settings.maximumResultLines;
 
             if (maximum <= 0 || string.IsNullOrEmpty(text)) {
@@ -719,13 +724,15 @@ namespace Spellbound.Core.Operations {
             }
 
             var lines = text.Split('\n');
+            var footer = (returned as OperationTable)?.Footer;
+            var content = footer != null && lines[lines.Length - 1] == footer ? lines.Length - 1 : lines.Length;
 
-            if (lines.Length <= maximum) {
+            if (content <= maximum) {
                 return text;
             }
 
-            var kept = string.Join("\n", lines, 0, maximum);
-            return kept + "\n" + MoreLine(lines.Length - maximum, description);
+            var kept = string.Join("\n", lines, 0, maximum) + "\n" + MoreLine(content - maximum, description, returned);
+            return content < lines.Length ? kept + "\n" + footer : kept;
         }
 
         private static bool HasArgument(OperationDescription description, string name) {
@@ -746,7 +753,7 @@ namespace Spellbound.Core.Operations {
                     text += "\n" + refusal.Hint;
                 }
 
-                return OperationResult.Failed(text);
+                return refusal.IsInvalidArgument ? OperationResult.Invalid(text) : OperationResult.Failed(text);
             }
 
             Log.Error(description.Line + " threw " + exception.GetType().Name + ": " + exception.Message + "\n"

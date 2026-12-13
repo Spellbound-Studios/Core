@@ -10,13 +10,20 @@ namespace Spellbound.Core.Observations {
     public static class ObservationOperations {
         private static readonly List<ReasonCount> Reasons = new List<ReasonCount>();
 
+        public static OperationResult Observations(OperationContext context, string world, string prefix) =>
+            Observations(context, world, prefix, 0, 0);
+
         [Operation("observations",
             "Lists the declared observation keys with their readings in one world: kind, unit, value, count, peak,"
             + " budget and quality level.",
             OperationEffect.Reads, Audience = OperationAudiences.Anyone)]
         public static OperationResult Observations(OperationContext context,
             [Argument("The world whose readings to show; leave it out when one world is live.")] string world = null,
-            [Argument("Only the keys that start with this text.")] string prefix = null) {
+            [Argument("Only the keys that start with this text.")] string prefix = null,
+            [Argument(OperationPage.OffsetDescription)] int offset = 0,
+            [Argument(OperationPage.LimitDescription)] int limit = 0) {
+            var page = OperationPage.Read(offset, limit);
+
             if (!TryResolveContext(world, out var observations, out var failure)) {
                 return failure;
             }
@@ -60,7 +67,10 @@ namespace Spellbound.Core.Observations {
             }
 
             if (keys > 0) {
-                builder.Append('\n').Append(table.ToText());
+                builder.Append('\n').Append(page.Slice(table).ToText());
+            }
+            else {
+                page.AppendTotal(builder, keys);
             }
 
             return OperationResult.Success(builder.ToString());

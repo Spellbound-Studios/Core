@@ -68,10 +68,16 @@ namespace Spellbound.Core.Authoring.Editor {
             return builder.ToString();
         }
 
+        public static OperationTable Drafts(OperationContext context) => Drafts(context, 0, 0);
+
         [Operation("drafts",
             "Lists the definitions waiting in the drafts folder with the state of their report, when each was saved,"
             + " and for a revision its original and when that was saved.", OperationEffect.Reads)]
-        public static OperationTable Drafts(OperationContext context) {
+        public static OperationTable Drafts(OperationContext context,
+            [Argument(OperationPage.OffsetDescription)] int offset = 0,
+            [Argument(OperationPage.LimitDescription)] int limit = 0) {
+            var page = OperationPage.Read(offset, limit);
+
             var table = new OperationTable("draft", "type", "report", "path", "saved", "original", "original saved");
 
             foreach (var draft in DefinitionDrafts.List(context.Host.Settings)) {
@@ -81,7 +87,7 @@ namespace Spellbound.Core.Authoring.Editor {
                     SavedAt(draft.Path), original, originalSaved);
             }
 
-            return table;
+            return page.Slice(table);
         }
 
         [Operation("revise",

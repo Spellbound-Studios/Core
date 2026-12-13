@@ -15,13 +15,12 @@ namespace Spellbound.Core.Editor.Tests {
 
         [Test]
         public void TheTestingAssemblyIsEditorOnly() {
-            CollectionAssert.AreEqual(new[] { "Editor" }, Definition().includePlatforms);
+            Assert.IsTrue((Compiled().flags & AssemblyFlags.EditorAssembly) == AssemblyFlags.EditorAssembly);
         }
 
         [Test]
-        public void TheTestingAssemblyReferencesCoreAndTheTwoTestRunnersOnly() {
-            CollectionAssert.AreEquivalent(
-                new[] { "Spellbound.Core", "UnityEngine.TestRunner", "UnityEditor.TestRunner" },
+        public void TheTestingAssemblyReferencesCoreAndTheEngineTestRunnerOnly() {
+            CollectionAssert.AreEquivalent(new[] { "Spellbound.Core", "UnityEngine.TestRunner" },
                 Definition().references);
         }
 
@@ -36,10 +35,14 @@ namespace Spellbound.Core.Editor.Tests {
             Assert.IsNotNull(versionDefine,
                 TestingAssemblyName + " has no versionDefines entry for " + TestFrameworkPackageName + ".");
             Assert.AreEqual(constraint, versionDefine.define);
+            CollectionAssert.Contains(Compiled().defines, constraint);
+        }
+
+        private static Assembly Compiled() {
             var compiled = CompilationPipeline.GetAssemblies(AssembliesType.Editor)
                 .SingleOrDefault(assembly => assembly.name == TestingAssemblyName);
             Assert.IsNotNull(compiled, TestingAssemblyName + " is not compiled.");
-            CollectionAssert.Contains(compiled.defines, constraint);
+            return compiled;
         }
 
         private static AssemblyDefinitionFile Definition() {
@@ -51,7 +54,6 @@ namespace Spellbound.Core.Editor.Tests {
         [Serializable]
         private sealed class AssemblyDefinitionFile {
             public string[] references = Array.Empty<string>();
-            public string[] includePlatforms = Array.Empty<string>();
             public string[] defineConstraints = Array.Empty<string>();
             public VersionDefine[] versionDefines = Array.Empty<VersionDefine>();
         }

@@ -8,6 +8,8 @@ using Spellbound.Core.Hashing;
 
 namespace Spellbound.Core.Packing {
     public static class PackedLayoutFingerprint {
+        public const ulong ReferenceLayoutFingerprint = 0x7d7d9a32b1b17530UL;
+
         public static ulong Of(Type type) => Of(type, out _);
 
         public static ulong Of(Type type, out bool coversEncoding) {

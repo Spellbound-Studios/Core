@@ -12,6 +12,7 @@ using PackageInfo = UnityEditor.PackageManager.PackageInfo;
 namespace Spellbound.Core.Editor.Tests {
     public class CoreDependenciesTests {
         private const string CorePackagePath = "Packages/com.spellboundstudios.core";
+        private const string BuiltInModulePrefix = "com.unity.modules.";
 
         private static readonly string[] RemovedPackages = {
             "com.unity.entities", "com.unity.entities.graphics", "com.unity.mathematics"
@@ -42,15 +43,16 @@ namespace Spellbound.Core.Editor.Tests {
         }
 
         [Test]
-        public void EveryUnityPackageCoreListsIsReferencedByAnAssemblyDefinitionOfCoreOutsideTheTests() {
+        public void EveryListedUnityPackageOtherThanAModuleIsReferencedByAnAssemblyDefinitionOutsideTheTests() {
             var testsFolder = Path.GetFullPath(Path.Combine(CorePackage().resolvedPath, "Tests"))
                               + Path.DirectorySeparatorChar;
             var referenced = new HashSet<string>(CoreAssemblyDefinitionPaths()
                 .Where(path => !Path.GetFullPath(path).StartsWith(testsFolder, StringComparison.OrdinalIgnoreCase))
-                .SelectMany(path => ReadAssemblyDefinition(path).references), StringComparer.Ordinal);
+                .SelectMany(DeclaredReferences), StringComparer.Ordinal);
             var unityDependencies = CorePackage().dependencies
                 .Select(dependency => dependency.name)
-                .Where(name => name.StartsWith("com.unity.", StringComparison.Ordinal))
+                .Where(name => name.StartsWith("com.unity.", StringComparison.Ordinal)
+                               && !name.StartsWith(BuiltInModulePrefix, StringComparison.Ordinal))
                 .ToArray();
 
             foreach (var dependency in unityDependencies) {
@@ -74,10 +76,10 @@ namespace Spellbound.Core.Editor.Tests {
 
         [Test]
         public void NoAssemblyDefinitionOfCoreNamesMathematicsOrEntities() {
-            foreach (var definition in CoreAssemblyDefinitions()) {
+            foreach (var path in CoreAssemblyDefinitionPaths()) {
+                var references = DeclaredReferences(path);
                 foreach (var removed in RemovedAssemblies) {
-                    CollectionAssert.DoesNotContain(definition.references, removed,
-                        definition.name + " references " + removed);
+                    CollectionAssert.DoesNotContain(references, removed, path + " references " + removed);
                 }
             }
         }
@@ -88,17 +90,14 @@ namespace Spellbound.Core.Editor.Tests {
             return package;
         }
 
-        private static AssemblyDefinitionFile[] CoreAssemblyDefinitions() =>
-            CoreAssemblyDefinitionPaths().Select(ReadAssemblyDefinition).ToArray();
-
         private static string[] CoreAssemblyDefinitionPaths() {
             var paths = Directory.GetFiles(CorePackage().resolvedPath, "*.asmdef", SearchOption.AllDirectories);
             Assert.IsNotEmpty(paths);
             return paths;
         }
 
-        private static AssemblyDefinitionFile ReadAssemblyDefinition(string path) =>
-            JsonUtility.FromJson<AssemblyDefinitionFile>(File.ReadAllText(path));
+        private static string[] DeclaredReferences(string path) =>
+            JsonUtility.FromJson<AssemblyDefinitionReferences>(File.ReadAllText(path)).references;
 
         private static string[] AssembliesOfPackage(string packageName) {
             var prefix = "Packages/" + packageName + "/";
@@ -112,8 +111,7 @@ namespace Spellbound.Core.Editor.Tests {
         }
 
         [Serializable]
-        private sealed class AssemblyDefinitionFile {
-            public string name = string.Empty;
+        private sealed class AssemblyDefinitionReferences {
             public string[] references = Array.Empty<string>();
         }
     }
