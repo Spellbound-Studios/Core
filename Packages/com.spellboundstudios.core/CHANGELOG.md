@@ -1,3 +1,9 @@
+## [3.1.1] - 2026-12-13
+
+### Fixes
+
+* **packing:** the fingerprint covers a section that packs a Dictionary or a HashSet ([#355](https://github.com/Spellbound-Studios/Core/issues/355)) ([55e0869](https://github.com/Spellbound-Studios/Core/commit/55e086916a8a67f6fa70e360134190ed1a78b09a))
+
 ## [3.1.0] - 2026-12-13
 
 ### Features
