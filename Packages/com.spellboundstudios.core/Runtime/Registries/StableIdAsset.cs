@@ -8,6 +8,7 @@ using UnityEngine;
 namespace Spellbound.Core.Registries {
     public abstract class StableIdAsset : ScriptableObject, IStableIdEntry {
         internal static Func<StableIdAsset, bool> KeepIdInEditor;
+        internal static Action<StableIdAsset> ChangedInValidationInEditor;
 
         [SerializeField, Immutable] private StableId id;
 
@@ -41,34 +42,22 @@ namespace Spellbound.Core.Registries {
             if (!UnityEditor.EditorUtility.IsPersistent(this))
                 return;
 
-            var keptInEditor = KeepIdInEditor != null && KeepIdInEditor(this);
+            var validatedId = id;
+            var ledgerAttached = KeepIdInEditor != null && ChangedInValidationInEditor != null;
 
-            if (!keptInEditor && id.IsNone) {
+            if (ledgerAttached && !KeepIdInEditor(this) && id.IsNone)
                 id = StableId.Mint();
-                UnityEditor.EditorUtility.SetDirty(this);
-                UnityEditor.EditorApplication.delayCall += SaveMintedId;
-            }
 
             var dirtyCount = UnityEditor.EditorUtility.GetDirtyCount(this);
             OnValidateAsset();
 
-            if (UnityEditor.EditorUtility.GetDirtyCount(this) != dirtyCount)
-                MarkDirtyAfterLoading();
-        }
+            if (id == validatedId && UnityEditor.EditorUtility.GetDirtyCount(this) == dirtyCount)
+                return;
 
-        private void MarkDirtyAfterLoading() {
-            var entityId = GetEntityId();
-            UnityEditor.EditorApplication.delayCall += () => {
-                var loaded = UnityEditor.EditorUtility.EntityIdToObject(entityId);
+            UnityEditor.EditorUtility.SetDirty(this);
 
-                if (loaded != null)
-                    UnityEditor.EditorUtility.SetDirty(loaded);
-            };
-        }
-
-        private void SaveMintedId() {
-            if (this != null)
-                UnityEditor.AssetDatabase.SaveAssetIfDirty(this);
+            if (ledgerAttached)
+                ChangedInValidationInEditor(this);
         }
 #endif
     }

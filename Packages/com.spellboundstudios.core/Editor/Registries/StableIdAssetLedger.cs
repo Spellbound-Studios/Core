@@ -22,10 +22,13 @@ namespace Spellbound.Core.Registries.Editor {
         private static readonly Dictionary<StableId, AssetObject> HolderOf = new();
         private static readonly Dictionary<AssetObject, StableId> IdOf = new();
         private static readonly HashSet<string> ReportedUnwritable = new(StringComparer.Ordinal);
+        private static readonly HashSet<EntityId> AssignedUnwritten = new();
+        private static readonly HashSet<EntityId> ChangedInValidation = new();
         private static bool _isRead;
 
         static StableIdAssetLedger() {
             StableIdAsset.KeepIdInEditor = KeepId;
+            StableIdAsset.ChangedInValidationInEditor = WriteAtNextUpdate;
 
             if (!RestoreSession())
                 EditorApplication.delayCall += ReadProjectWhenUnread;
@@ -44,14 +47,11 @@ namespace Spellbound.Core.Registries.Editor {
 
             var recordWasRead = _isRead;
             var arrivedNew = new HashSet<AssetObject>();
-            var changed = new List<StableIdAsset>();
 
             foreach (var asset in arriving)
-                Settle(asset, recordWasRead, arrivedNew, changed);
+                Settle(asset, recordWasRead, arrivedNew);
 
-            foreach (var asset in changed)
-                AssetDatabase.SaveAssetIfDirty(asset);
-
+            WriteUnwritten();
             WriteSession();
         }
 
@@ -60,8 +60,6 @@ namespace Spellbound.Core.Registries.Editor {
 
             foreach (var guid in AssetDatabase.FindAssets("t:" + nameof(StableIdAsset)))
                 CollectStableIdAssets(AssetDatabase.GUIDToAssetPath(guid), found);
-
-            var changed = new List<StableIdAsset>();
 
             foreach (var asset in found) {
                 if (!AssetObject.TryOf(asset, out var self) || IdOf.ContainsKey(self))
@@ -77,7 +75,6 @@ namespace Spellbound.Core.Registries.Editor {
                     }
 
                     Assign(asset, MintUnheld());
-                    changed.Add(asset);
                 }
 
                 IdOf[self] = asset.Id;
@@ -89,10 +86,7 @@ namespace Spellbound.Core.Registries.Editor {
             }
 
             _isRead = true;
-
-            foreach (var asset in changed)
-                AssetDatabase.SaveAssetIfDirty(asset);
-
+            WriteUnwritten();
             WriteSession();
         }
 
@@ -124,6 +118,8 @@ namespace Spellbound.Core.Registries.Editor {
             HolderOf.Clear();
             IdOf.Clear();
             ReportedUnwritable.Clear();
+            AssignedUnwritten.Clear();
+            ChangedInValidation.Clear();
             _isRead = false;
         }
 
@@ -212,8 +208,7 @@ namespace Spellbound.Core.Registries.Editor {
             }
         }
 
-        private static void Settle(StableIdAsset asset, bool recordWasRead, HashSet<AssetObject> arrivedNew,
-            List<StableIdAsset> changed) {
+        private static void Settle(StableIdAsset asset, bool recordWasRead, HashSet<AssetObject> arrivedNew) {
             if (!AssetObject.TryOf(asset, out var self))
                 return;
 
@@ -229,7 +224,6 @@ namespace Spellbound.Core.Registries.Editor {
                 }
 
                 Assign(asset, MintUnheld());
-                changed.Add(asset);
                 Hold(self, asset.Id, wasKnown, arrivedNew);
 
                 return;
@@ -245,7 +239,6 @@ namespace Spellbound.Core.Registries.Editor {
                 var newId = MintUnheld();
                 Assign(asset, newId);
                 asset.RaiseDuplicated();
-                changed.Add(asset);
                 Hold(self, newId, false, arrivedNew);
                 Log.Warn(DuplicateWarning(path, holder.Path, id, newId), asset);
 
@@ -306,7 +299,34 @@ namespace Spellbound.Core.Registries.Editor {
 
         private static void Assign(StableIdAsset asset, StableId id) {
             asset.AssignId(id);
-            EditorUtility.SetDirty(asset);
+            AssignedUnwritten.Add(asset.GetEntityId());
+        }
+
+        private static void WriteAtNextUpdate(StableIdAsset asset) {
+            ChangedInValidation.Add(asset.GetEntityId());
+            EditorApplication.delayCall -= WriteUnwritten;
+            EditorApplication.delayCall += WriteUnwritten;
+        }
+
+        private static void WriteUnwritten() {
+            var writing = new List<EntityId>(AssignedUnwritten);
+
+            foreach (var entityId in ChangedInValidation) {
+                if (EditorUtility.EntityIdToObject(entityId) is StableIdAsset asset && !EditorUtility.IsDirty(asset))
+                    writing.Add(entityId);
+            }
+
+            AssignedUnwritten.Clear();
+            ChangedInValidation.Clear();
+
+            foreach (var entityId in writing) {
+                if (EditorUtility.EntityIdToObject(entityId) is not StableIdAsset asset ||
+                    !CanWriteIdAt(AssetDatabase.GetAssetPath(asset)))
+                    continue;
+
+                EditorUtility.SetDirty(asset);
+                AssetDatabase.SaveAssetIfDirty(asset);
+            }
         }
 
         private static StableId MintUnheld() {
