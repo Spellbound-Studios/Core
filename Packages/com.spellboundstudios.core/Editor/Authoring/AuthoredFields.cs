@@ -21,7 +21,6 @@ namespace Spellbound.Core.Authoring.Editor {
 
         private const int SerializationDepthLimit = 10;
         private const string ArrayName = "Array";
-        private const string ElementPrefix = "data[";
 
         private const BindingFlags DeclaredInstanceFields =
             BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
@@ -165,15 +164,17 @@ namespace Spellbound.Core.Authoring.Editor {
                 enterChildren = true;
                 var path = iterator.propertyPath;
                 var name = iterator.name;
-                var parentPath = path.Length == name.Length ? string.Empty
-                    : path.Substring(0, path.Length - name.Length - 1);
 
                 if (iterator.propertyType == SerializedPropertyType.ArraySize || name == ArrayName) {
                     continue;
                 }
 
-                if (name.StartsWith(ElementPrefix, StringComparison.Ordinal)) {
-                    typesByPath[path] = ElementTypeOf(TypeAt(typesByPath, ArrayOwnerPath(parentPath)));
+                var separator = path.LastIndexOf('.');
+                var parentPath = separator < 0 ? string.Empty : path.Substring(0, separator);
+                if (path.EndsWith("]", StringComparison.Ordinal)
+                    && parentPath.EndsWith("." + ArrayName, StringComparison.Ordinal)) {
+                    var ownerPath = parentPath.Substring(0, parentPath.Length - ArrayName.Length - 1);
+                    typesByPath[path] = ElementTypeOf(TypeAt(typesByPath, ownerPath));
                     continue;
                 }
 
@@ -240,13 +241,6 @@ namespace Spellbound.Core.Authoring.Editor {
             }
 
             return isList ? property.arrayElementType + ListSuffix : property.type;
-        }
-
-        private static string ArrayOwnerPath(string arrayPath) {
-            var suffix = "." + ArrayName;
-            return arrayPath.EndsWith(suffix, StringComparison.Ordinal)
-                ? arrayPath.Substring(0, arrayPath.Length - suffix.Length)
-                : arrayPath;
         }
 
         private static Type TypeAt(Dictionary<string, Type> typesByPath, string path) {

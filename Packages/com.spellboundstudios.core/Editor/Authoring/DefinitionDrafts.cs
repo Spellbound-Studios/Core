@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.IO;
 using Spellbound.Core.Operations;
 using Spellbound.Core.Registries;
+using Spellbound.Core.StableIds;
 using UnityEditor;
 using UnityEngine;
 using PackageInfo = UnityEditor.PackageManager.PackageInfo;
@@ -45,7 +46,7 @@ namespace Spellbound.Core.Authoring.Editor {
             DefinitionValidationRunner runner = null) where T : ScriptableObject, IAuthoredDefinition {
             var path = PathFor(name, settings);
 
-            if (AssetDatabase.LoadMainAssetAtPath(path) != null) {
+            if (Occupied(path)) {
                 throw new ArgumentException(
                     "A draft already exists at " + path + "; pick another name or approve or delete it first.",
                     nameof(name));
@@ -53,9 +54,17 @@ namespace Spellbound.Core.Authoring.Editor {
 
             ProjectPaths.EnsureFolder(Folder(settings));
             var asset = ScriptableObject.CreateInstance<T>();
-            fill?.Invoke(asset);
-            AssetDatabase.CreateAsset(asset, path);
-            AssetDatabase.SaveAssets();
+            try {
+                fill?.Invoke(asset);
+                CreateAsset(asset, path);
+            }
+            catch (Exception exception) {
+                if (!EditorUtility.IsPersistent(asset))
+                    UnityEngine.Object.DestroyImmediate(asset);
+                if (File.Exists(path))
+                    throw new IOException("Draft creation failed; check partial output at " + path, exception);
+                throw;
+            }
             var run = (runner ?? RunnerFor(settings)).ValidateAsset(asset);
             return new Draft<T>(asset, path, run);
         }
@@ -81,12 +90,7 @@ namespace Spellbound.Core.Authoring.Editor {
                 return false;
             }
 
-            if (IsInImmutablePackage(path)) {
-                refusal = path + " is in an immutable package; an approved revision could never be written over it";
-                return false;
-            }
-
-            refusal = SubAssetRefusal(path);
+            refusal = OriginalRefusal(asset, path);
 
             if (refusal != null) {
                 return false;
@@ -102,7 +106,7 @@ namespace Spellbound.Core.Authoring.Editor {
 
             revisionPath = PathFor(asset.name + RevisionSuffix, settings);
 
-            if (AssetDatabase.LoadMainAssetAtPath(revisionPath) != null) {
+            if (Occupied(revisionPath)) {
                 refusal = revisionPath + " exists already; approve or delete it first";
                 return false;
             }
@@ -117,20 +121,28 @@ namespace Spellbound.Core.Authoring.Editor {
             }
 
             var path = AssetDatabase.GetAssetPath(asset);
-            ProjectPaths.EnsureFolder(Folder(settings));
-            AssetDatabase.SaveAssetIfDirty(asset);
+            ScriptableObject revision = null;
+            try {
+                var identity = GlobalObjectId.GetGlobalObjectIdSlow(asset);
+                var baseline = Fingerprint(path, identity);
+                ProjectPaths.EnsureFolder(Folder(settings));
+                revision = ScriptableObject.CreateInstance(asset.GetType());
+                EditorUtility.CopySerialized(asset, revision);
+                revision.name = Path.GetFileNameWithoutExtension(revisionPath);
+                if (revision is StableIdAsset independent)
+                    independent.AssignId(StableId.Mint());
 
-            if (!AssetDatabase.CopyAsset(path, revisionPath)) {
-                refusal = path + " could not be copied to " + revisionPath;
-                return null;
+                CreateAsset(revision, revisionPath);
+                AssetDatabase.SetLabels(revision, new[] { RevisionLabel, identity.ToString(), baseline });
+                var problem = ResolveOriginal(revision, settings, out var resolved);
+                if (problem != null || resolved != path)
+                    throw new InvalidOperationException(problem ?? "could not verify the revision's original");
             }
-
-            var revision = AssetDatabase.LoadMainAssetAtPath(revisionPath) as ScriptableObject;
-            var labels = new List<string>(AssetDatabase.GetLabels(revision));
-
-            if (!labels.Contains(RevisionLabel)) {
-                labels.Add(RevisionLabel);
-                AssetDatabase.SetLabels(revision, labels.ToArray());
+            catch (Exception exception) {
+                if (revision != null && !EditorUtility.IsPersistent(revision))
+                    UnityEngine.Object.DestroyImmediate(revision);
+                refusal = path + " could not be revised at " + revisionPath + ": " + exception.Message;
+                return null;
             }
 
             var run = (runner ?? RunnerFor(settings)).ValidateAsset(revision);
@@ -162,9 +174,9 @@ namespace Spellbound.Core.Authoring.Editor {
                     continue;
                 }
 
-                definitions = definitions ?? DefinitionAssets.FindAll();
-                var originals = Originals(OriginalName(asset), asset.GetType(), folder, definitions);
-                drafts.Add(new Draft(asset, path, run, true, originals.Count == 1 ? originals[0] : null));
+                definitions ??= DefinitionAssets.FindAll();
+                ResolveOriginal(asset, settings, out var originalPath, definitions);
+                drafts.Add(new Draft(asset, path, run, true, originalPath));
             }
 
             return drafts;
@@ -182,10 +194,56 @@ namespace Spellbound.Core.Authoring.Editor {
                 return false;
             }
 
-            var originals = Originals(OriginalName(asset), asset.GetType(), Folder(settings),
-                DefinitionAssets.FindAll());
-            originalPath = originals.Count == 1 ? originals[0] : null;
+            ResolveOriginal(asset, settings, out originalPath);
             return true;
+        }
+
+        private static bool Occupied(string path) {
+            return File.Exists(path) || Directory.Exists(path) || File.Exists(path + ".meta")
+                   || AssetDatabase.LoadMainAssetAtPath(path) != null;
+        }
+
+        private static void CreateAsset(ScriptableObject asset, string path) {
+            if (Occupied(path))
+                throw new IOException(path + " exists already");
+
+            AssetDatabase.CreateAsset(asset, path);
+            if (AssetDatabase.GetAssetPath(asset) != path)
+                throw new IOException("Failed to create " + path);
+            SaveTarget(asset, path);
+        }
+
+        private static void SaveTarget(ScriptableObject asset, string path) {
+            var file = FileUtil.GetPhysicalPath(path);
+            if (!File.Exists(file) || new FileInfo(file).IsReadOnly || !AssetDatabase.IsOpenForEdit(path))
+                throw new IOException(path + " is missing or not open for edit");
+            AssetDatabase.SaveAssetIfDirty(asset);
+            if (EditorUtility.IsDirty(asset) || !File.Exists(file))
+                throw new IOException("Could not verify the save of " + path);
+        }
+
+        private static string Fingerprint(string path, GlobalObjectId identity) {
+            var file = FileUtil.GetPhysicalPath(path);
+            var hash = Hash128.Compute(File.ReadAllBytes(file));
+            var written = File.GetLastWriteTimeUtc(file).Ticks;
+            hash.Append(ref written);
+            hash.Append(identity.ToString());
+            return hash.ToString();
+        }
+
+        private static string OriginalRefusal(ScriptableObject asset, string path) {
+            if (asset == null || !AssetDatabase.IsMainAsset(asset))
+                return path + " is not a main asset";
+            if (EditorUtility.IsDirty(asset))
+                return path + " has unsaved edits; save or revert them first";
+            if (IsInImmutablePackage(path))
+                return path + " is in an immutable package";
+            var file = FileUtil.GetPhysicalPath(path);
+            if (!File.Exists(file))
+                return path + " no longer exists";
+            if (new FileInfo(file).IsReadOnly || !AssetDatabase.IsOpenForEdit(path))
+                return path + " is not open for edit";
+            return SubAssetRefusal(path);
         }
 
         public static bool IsInImmutablePackage(string assetPath) {
@@ -203,6 +261,20 @@ namespace Spellbound.Core.Authoring.Editor {
         public static bool TryApprove(ScriptableObject asset, string folder, OperationSettings settings,
             out string approvedPath, out string refusal, DefinitionValidationRunner runner = null) {
             approvedPath = null;
+            try {
+                return Approve(asset, folder, settings, ref approvedPath, out refusal, runner);
+            }
+            catch (Exception exception) {
+                var source = asset != null ? AssetDatabase.GetAssetPath(asset) : "draft";
+                refusal = "Approval failed for " + source + "; check " + (approvedPath ?? source)
+                          + " for partial changes: " + exception.Message;
+                approvedPath = null;
+                return false;
+            }
+        }
+
+        private static bool Approve(ScriptableObject asset, string folder, OperationSettings settings,
+            ref string approvedPath, out string refusal, DefinitionValidationRunner runner) {
             refusal = DefinitionRefusal(asset);
 
             if (refusal != null) {
@@ -224,7 +296,7 @@ namespace Spellbound.Core.Authoring.Editor {
             }
 
             if (IsMarkedRevision(asset)) {
-                return TryApproveRevision(asset, path, settings, out approvedPath, out refusal, runner);
+                return TryApproveRevision(asset, path, settings, ref approvedPath, out refusal, runner);
             }
 
             var target = ProjectPaths.Normalize(folder);
@@ -238,22 +310,24 @@ namespace Spellbound.Core.Authoring.Editor {
             ProjectPaths.EnsureFolder(target);
             var destination = target + "/" + Path.GetFileName(path);
 
-            if (AssetDatabase.LoadMainAssetAtPath(destination) != null) {
+            if (Occupied(destination)) {
                 refusal = destination + " exists already";
                 return false;
             }
 
+            SaveTarget(asset, path);
             var error = AssetDatabase.MoveAsset(path, destination);
 
             if (!string.IsNullOrEmpty(error)) {
-                refusal = error;
+                refusal = path + " could not move to " + destination + ": " + error;
                 return false;
             }
 
-            AssetDatabase.SaveAssets();
+            approvedPath = destination;
+            if (AssetDatabase.LoadMainAssetAtPath(destination) != asset || !File.Exists(destination))
+                throw new IOException("Could not verify the move from " + path);
             DefinitionReportCache.Forget(path);
             DefinitionReportCache.Store(destination, run);
-            approvedPath = destination;
             return true;
         }
 
@@ -281,24 +355,57 @@ namespace Spellbound.Core.Authoring.Editor {
             return null;
         }
 
+        internal static string ResolveOriginal(ScriptableObject revision, OperationSettings settings,
+            out string originalPath, IReadOnlyList<string> definitions = null) {
+            originalPath = null;
+            var labels = AssetDatabase.GetLabels(revision);
+            var identity = default(GlobalObjectId);
+            var count = 0;
+            foreach (var label in labels) {
+                if (!GlobalObjectId.TryParse(label, out var candidate))
+                    continue;
+                identity = candidate;
+                count++;
+            }
+
+            var path = AssetDatabase.GetAssetPath(revision);
+            if (count != 1)
+                return path + " has no unambiguous original identity";
+
+            var target = AssetDatabase.GUIDToAssetPath(identity.assetGUID);
+            if (string.IsNullOrEmpty(target) || ProjectPaths.IsInside(target, Folder(settings))
+                                             || !File.Exists(FileUtil.GetPhysicalPath(target))) {
+                return path + " is a revision of " + OriginalName(revision)
+                       + ", which no longer exists outside the drafts folder: " + identity;
+            }
+
+            var original = AssetDatabase.LoadMainAssetAtPath(target) as ScriptableObject;
+            if (original == null || original.GetType() != revision.GetType()
+                                 || !GlobalObjectId.GetGlobalObjectIdSlow(original).Equals(identity))
+                return target + " no longer matches the original of " + path;
+
+            var matches = Originals(original.name, revision.GetType(), Folder(settings),
+                definitions ?? DefinitionAssets.FindAll());
+            if (matches.Count > 1)
+                return target + " has a name " + matches.Count + " definitions share: " + string.Join(", ", matches);
+
+            var refusal = OriginalRefusal(original, target);
+            if (refusal != null)
+                return refusal;
+            try {
+                if (Array.IndexOf(labels, Fingerprint(target, identity)) < 0)
+                    return target + " has changed since " + path + " was created";
+            }
+            catch (Exception exception) when (exception is IOException || exception is UnauthorizedAccessException) {
+                return "Could not verify " + target + ": " + exception.Message;
+            }
+
+            originalPath = target;
+            return null;
+        }
+
         private static bool TryApproveRevision(ScriptableObject revision, string path, OperationSettings settings,
-            out string approvedPath, out string refusal, DefinitionValidationRunner runner) {
-            approvedPath = null;
-            refusal = null;
-            var originalName = OriginalName(revision);
-            var originals = Originals(originalName, revision.GetType(), Folder(settings), DefinitionAssets.FindAll());
-
-            if (originals.Count == 0) {
-                refusal = path + " is a revision of " + originalName
-                          + ", which no longer exists outside the drafts folder";
-                return false;
-            }
-
-            if (originals.Count > 1) {
-                refusal = path + " is a revision of " + originalName + ", a name " + originals.Count
-                          + " definitions share: " + string.Join(", ", originals);
-                return false;
-            }
+            ref string approvedPath, out string refusal, DefinitionValidationRunner runner) {
 
             var run = (runner ?? RunnerFor(settings)).ValidateAsset(revision);
 
@@ -307,36 +414,48 @@ namespace Spellbound.Core.Authoring.Editor {
                 return false;
             }
 
-            var originalPath = originals[0];
-
-            if (IsInImmutablePackage(originalPath)) {
-                refusal = originalPath + " is in an immutable package; " + path + " cannot be written over it";
+            refusal = ResolveOriginal(revision, settings, out var originalPath);
+            if (refusal != null)
                 return false;
-            }
 
-            if (!AssetDatabase.IsOpenForEdit(originalPath)) {
-                refusal = originalPath + " is not open for edit; check it out, then approve " + path + " again";
-                return false;
+            var pending = EditorUtility.IsDirty(revision);
+            SaveTarget(revision, path);
+            if (pending) {
+                refusal = ResolveOriginal(revision, settings, out originalPath);
+                if (refusal != null)
+                    return false;
             }
 
             var original = AssetDatabase.LoadMainAssetAtPath(originalPath) as ScriptableObject;
+            var originalName = original.name;
+            var originalId = (original as StableIdAsset)?.Id;
+            var identity = GlobalObjectId.GetGlobalObjectIdSlow(original);
+            approvedPath = originalPath;
             CopyKeepingTheOriginalsId(revision, original);
             original.name = originalName;
             EditorUtility.SetDirty(original);
-            AssetDatabase.SaveAssets();
+            SaveTarget(original, originalPath);
             AssetDatabase.ImportAsset(originalPath, ImportAssetOptions.ForceUpdate);
-            var differing = DifferingProperty(revision, AssetDatabase.LoadMainAssetAtPath(originalPath));
+            var saved = AssetDatabase.LoadMainAssetAtPath(originalPath);
+            var differing = saved == null || !GlobalObjectId.GetGlobalObjectIdSlow(saved).Equals(identity)
+                                          || (saved as StableIdAsset)?.Id != originalId
+                ? "the original identity"
+                : DifferingProperty(revision, saved);
 
             if (differing != null) {
+                approvedPath = null;
                 refusal = originalPath + " did not keep the revision: " + differing + " differs after saving; "
                           + path + " is kept";
                 return false;
             }
 
-            AssetDatabase.DeleteAsset(path);
+            if (!AssetDatabase.DeleteAsset(path)) {
+                approvedPath = null;
+                refusal = originalPath + " was updated but could not remove " + path;
+                return false;
+            }
             DefinitionReportCache.Forget(path);
             DefinitionReportCache.Forget(originalPath);
-            approvedPath = originalPath;
             return true;
         }
 
@@ -357,11 +476,7 @@ namespace Spellbound.Core.Authoring.Editor {
             }
         }
 
-        private static string DifferingProperty(ScriptableObject revision, UnityEngine.Object original) {
-            if (original == null) {
-                return "the asset";
-            }
-
+        internal static string DifferingProperty(ScriptableObject revision, UnityEngine.Object original) {
             var skipsId = revision is StableIdAsset;
 
             using (var revisionObject = new SerializedObject(revision))
@@ -369,18 +484,17 @@ namespace Spellbound.Core.Authoring.Editor {
                 var property = revisionObject.GetIterator();
                 var enterChildren = true;
 
-                while (property.NextVisible(enterChildren)) {
+                while (property.Next(enterChildren)) {
                     enterChildren = false;
 
-                    if (property.propertyPath == ScriptProperty
+                    if (property.propertyPath == ScriptProperty || property.propertyPath == "m_Name"
                         || (skipsId && property.propertyPath == StableIdProperty)) {
                         continue;
                     }
 
                     var stored = originalObject.FindProperty(property.propertyPath);
-                    return stored != null && SerializedProperty.DataEquals(property, stored)
-                        ? null
-                        : property.propertyPath;
+                    if (stored == null || !SerializedProperty.DataEquals(property, stored))
+                        return property.propertyPath;
                 }
             }
 
@@ -423,14 +537,14 @@ namespace Spellbound.Core.Authoring.Editor {
                    + run.Report.ToText();
         }
 
-        private static bool IsMarkedRevision(ScriptableObject asset) {
-            return asset.name.Length > RevisionSuffix.Length
-                   && asset.name.EndsWith(RevisionSuffix, StringComparison.Ordinal)
-                   && Array.IndexOf(AssetDatabase.GetLabels(asset), RevisionLabel) >= 0;
+        internal static bool IsMarkedRevision(ScriptableObject asset) {
+            return Array.IndexOf(AssetDatabase.GetLabels(asset), RevisionLabel) >= 0;
         }
 
         private static string OriginalName(ScriptableObject revision) {
-            return revision.name.Substring(0, revision.name.Length - RevisionSuffix.Length);
+            return revision.name.EndsWith(RevisionSuffix, StringComparison.Ordinal)
+                ? revision.name.Substring(0, revision.name.Length - RevisionSuffix.Length)
+                : revision.name;
         }
 
         private static List<string> Originals(string originalName, Type type, string draftsFolder,
