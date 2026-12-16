@@ -9,12 +9,21 @@ using Spellbound.Core.Authoring.Editor;
 using Spellbound.Core.Logging;
 using Spellbound.Core.Observations;
 using Spellbound.Core.Operations;
+using Spellbound.Core.StableIds;
 using Spellbound.Core.Editor.Tests.AuthoringFixture;
 using UnityEditor;
 using UnityEngine;
 
 namespace Spellbound.Core.Editor.Tests {
     public class DefinitionDraftsTests {
+        private sealed class RevisionDeletion : AssetModificationProcessor {
+            internal static string BlockedPath;
+
+            private static AssetDeleteResult OnWillDeleteAsset(string path, RemoveAssetOptions options) {
+                return path == BlockedPath ? AssetDeleteResult.FailedDelete : AssetDeleteResult.DidNotDelete;
+            }
+        }
+
         private AuthoringTestFolder _folder;
         private OperationSettings _settings;
 
@@ -211,16 +220,22 @@ namespace Spellbound.Core.Editor.Tests {
             var original = ScriptableObject.CreateInstance<FixtureStableIdDefinition>();
             original.title = "granite";
             original.threshold = 2;
+            original.rowIds = new[] { StableId.Mint(), StableId.Mint() };
             var originalPath = _folder.Subfolder("Content") + "/Granite.asset";
             AssetDatabase.CreateAsset(original, originalPath);
             AssetDatabase.SaveAssets();
             var originalId = original.Id;
+            var guid = AssetDatabase.AssetPathToGUID(originalPath);
             Assert.IsFalse(originalId.IsNone);
 
             var draft = DefinitionDrafts.Revise(original, _settings, out var refusal);
             Assert.IsNull(refusal);
             var revision = (FixtureStableIdDefinition)draft.Asset;
             Assert.AreNotEqual(originalId, revision.Id, "the revision kept the original's id");
+            CollectionAssert.AreEqual(original.rowIds, revision.rowIds);
+            Assert.AreNotEqual(guid, AssetDatabase.AssetPathToGUID(draft.Path));
+            var changedRow = StableId.Mint();
+            revision.rowIds[1] = changedRow;
             revision.title = "polished granite";
             revision.threshold = 5;
             EditorUtility.SetDirty(revision);
@@ -245,9 +260,11 @@ namespace Spellbound.Core.Editor.Tests {
             Assert.AreEqual(0, sink.CountOf(LogLevel.Warning), messages);
             var reloaded = AssetDatabase.LoadAssetAtPath<FixtureStableIdDefinition>(originalPath);
             Assert.AreEqual(originalId, reloaded.Id, "the original lost its id");
+            Assert.AreEqual(guid, AssetDatabase.AssetPathToGUID(originalPath));
             Assert.AreEqual("polished granite", reloaded.title);
             Assert.AreEqual(5, reloaded.threshold);
             Assert.AreEqual("Granite", reloaded.name);
+            Assert.AreEqual(changedRow, reloaded.rowIds[1]);
             StringAssert.Contains("value: " + originalId.Value.ToString(CultureInfo.InvariantCulture) + "\n",
                 File.ReadAllText(originalPath).Replace("\r", string.Empty));
             Assert.IsNull(AssetDatabase.LoadMainAssetAtPath(draft.Path));
@@ -347,15 +364,195 @@ namespace Spellbound.Core.Editor.Tests {
         }
 
         [Test]
-        public void ReviseSavesADirtyOriginalBeforeCopyingIt() {
+        public void ReviseRefusesAnUnsavedEditWithoutWritingIt() {
             var original = _folder.Create("Unsaved", "saved title", 2, _folder.Subfolder("Content"));
+            var before = DiskHash(original);
             original.title = "unsaved title";
             EditorUtility.SetDirty(original);
 
+            Assert.IsNull(DefinitionDrafts.Revise(original, _settings, out var refusal));
+            StringAssert.Contains("unsaved", refusal);
+            Assert.AreEqual("unsaved title", original.title);
+            Assert.IsTrue(EditorUtility.IsDirty(original));
+            Assert.AreEqual(before, DiskHash(original));
+            Assert.IsEmpty(DefinitionDrafts.List(_settings));
+        }
+
+        private static Hash128 DiskHash(ScriptableObject asset) {
+            return Hash128.Compute(File.ReadAllBytes(AssetDatabase.GetAssetPath(asset)));
+        }
+
+        [UnityEngine.TestTools.UnityTest]
+        public System.Collections.IEnumerator OnlyTheRequestedAssetsAreWritten() {
+            var other = _folder.Create("Other", "saved", 1);
+            var before = DiskHash(other);
+            other.title = "pending";
+            EditorUtility.SetDirty(other);
+
+            void Check(string step) {
+                Assert.AreEqual("pending", other.title, step);
+                Assert.IsTrue(EditorUtility.IsDirty(other), step);
+                Assert.AreEqual(before, DiskHash(other), step);
+            }
+
+            var draft = DefinitionDrafts.Create<FixtureDefinition>("Salt", item => item.title = "salt", _settings);
+            Check("create");
+            Assert.IsTrue(DefinitionDrafts.TryApprove(draft.Asset, _folder.Path + "/Content", _settings,
+                out var path, out var refusal), refusal);
+            Check("move");
+            var original = AssetDatabase.LoadAssetAtPath<FixtureDefinition>(path);
+            var revision = DefinitionDrafts.Revise(original, _settings, out refusal);
+            Assert.NotNull(revision, refusal);
+            Check("revise");
+            ((FixtureDefinition)revision.Asset).threshold = 9;
+            EditorUtility.SetDirty(revision.Asset);
+            Assert.IsTrue(DefinitionDrafts.TryApprove(revision.Asset, null, _settings, out _, out refusal), refusal);
+            Assert.AreEqual(9, original.threshold);
+            Check("apply");
+            yield return null;
+            yield return null;
+            Check("delayed writes");
+        }
+
+        [TestCase("pending")]
+        [TestCase("saved")]
+        [TestCase("disk")]
+        [TestCase("replacement")]
+        [TestCase("readonly")]
+        public void ApprovalKeepsARevisionWhenTheOriginalConflicts(string conflict) {
+            var original = _folder.Create("Quartz", "initial", 2);
+            var path = AssetDatabase.GetAssetPath(original);
             var draft = DefinitionDrafts.Revise(original, _settings, out var refusal);
-            Assert.IsNull(refusal);
-            Assert.AreEqual("unsaved title", ((FixtureDefinition)draft.Asset).title);
-            StringAssert.Contains("unsaved title", System.IO.File.ReadAllText(AssetDatabase.GetAssetPath(original)));
+            Assert.NotNull(draft, refusal);
+            var proposal = (FixtureDefinition)draft.Asset;
+            proposal.title = "proposal";
+            EditorUtility.SetDirty(proposal);
+            AssetDatabase.SaveAssetIfDirty(proposal);
+            if (conflict == "replacement") {
+                Assert.IsTrue(AssetDatabase.DeleteAsset(path));
+                original = _folder.Create("Quartz", "initial", 2);
+            }
+            else if (conflict == "disk") {
+                File.AppendAllText(path, "\n");
+            }
+            else if (conflict == "readonly") {
+                File.SetAttributes(path, File.GetAttributes(path) | FileAttributes.ReadOnly);
+            }
+            else {
+                original.title = "changed";
+                EditorUtility.SetDirty(original);
+                if (conflict == "saved")
+                    AssetDatabase.SaveAssetIfDirty(original);
+            }
+
+            try {
+                var before = DiskHash(original);
+                var title = original.title;
+                Assert.IsFalse(DefinitionDrafts.TryApprove(proposal, null, _settings, out _, out refusal));
+                StringAssert.Contains(path, refusal);
+                Assert.AreEqual(before, DiskHash(original));
+                Assert.AreEqual(title, original.title);
+                Assert.AreEqual(conflict == "pending", EditorUtility.IsDirty(original));
+                Assert.AreEqual("proposal", AssetDatabase.LoadAssetAtPath<FixtureDefinition>(draft.Path).title);
+            }
+            finally {
+                if (conflict == "readonly")
+                    File.SetAttributes(path, File.GetAttributes(path) & ~FileAttributes.ReadOnly);
+            }
+        }
+
+        [Test]
+        public void VerificationFindsALaterHiddenDifferenceAfterMatchingVisibleFields() {
+            var original = ScriptableObject.CreateInstance<FixtureStableIdDefinition>();
+            var revision = ScriptableObject.CreateInstance<FixtureStableIdDefinition>();
+            try {
+                original.title = revision.title = "same";
+                original.rowIds = new[] { StableId.Mint() };
+                revision.rowIds = new[] { StableId.Mint() };
+                Assert.AreEqual("rowIds", DefinitionDrafts.DifferingProperty(revision, original));
+            }
+            finally {
+                UnityEngine.Object.DestroyImmediate(original);
+                UnityEngine.Object.DestroyImmediate(revision);
+            }
+        }
+
+        [Test]
+        public void ABlockedRevisionSaveKeepsPendingWorkAndLeavesTheOriginalUntouched() {
+            var original = _folder.Create("Slate", "initial", 1);
+            var before = DiskHash(original);
+            var draft = DefinitionDrafts.Revise(original, _settings, out var refusal);
+            Assert.NotNull(draft, refusal);
+            var proposal = (FixtureDefinition)draft.Asset;
+            proposal.title = "pending";
+            EditorUtility.SetDirty(proposal);
+            var attributes = File.GetAttributes(draft.Path);
+            File.SetAttributes(draft.Path, attributes | FileAttributes.ReadOnly);
+            try {
+                Assert.IsFalse(DefinitionDrafts.TryApprove(proposal, null, _settings, out _, out refusal));
+                StringAssert.Contains(draft.Path, refusal);
+                Assert.AreEqual("pending", proposal.title);
+                Assert.IsTrue(EditorUtility.IsDirty(proposal));
+                Assert.AreEqual(before, DiskHash(original));
+                Assert.AreEqual("initial", original.title);
+            }
+            finally {
+                File.SetAttributes(draft.Path, attributes);
+            }
+            Assert.IsTrue(DefinitionDrafts.TryApprove(proposal, null, _settings, out _, out refusal), refusal);
+            Assert.AreEqual("pending", original.title);
+        }
+
+        [Test]
+        public void FailedRevisionCleanupNamesBothTheAppliedOutputAndTheSurvivingDraft() {
+            var original = _folder.Create("Copper", "initial", 1);
+            var draft = DefinitionDrafts.Revise(original, _settings, out var refusal);
+            Assert.NotNull(draft, refusal);
+            ((FixtureDefinition)draft.Asset).threshold = 8;
+            EditorUtility.SetDirty(draft.Asset);
+            RevisionDeletion.BlockedPath = draft.Path;
+            try {
+                Assert.IsFalse(DefinitionDrafts.TryApprove(draft.Asset, null, _settings, out _, out refusal));
+                StringAssert.Contains(AssetDatabase.GetAssetPath(original), refusal);
+                StringAssert.Contains(draft.Path, refusal);
+                Assert.AreEqual(8, original.threshold);
+                Assert.AreEqual(8, AssetDatabase.LoadAssetAtPath<FixtureDefinition>(draft.Path).threshold);
+            }
+            finally {
+                RevisionDeletion.BlockedPath = null;
+            }
+        }
+
+        [Test]
+        public void RevisionIdentitySurvivesMovingAnUnchangedOriginalAndKeepsReferences() {
+            var original = _folder.Create("Lime", "initial", 1);
+            var holder = ScriptableObject.CreateInstance<FixtureReferencingDefinition>();
+            holder.material = original;
+            var holderPath = _folder.Path + "/Holder.asset";
+            AssetDatabase.CreateAsset(holder, holderPath);
+            var draft = DefinitionDrafts.Revise(original, _settings, out var refusal);
+            Assert.NotNull(draft, refusal);
+            var destination = _folder.Subfolder("Content") + "/Lime.asset";
+            Assert.IsEmpty(AssetDatabase.MoveAsset(AssetDatabase.GetAssetPath(original), destination));
+            Assert.IsTrue(DefinitionDrafts.IsRevision(draft.Asset, _settings, out var found));
+            Assert.AreEqual(destination, found);
+            Assert.IsTrue(DefinitionDrafts.TryApprove(draft.Asset, null, _settings, out _, out refusal), refusal);
+            AssetDatabase.ImportAsset(holderPath, ImportAssetOptions.ForceUpdate);
+            Assert.AreSame(original, AssetDatabase.LoadAssetAtPath<FixtureReferencingDefinition>(holderPath).material);
+        }
+
+        [Test]
+        public void ARevisionWithoutProvenanceCannotOverwriteANamesake() {
+            var original = _folder.Create("Iron", "initial", 1);
+            var draft = DefinitionDrafts.Revise(original, _settings, out var refusal);
+            Assert.NotNull(draft, refusal);
+            AssetDatabase.SetLabels(draft.Asset, new[] { DefinitionDrafts.RevisionLabel });
+            Assert.IsTrue(DefinitionDrafts.IsRevision(draft.Asset, _settings, out var path));
+            Assert.IsNull(path);
+            Assert.IsFalse(DefinitionDrafts.TryApprove(draft.Asset, null, _settings, out _, out refusal));
+            StringAssert.Contains("identity", refusal);
+            Assert.AreEqual("initial", original.title);
+            Assert.AreEqual(draft.Path, AssetDatabase.GetAssetPath(draft.Asset));
         }
 
         [Test]

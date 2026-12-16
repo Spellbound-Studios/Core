@@ -161,13 +161,16 @@ namespace Spellbound.Core.Authoring.Editor {
                 return "would be refused: " + run.Report.Summary();
             }
 
-            if (!DefinitionDrafts.IsRevision(target, settings, out var originalPath)) {
+            if (!DefinitionDrafts.IsDraft(target, settings))
+                return "would be refused: not in the drafts folder";
+            if (!DefinitionDrafts.IsMarkedRevision(target)) {
                 return "would move to " + ProjectPaths.Normalize(to);
             }
 
-            return originalPath != null
+            var refusal = DefinitionDrafts.ResolveOriginal(target, settings, out var originalPath);
+            return refusal == null
                 ? "would be written over " + originalPath
-                : "would be refused: no single original of " + target.name + " outside the drafts folder";
+                : "would be refused: " + refusal;
         }
 
         private static string WithReferences(string headline, ScriptableObject asset, OperationSettings settings) {

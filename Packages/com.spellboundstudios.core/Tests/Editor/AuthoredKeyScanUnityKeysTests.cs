@@ -83,6 +83,36 @@ namespace Spellbound.Core.Editor.Tests {
         }
 
         [Test]
+        public void NativeValuesInRowsOfAnInitiallyEmptyListKeepTheirMetadata() {
+            var asset = ScriptableObject.CreateInstance<FixtureUnityValuesDefinition>();
+            asset.rows.Add(new FixtureUnityValuesDefinition.Row());
+            asset.rows.Add(new FixtureUnityValuesDefinition.Row());
+            Assert.IsFalse(_runner.ValidateAsset(asset).HasErrors);
+            var path = _folder.Path + "/Rows.asset";
+            AssetDatabase.CreateAsset(asset, path);
+            var text = File.ReadAllText(path);
+            StringAssert.Contains("- first:", text);
+            var run = _runner.ValidateAsset(Reimport<FixtureUnityValuesDefinition>(path));
+            Assert.IsFalse(run.HasErrors, run.Report.ToText());
+        }
+
+        [Test]
+        public void NativeMetadataDoesNotHideUnknownFieldsInTheSameRow() {
+            var asset = ScriptableObject.CreateInstance<FixtureUnityValuesDefinition>();
+            asset.rows.Add(new FixtureUnityValuesDefinition.Row());
+            var path = _folder.Path + "/Obsolete.asset";
+            AssetDatabase.CreateAsset(asset, path);
+            InsertAfter(path, "  - first:", "      obsolete: 1");
+            var lines = new List<string>(File.ReadAllLines(path));
+            lines.Insert(lines.IndexOf("    second:"), "    serializedVersion: 4");
+            File.WriteAllLines(path, lines);
+            var report = _runner.ValidateAsset(Reimport<FixtureUnityValuesDefinition>(path)).Report;
+            CollectionAssert.AreEquivalent(new[] {
+                "rows[0].serializedVersion", "rows[0].first.obsolete"
+            }, UnknownKeyLocations(report), report.ToText());
+        }
+
+        [Test]
         public void UnityKeysUnderAGameClassAreUnknownKeys() {
             var asset = ScriptableObject.CreateInstance<FixtureGameValueDefinition>();
             var path = _folder.Path + "/Reward.asset";
