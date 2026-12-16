@@ -2240,10 +2240,22 @@ LogConfig.globalLevel : Enum
 LogConfig.maximumFileBytes : int
 LogConfig.processName : string
 LogConfig.sinks : SinkEntry list
+LogConfig.sinks[].displayName : string
+LogConfig.sinks[].enabled : bool
+LogConfig.sinks[].filterLevel : Enum
+LogConfig.sinks[].qualifiedTypeName : string
 ObservationSettings.budgets : ObservationBudgetOverride list
+ObservationSettings.budgets[].budget : double
+ObservationSettings.budgets[].key : string
 ObservationSettings.guardPolicies : ObservationGuardPolicyOverride list
+ObservationSettings.guardPolicies[].key : string
+ObservationSettings.guardPolicies[].policy : PPtr<$GuardPolicy>
 ObservationSettings.qualityLevels : ObservationQualityLevelOverride list
+ObservationSettings.qualityLevels[].key : string
+ObservationSettings.qualityLevels[].level : int
 ObservationSettings.rateCaps : ObservationRateCap list
+ObservationSettings.rateCaps[].key : string
+ObservationSettings.rateCaps[].recordsPerSecond : double
 ObservationSettings.recorderCells : int
 OperationSettings.checkBudgetMilliseconds : int
 OperationSettings.disabledGroups : string list
