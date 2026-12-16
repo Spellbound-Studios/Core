@@ -1,3 +1,9 @@
+## [3.1.2] - 2026-12-16
+
+### Fixes
+
+* **authoring:** recognize nested Unity metadata and keep draft writes confined to verified targets ([#358](https://github.com/Spellbound-Studios/Core/issues/358)) ([2417df7](https://github.com/Spellbound-Studios/Core/commit/2417df713a5b204d688a91b07e3b759892fd6b7f))
+
 ## [3.1.1] - 2026-12-13
 
 ### Fixes
