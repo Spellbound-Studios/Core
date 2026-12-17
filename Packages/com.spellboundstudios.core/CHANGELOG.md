@@ -1,3 +1,9 @@
+## [3.2.0] - 2026-12-17
+
+### Features
+
+* **operations:** a package can keep its operation classes internal and Core still lists their operations ([#362](https://github.com/Spellbound-Studios/Core/issues/362)) ([e822c0f](https://github.com/Spellbound-Studios/Core/commit/e822c0f825008ef2d5fc58b29294c055195f7fa7))
+
 ## [3.1.2] - 2026-12-16
 
 ### Fixes
