@@ -40,7 +40,7 @@ Each level compiles only when its define is set, and `Log.Error` always compiles
 [assembly: OperationGroup("mygame", "Commands for development builds of my game.")]
 ```
 
-Then mark a public static method on a public static class:
+Then mark a public static method on a static class, public, internal or nested and private:
 
 ```csharp
 public static class TimeOperations {
