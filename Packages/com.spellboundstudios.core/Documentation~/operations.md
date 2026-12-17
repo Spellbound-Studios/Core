@@ -6,7 +6,7 @@ The type to reach first is `OperationAttribute`, written `[Operation]`, in `Spel
 
 ## Declare a group and an operation
 
-Name your group once, on your assembly, with `[assembly: OperationGroup(name, job)]`. Then mark a public static method on a public static class with `[Operation(name, description, effect)]`, and describe each parameter with `[Argument(description)]`. A parameter of type `OperationContext` is filled in by the host and is not part of the line.
+Name your group once, on your assembly, with `[assembly: OperationGroup(name, job)]`. Then mark a public static method on a static class with `[Operation(name, description, effect)]`, and describe each parameter with `[Argument(description)]`. The class may be public, internal or nested and private, because a line reaches an operation by its name and never by its class. A parameter of type `OperationContext` is filled in by the host and is not part of the line.
 
 ```csharp
 public static class TimeOperations {

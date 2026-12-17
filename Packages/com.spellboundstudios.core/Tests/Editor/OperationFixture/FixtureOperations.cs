@@ -163,4 +163,17 @@ namespace Spellbound.Core.Editor.Tests.OperationFixture {
             LastObservations = null;
         }
     }
+
+    internal static class FixtureInternalOperations {
+        [Operation("internal-class", "Answers from an operation class that is internal.", OperationEffect.Reads)]
+        public static string InternalClass() => "ran on an internal class";
+    }
+
+    public static class FixtureNestingOperations {
+        private static class NestedPrivateOperations {
+            [Operation("nested-private-class", "Answers from an operation class that is nested and private.",
+                OperationEffect.Reads)]
+            public static string NestedPrivateClass() => "ran on a nested private class";
+        }
+    }
 }

@@ -213,7 +213,7 @@ namespace Spellbound.Core.Operations {
                 }
 
                 foreach (var type in SortedTypes(assembly)) {
-                    if (!type.IsClass || !(type.IsPublic || type.IsNestedPublic)) {
+                    if (!type.IsClass) {
                         continue;
                     }
 

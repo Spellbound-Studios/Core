@@ -312,6 +312,34 @@ namespace Spellbound.Core.Editor.Tests {
         }
 
         [Test]
+        public void AnOperationOnAnInternalClassIsListedAndRuns() {
+            var catalog = new OperationCatalog(() => new[] { Fixture });
+            var host = new OperationHost(catalog,
+                () => UnityEngine.ScriptableObject.CreateInstance<OperationSettings>());
+            Assert.IsNotNull(catalog.Describe("fixture", "internal-class"));
+            CollectionAssert.Contains(catalog.Find("fixture ").Select(operation => operation.Line),
+                "fixture internal-class");
+            Assert.AreEqual("succeeded: ran on an internal class",
+                host.Run("fixture internal-class", OperationCaller.Development(), ObservationContext.Discard)
+                    .Result.Text);
+            Assert.AreEqual(0, _recording.Count);
+        }
+
+        [Test]
+        public void AnOperationOnANestedPrivateClassIsListedAndRuns() {
+            var catalog = new OperationCatalog(() => new[] { Fixture });
+            var host = new OperationHost(catalog,
+                () => UnityEngine.ScriptableObject.CreateInstance<OperationSettings>());
+            Assert.IsNotNull(catalog.Describe("fixture", "nested-private-class"));
+            CollectionAssert.Contains(catalog.Find("fixture ").Select(operation => operation.Line),
+                "fixture nested-private-class");
+            Assert.AreEqual("succeeded: ran on a nested private class",
+                host.Run("fixture nested-private-class", OperationCaller.Development(), ObservationContext.Discard)
+                    .Result.Text);
+            Assert.AreEqual(0, _recording.Count);
+        }
+
+        [Test]
         public void LoadCostIsMeasuredOnTheProjectAssemblySet() {
             var cold = new OperationCatalog();
             var groups = cold.Groups.Count;
