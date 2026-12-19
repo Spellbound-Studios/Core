@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using Spellbound.Core.Simulation;
 using UnityEngine;
 
 namespace Spellbound.Core.Sampling {
@@ -65,19 +66,43 @@ namespace Spellbound.Core.Sampling {
             return TryPick(rng.Next(total), out candidate);
         }
 
-        public List<T> Sample(int count, System.Random rng, bool withReplacement = false) {
-            var result = new List<T>(Math.Max(count, 0));
+        public List<T> Sample(int count, System.Random rng, bool withReplacement = false) =>
+                Sample(count, new DrawSource(rng), withReplacement);
+
+        public List<T> Sample(int count, SeededStream stream, bool withReplacement = false) =>
+                Sample(count, new DrawSource(stream), withReplacement);
+
+        private readonly struct DrawSource {
+            private readonly System.Random _random;
+            private readonly SeededStream _stream;
+
+            internal DrawSource(System.Random random) {
+                _random = random ?? throw new ArgumentNullException(nameof(random));
+                _stream = null;
+            }
+
+            internal DrawSource(SeededStream stream) {
+                _stream = stream ?? throw new ArgumentNullException(nameof(stream));
+                _random = null;
+            }
+
+            internal int Next(int total) => _stream != null ? _stream.NextInteger(0, total) : _random.Next(total);
+        }
+
+        private List<T> Sample(int count, DrawSource draws, bool withReplacement) {
+            var capacity = withReplacement ? count : Math.Min(count, Entries.Count);
+            var result = new List<T>(Math.Max(capacity, 0));
 
             if (count <= 0)
                 return result;
 
             if (withReplacement) {
-                SampleWithReplacement(count, rng, result);
+                SampleWithReplacement(count, draws, result);
 
                 return result;
             }
 
-            SampleWithoutReplacement(count, rng, result);
+            SampleWithoutReplacement(count, draws, result);
 
             return result;
         }
@@ -94,17 +119,17 @@ namespace Spellbound.Core.Sampling {
 
         void ISerializationCallbackReceiver.OnAfterDeserialize() => _cumulativeWeights = null;
 
-        private void SampleWithReplacement(int count, System.Random rng, List<T> result) {
+        private void SampleWithReplacement(int count, DrawSource draws, List<T> result) {
             if (TotalWeight <= NothingWeight)
                 return;
 
             for (var pick = 0; pick < count; pick++) {
-                if (TryPick(rng, out var candidate))
+                if (TryPick(draws.Next(TotalWeight), out var candidate))
                     result.Add(candidate);
             }
         }
 
-        private void SampleWithoutReplacement(int count, System.Random rng, List<T> result) {
+        private void SampleWithoutReplacement(int count, DrawSource draws, List<T> result) {
             var list = Entries;
             var remaining = new int[list.Count];
             var remainingTotal = NothingWeight;
@@ -118,7 +143,7 @@ namespace Spellbound.Core.Sampling {
                 if (remainingTotal <= NothingWeight)
                     break;
 
-                var roll = rng.Next(remainingTotal);
+                var roll = draws.Next(remainingTotal);
                 var cumulative = 0;
                 var picked = -1;
 

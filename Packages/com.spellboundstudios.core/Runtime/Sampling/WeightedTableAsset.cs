@@ -1,6 +1,7 @@
 // Copyright (c) Spellbound Studios. All rights reserved.
 
 using System.Collections.Generic;
+using Spellbound.Core.Simulation;
 using UnityEngine;
 
 namespace Spellbound.Core.Sampling {
@@ -13,5 +14,8 @@ namespace Spellbound.Core.Sampling {
 
         public List<T> Sample(int count, System.Random rng, bool withReplacement = false) =>
                 Table.Sample(count, rng, withReplacement);
+
+        public List<T> Sample(int count, SeededStream stream, bool withReplacement = false) =>
+                Table.Sample(count, stream, withReplacement);
     }
 }
