@@ -1581,11 +1581,13 @@ member Spellbound.Core.Sampling.WeightedTable<T>.Define(System.Collections.Gener
 member Spellbound.Core.Sampling.WeightedTable<T>.Entries : System.Collections.Generic.IReadOnlyList<Spellbound.Core.Sampling.WeightedEntry<T>> { get; }
 member Spellbound.Core.Sampling.WeightedTable<T>.NothingWeight : System.Int32 { get; }
 member Spellbound.Core.Sampling.WeightedTable<T>.PickIndex(System.Int32) : System.Int32
+member Spellbound.Core.Sampling.WeightedTable<T>.Sample(System.Int32, Spellbound.Core.Simulation.SeededStream, System.Boolean) : System.Collections.Generic.List<T>
 member Spellbound.Core.Sampling.WeightedTable<T>.Sample(System.Int32, System.Random, System.Boolean) : System.Collections.Generic.List<T>
 member Spellbound.Core.Sampling.WeightedTable<T>.TotalWeight : System.Int32 { get; }
 member Spellbound.Core.Sampling.WeightedTable<T>.TryPick(System.Int32, out T) : System.Boolean
 member Spellbound.Core.Sampling.WeightedTable<T>.TryPick(System.Random, out T) : System.Boolean
 member Spellbound.Core.Sampling.WeightedTable<T>.new()
+member Spellbound.Core.Sampling.WeightedTableAsset<T>.Sample(System.Int32, Spellbound.Core.Simulation.SeededStream, System.Boolean) : System.Collections.Generic.List<T>
 member Spellbound.Core.Sampling.WeightedTableAsset<T>.Sample(System.Int32, System.Random, System.Boolean) : System.Collections.Generic.List<T>
 member Spellbound.Core.Sampling.WeightedTableAsset<T>.Table : Spellbound.Core.Sampling.WeightedTable<T> { get; }
 member Spellbound.Core.Sampling.WeightedTableAsset<T>.TryPick(System.Random, out T) : System.Boolean

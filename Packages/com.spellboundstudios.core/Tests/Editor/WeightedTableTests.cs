@@ -3,6 +3,7 @@
 using System.Collections.Generic;
 using NUnit.Framework;
 using Spellbound.Core.Sampling;
+using Spellbound.Core.Simulation;
 
 namespace Spellbound.Core.Editor.Tests {
     public class WeightedTableTests {
@@ -85,6 +86,54 @@ namespace Spellbound.Core.Editor.Tests {
             var second = table.Sample(20, new System.Random(99), true);
 
             CollectionAssert.AreEqual(first, second);
+        }
+
+        [Test]
+        public void SeededSelectionPreservesPrefixesAndStopsDrawingAtExhaustion() {
+            var table = Table(0, (null, 8), (A, 2), (B, 0), (B, 7), (C, 1));
+            var stream = new SeededStream(712);
+            var before = stream.State;
+            var all = table.Sample(int.MaxValue, stream);
+            var replay = SeededStream.FromState(stream.Seed, before);
+            var prefix = table.Sample(2, replay);
+
+            CollectionAssert.AreEquivalent(new[] { A, B, C }, all);
+            CollectionAssert.AreEqual(all.GetRange(0, 2), prefix);
+            replay.NextInteger(0, all[2] == A ? 2 : all[2] == B ? 7 : 1);
+            Assert.AreEqual(replay.State, stream.State);
+            Assert.AreEqual(10, table.TotalWeight);
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void SeededEmptyAndNonPositiveSamplesLeaveTheStreamUntouched(bool replace) {
+            var stream = new SeededStream(12);
+            var before = stream.State;
+            Assert.IsEmpty(Table(7, (null, 5), (A, -1)).Sample(4, stream, replace));
+            Assert.IsEmpty(Table(0, (A, 1)).Sample(0, stream, replace));
+            Assert.IsEmpty(Table(0, (A, 1)).Sample(-1, stream, replace));
+            Assert.AreEqual(before, stream.State);
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void SeededNothingConsumesAnAttemptAndKeepsItsWeight(bool replace) {
+            var table = Table(3, (A, 1));
+            var expected = new SeededStream(42);
+            var stream = new SeededStream(42);
+            var hits = 0;
+            var attempts = 0;
+            while (attempts < 64 && (replace || hits == 0)) {
+                if (expected.NextInteger(0, 4) == 0)
+                    hits++;
+                attempts++;
+            }
+
+            var result = table.Sample(64, stream, replace);
+            Assert.Greater(attempts, hits);
+            Assert.Greater(hits, 0);
+            Assert.AreEqual(hits, result.Count);
+            Assert.AreEqual(expected.State, stream.State);
         }
 
         [Test]
