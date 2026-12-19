@@ -1,3 +1,9 @@
+## [3.3.0] - 2026-12-19
+
+### Features
+
+* **sampling:** support seeded weighted selection with and without replacement ([#363](https://github.com/Spellbound-Studios/Core/issues/363)) ([9b13b80](https://github.com/Spellbound-Studios/Core/commit/9b13b80510b15da7ea27df40df9b66f1b7b78c1e))
+
 ## [3.2.0] - 2026-12-17
 
 ### Features
