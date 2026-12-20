@@ -18,18 +18,26 @@ namespace Spellbound.Core.Editor.Tests {
         private const string PlayModeTestsAssemblyName = "Spellbound.Core.Tests";
 
         [Test]
+        public void InstallationGuidesUseTheReleasedCoreBranch() {
+            const string address = "https://github.com/Spellbound-Studios/Core.git?path=/Packages/" +
+                                   "com.spellboundstudios.core#main";
+            foreach (var guide in new[] { "README.md", "Documentation~/index.md" }) {
+                var text = File.ReadAllText(Path.Combine(PackageFolder(), guide));
+                Assert.That(text, Does.Contain(address), guide);
+            }
+        }
+
+        [Test]
         public void OnlyOverviewOpensTheStudioWindowAndTheFolderHasNoAction() {
-            var packageAssemblies = PackageAssemblyNames();
+            const string overview = "Window/Spellbound/Overview";
             var commands = TypeCache.GetMethodsWithAttribute<MenuItem>()
-                .Where(method => packageAssemblies.Contains(method.DeclaringType.Assembly.GetName().Name))
                 .SelectMany(method => method.GetCustomAttributes<MenuItem>()
                     .Where(item => !item.validate)
                     .Select(item => (method.DeclaringType, item.menuItem)))
+                .Where(command => command.DeclaringType == typeof(SpellboundWindow) ||
+                                  command.menuItem == "Window/Spellbound" || command.menuItem == overview)
                 .ToArray();
-            Assert.That(commands.Select(command => command.menuItem), Does.Not.Contain("Window/Spellbound"));
-            var paths = commands.Where(command => command.DeclaringType == typeof(SpellboundWindow))
-                .Select(command => command.menuItem);
-            Assert.That(paths, Is.EqualTo(new[] { "Window/Spellbound/Overview" }));
+            Assert.That(commands, Is.EqualTo(new[] { (typeof(SpellboundWindow), overview) }));
         }
 
         [Test]

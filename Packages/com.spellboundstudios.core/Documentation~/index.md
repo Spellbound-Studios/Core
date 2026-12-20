@@ -30,10 +30,10 @@ The package's [README](../README.md) is the short tour, and [AGENTS.md](../AGENT
 
 ## Installing it
 
-Add this line to `Packages/manifest.json`, replacing `<version>` with a released version from CHANGELOG.md, such as 3.1.0, so the line ends in `#v3.1.0`:
+Add this entry to `dependencies` in `Packages/manifest.json` to install Core from `main`:
 
 ```
-"com.spellboundstudios.core": "https://github.com/Spellbound-Studios/Core.git?path=/Packages/com.spellboundstudios.core#v<version>"
+"com.spellboundstudios.core": "https://github.com/Spellbound-Studios/Core.git?path=/Packages/com.spellboundstudios.core#main"
 ```
 
 Core depends on the Unity engine and on two of Unity's built-in modules, IMGUI (`com.unity.modules.imgui`) and UI Toolkit (`com.unity.modules.uielements`), so a project that turned either module off gets it back when it installs Core.
