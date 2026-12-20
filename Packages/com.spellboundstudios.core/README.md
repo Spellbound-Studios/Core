@@ -65,7 +65,7 @@ var run = CoreKit.Operations.Run("mygame time-scale 0.5", OperationCaller.Develo
 Log.Info(run.Result.Text);
 ```
 
-From the editor, Window > Spellbound opens the Operations page, which lists the operation, builds a form for its arguments and runs it. From the Unity command line, when `com.unity.pipeline` is installed:
+In the editor, choose Window > Spellbound > Overview, then select Operations to list the operation, fill in its arguments and run it. From the Unity command line, when `com.unity.pipeline` is installed:
 
 ```bash
 unity command spellbound_run --line "mygame time-scale 0.5"
@@ -274,7 +274,7 @@ More: [Documentation~/testing.md](Documentation~/testing.md).
 
 ## The editor
 
-- Window > Spellbound opens the Spellbound window. Its Operations page lists, fills in and runs every operation; a package adds a page with a class that derives from `WindowPage` and carries `WindowPageAttribute`.
+- Window > Spellbound > Overview opens the Spellbound window. Its Operations page lists, fills in and runs every operation; a package adds a page with a class that derives from `WindowPage` and carries `WindowPageAttribute`.
 - Edit > Project Settings > Spellbound shows one row per settings type in the project, with its package and its assigned asset or the word Defaults.
 - Create > Spellbound makes Core's settings assets: Log Config, Operation Settings, Observation Settings, Intent Ledger Settings, Guard Policy, Editor Look Settings and Package Identity.
 - The inspector of an authored definition shows its report with a Run checks button, and the Log Config inspector writes the log defines with Apply.

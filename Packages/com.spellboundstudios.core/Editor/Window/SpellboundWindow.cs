@@ -7,7 +7,7 @@ using UnityEngine.UIElements;
 
 namespace Spellbound.Core.Window.Editor {
     public class SpellboundWindow : EditorWindow {
-        public const string MenuPath = "Window/Spellbound";
+        public const string MenuPath = "Window/Spellbound/Overview";
         public const string WindowTitle = "Spellbound";
 
         [SerializeField] private string selectedPage;

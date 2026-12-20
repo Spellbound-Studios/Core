@@ -1883,7 +1883,7 @@ member Spellbound.Core.Window.Editor.OperationsPage.Shown() : override System.Vo
 member Spellbound.Core.Window.Editor.OperationsPage.new()
 member Spellbound.Core.Window.Editor.SpellboundWindow.CreateShell(Spellbound.Core.Window.Editor.WindowPages, System.String) : virtual Spellbound.Core.Window.Editor.WindowShell
 member Spellbound.Core.Window.Editor.SpellboundWindow.CurrentPage : Spellbound.Core.Window.Editor.WindowPage { get; }
-member Spellbound.Core.Window.Editor.SpellboundWindow.MenuPath : const System.String = "Window/Spellbound"
+member Spellbound.Core.Window.Editor.SpellboundWindow.MenuPath : const System.String = "Window/Spellbound/Overview"
 member Spellbound.Core.Window.Editor.SpellboundWindow.Open(System.String) : static Spellbound.Core.Window.Editor.SpellboundWindow
 member Spellbound.Core.Window.Editor.SpellboundWindow.Select(System.String) : System.Boolean
 member Spellbound.Core.Window.Editor.SpellboundWindow.Shell : Spellbound.Core.Window.Editor.WindowShell { get; }
