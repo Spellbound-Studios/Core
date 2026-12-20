@@ -1,3 +1,9 @@
+## [3.4.1] - 2026-12-20
+
+### Fixes
+
+* **operations:** enforce shared group budgets across hosts and registrations ([45f7754](https://github.com/Spellbound-Studios/Core/commit/45f77540fb54801117c451d7dfd472f68efd6d06))
+
 ## [3.4.0] - 2026-12-20
 
 ### Features
