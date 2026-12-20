@@ -1,3 +1,9 @@
+## [3.4.0] - 2026-12-20
+
+### Features
+
+* **operations:** allow operation groups to declare a duration budget ([4a8ba59](https://github.com/Spellbound-Studios/Core/commit/4a8ba59f1ad480e89bf96ac7bebc4e501d76f588))
+
 ## [3.3.0] - 2026-12-19
 
 ### Features
