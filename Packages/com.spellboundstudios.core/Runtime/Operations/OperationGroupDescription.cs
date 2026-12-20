@@ -10,6 +10,7 @@ namespace Spellbound.Core.Operations {
         public string Name { get; }
         public string Job { get; internal set; }
         public bool Listed { get; internal set; }
+        internal double BudgetMilliseconds { get; set; } = double.NaN;
         public IReadOnlyList<OperationDescription> Operations => _operations;
         public IReadOnlyList<string> Assemblies => _assemblies;
 

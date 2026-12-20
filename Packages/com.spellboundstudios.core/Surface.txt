@@ -1084,6 +1084,7 @@ member Spellbound.Core.Operations.OperationEffect.Writes : Spellbound.Core.Opera
 member Spellbound.Core.Operations.OperationException.Hint : System.String { get; }
 member Spellbound.Core.Operations.OperationException.new(System.String)
 member Spellbound.Core.Operations.OperationException.new(System.String, System.String)
+member Spellbound.Core.Operations.OperationGroupAttribute.BudgetMilliseconds : System.Double { get; set; }
 member Spellbound.Core.Operations.OperationGroupAttribute.Job : System.String { get; }
 member Spellbound.Core.Operations.OperationGroupAttribute.Listed : System.Boolean { get; set; }
 member Spellbound.Core.Operations.OperationGroupAttribute.Name : System.String { get; }

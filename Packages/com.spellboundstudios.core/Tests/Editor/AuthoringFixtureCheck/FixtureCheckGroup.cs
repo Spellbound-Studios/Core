@@ -2,4 +2,4 @@
 
 using Spellbound.Core.Operations;
 
-[assembly: OperationGroup("fixturecheck", Listed = false)]
+[assembly: OperationGroup("fixturecheck", Listed = false, BudgetMilliseconds = 2.5)]
