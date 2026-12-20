@@ -111,4 +111,4 @@ unity command spellbound_run --line "core help --limit 10" --result-only
 
 ## Where the settings live
 
-`OperationSettings`, created with Create > Spellbound > Operation Settings and assigned under Edit > Project Settings > Spellbound, switches on tracing, turns groups off, sets the longest line, result and history, and names the drafts folder. Every field has a default, so no asset is needed. Window > Spellbound opens the Operations page, which lists every operation, builds a form for its arguments and runs it.
+`OperationSettings`, created with Create > Spellbound > Operation Settings and assigned under Edit > Project Settings > Spellbound, switches on tracing, turns groups off, sets the longest line, result and history, and names the drafts folder. Every field has a default, so no asset is needed. Choose Window > Spellbound > Overview, then select Operations to list every operation, fill in its arguments and run it.

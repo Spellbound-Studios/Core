@@ -3,6 +3,7 @@
 using NUnit.Framework;
 using Spellbound.Core.Controls.Editor;
 using Spellbound.Core.Window.Editor;
+using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -24,6 +25,24 @@ namespace Spellbound.Core.Editor.Tests {
         public void SetUp() {
             if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null) {
                 Assert.Ignore("A window needs a graphics device; run this in an editor with one.");
+            }
+        }
+
+        [Test]
+        public void OverviewOpensTheRegisteredOperationsPage() {
+            if (Resources.FindObjectsOfTypeAll<SpellboundWindow>().Length != 0)
+                Assert.Ignore("The studio window is already open.");
+
+            try {
+                Assert.That(EditorApplication.ExecuteMenuItem("Window/Spellbound/Overview"), Is.True);
+                var windows = Resources.FindObjectsOfTypeAll<SpellboundWindow>();
+                Assert.That(windows, Has.Length.EqualTo(1));
+                Assert.That(windows[0].Select("Operations"), Is.True);
+                Assert.That(windows[0].CurrentPage, Is.TypeOf<OperationsPage>());
+            }
+            finally {
+                foreach (var window in Resources.FindObjectsOfTypeAll<SpellboundWindow>())
+                    window.Close();
             }
         }
 

@@ -6,6 +6,7 @@ using System.Linq;
 using System.Reflection;
 using NUnit.Framework;
 using Spellbound.Core.Hashing;
+using Spellbound.Core.Window.Editor;
 using UnityEditor;
 using UnityEditor.Compilation;
 using UnityEngine;
@@ -15,6 +16,29 @@ namespace Spellbound.Core.Editor.Tests {
     public class StoreSubmissionTests {
         private const string EditorTestsAssemblyName = "Spellbound.Core.Editor.Tests";
         private const string PlayModeTestsAssemblyName = "Spellbound.Core.Tests";
+
+        [Test]
+        public void InstallationGuidesUseTheReleasedCoreBranch() {
+            const string address = "https://github.com/Spellbound-Studios/Core.git?path=/Packages/" +
+                                   "com.spellboundstudios.core#main";
+            foreach (var guide in new[] { "README.md", "Documentation~/index.md" }) {
+                var text = File.ReadAllText(Path.Combine(PackageFolder(), guide));
+                Assert.That(text, Does.Contain(address), guide);
+            }
+        }
+
+        [Test]
+        public void OnlyOverviewOpensTheStudioWindowAndTheFolderHasNoAction() {
+            const string overview = "Window/Spellbound/Overview";
+            var commands = TypeCache.GetMethodsWithAttribute<MenuItem>()
+                .SelectMany(method => method.GetCustomAttributes<MenuItem>()
+                    .Where(item => !item.validate)
+                    .Select(item => (method.DeclaringType, item.menuItem)))
+                .Where(command => command.DeclaringType == typeof(SpellboundWindow) ||
+                                  command.menuItem == "Window/Spellbound" || command.menuItem == overview)
+                .ToArray();
+            Assert.That(commands, Is.EqualTo(new[] { (typeof(SpellboundWindow), overview) }));
+        }
 
         [Test]
         public void EveryMenuItemOfThePackageSitsUnderToolsOrWindow() {

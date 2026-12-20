@@ -10,11 +10,13 @@ Core draws and spawns nothing: it has no world-object framework, no in-game cons
 
 ## Install
 
-Add this line to `Packages/manifest.json`, replacing `<version>` with a released version from CHANGELOG.md, such as 3.1.0, so the line ends in `#v3.1.0`:
+Add this entry to `dependencies` in `Packages/manifest.json` to install Core from `main`:
 
 ```
-"com.spellboundstudios.core": "https://github.com/Spellbound-Studios/Core.git?path=/Packages/com.spellboundstudios.core#v<version>"
+"com.spellboundstudios.core": "https://github.com/Spellbound-Studios/Core.git?path=/Packages/com.spellboundstudios.core#main"
 ```
+
+If your manifest pins `https://github.com/Spellbound-Studios/Core.git?path=/Packages/com.spellboundstudios.core#v3.4.1`, replace it with the `#main` address above. After Unity resolves the package, open Window > Spellbound > Overview. Update any scripts that invoked `Window/Spellbound` directly and recompile callers of `SpellboundWindow.MenuPath`.
 
 Core needs Unity 6000.3 or newer. It depends on the Unity engine and on two of Unity's built-in modules, IMGUI (`com.unity.modules.imgui`) and UI Toolkit (`com.unity.modules.uielements`), so a project that turned either module off gets it back when it installs Core. Nothing else is installed with it.
 
@@ -65,7 +67,7 @@ var run = CoreKit.Operations.Run("mygame time-scale 0.5", OperationCaller.Develo
 Log.Info(run.Result.Text);
 ```
 
-From the editor, Window > Spellbound opens the Operations page, which lists the operation, builds a form for its arguments and runs it. From the Unity command line, when `com.unity.pipeline` is installed:
+In the editor, choose Window > Spellbound > Overview, then select Operations to list the operation, fill in its arguments and run it. From the Unity command line, when `com.unity.pipeline` is installed:
 
 ```bash
 unity command spellbound_run --line "mygame time-scale 0.5"
@@ -274,7 +276,7 @@ More: [Documentation~/testing.md](Documentation~/testing.md).
 
 ## The editor
 
-- Window > Spellbound opens the Spellbound window. Its Operations page lists, fills in and runs every operation; a package adds a page with a class that derives from `WindowPage` and carries `WindowPageAttribute`.
+- Window > Spellbound > Overview opens the Spellbound window. Its Operations page lists, fills in and runs every operation; a package adds a page with a class that derives from `WindowPage` and carries `WindowPageAttribute`.
 - Edit > Project Settings > Spellbound shows one row per settings type in the project, with its package and its assigned asset or the word Defaults.
 - Create > Spellbound makes Core's settings assets: Log Config, Operation Settings, Observation Settings, Intent Ledger Settings, Guard Policy, Editor Look Settings and Package Identity.
 - The inspector of an authored definition shows its report with a Run checks button, and the Log Config inspector writes the log defines with Apply.
