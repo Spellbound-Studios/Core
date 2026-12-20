@@ -2,4 +2,4 @@
 
 using Spellbound.Core.Operations;
 
-[assembly: OperationGroup("core")]
+[assembly: OperationGroup("core", BudgetMilliseconds = 1.0)]

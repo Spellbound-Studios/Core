@@ -126,7 +126,7 @@ namespace Spellbound.Core.Operations {
                 return 0;
             }
 
-            if (HasBlankName(groupAttribute, type.Assembly)) {
+            if (InvalidGroup(groupAttribute, type.Assembly)) {
                 return 0;
             }
 
@@ -187,7 +187,7 @@ namespace Spellbound.Core.Operations {
             foreach (var assembly in marked) {
                 var attribute = assembly.GetCustomAttribute<OperationGroupAttribute>();
 
-                if (HasBlankName(attribute, assembly)) {
+                if (InvalidGroup(attribute, assembly)) {
                     continue;
                 }
 
@@ -203,7 +203,16 @@ namespace Spellbound.Core.Operations {
                               + " is used and " + assembly.GetName().Name + " is skipped.");
                     continue;
                 }
+                else if (!double.IsNaN(attribute.BudgetMilliseconds) && !double.IsNaN(group.BudgetMilliseconds)
+                         && group.BudgetMilliseconds != attribute.BudgetMilliseconds) {
+                    Log.Error("Conflicting budgets for operation group '" + attribute.Name + "': "
+                              + assembly.GetName().Name + " is skipped. Specify the same budget in milliseconds.");
+                    continue;
+                }
                 else {
+                    if (double.IsNaN(group.BudgetMilliseconds))
+                        group.BudgetMilliseconds = attribute.BudgetMilliseconds;
+
                     group.AddAssembly(assembly.GetName().Name);
                     group.Listed |= attribute.Listed;
 
@@ -237,6 +246,7 @@ namespace Spellbound.Core.Operations {
 
         private OperationGroupDescription AddGroup(OperationGroupAttribute attribute, Assembly assembly) {
             var group = new OperationGroupDescription(attribute.Name, attribute.Job, attribute.Listed);
+            group.BudgetMilliseconds = attribute.BudgetMilliseconds;
             group.AddAssembly(assembly.GetName().Name);
             _groups.Add(group);
             return group;
@@ -351,7 +361,13 @@ namespace Spellbound.Core.Operations {
             return new OperationDescription(group, attribute, method, instance, arguments, contextIndex);
         }
 
-        private static bool HasBlankName(OperationGroupAttribute attribute, Assembly assembly) {
+        private static bool InvalidGroup(OperationGroupAttribute attribute, Assembly assembly) {
+            if (attribute.BudgetMilliseconds <= 0 || double.IsInfinity(attribute.BudgetMilliseconds)) {
+                Log.Error("Operation group in " + assembly.GetName().Name
+                          + " was skipped. Specify a positive finite budget in milliseconds or omit it.");
+                return true;
+            }
+
             if (!string.IsNullOrWhiteSpace(attribute.Name)) {
                 return false;
             }

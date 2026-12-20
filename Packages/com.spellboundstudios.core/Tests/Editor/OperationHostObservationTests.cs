@@ -130,6 +130,24 @@ namespace Spellbound.Core.Editor.Tests {
             Assert.IsNotNull(found, "core.operations is not declared");
             Assert.AreEqual(ObservationUnit.Milliseconds, found.Unit);
             Assert.IsTrue(found.HasDefaultBudget, "core.operations has no default budget");
+            Assert.AreEqual(1.0, found.DefaultBudget);
+        }
+
+        [Test]
+        public void APackageCanDeclareItsOwnOperationBudgetBeforeRunningACommand() {
+            var host = new OperationHost();
+            Assert.IsNotNull(host.Catalog.Group("fixturecheck"));
+            var key = ObservationKey.Parse("fixturecheck.operations");
+            foreach (var declaration in CoreKit.Observations.Declared()) {
+                if (declaration.Key != key)
+                    continue;
+
+                Assert.AreEqual(ObservationUnit.Milliseconds, declaration.Unit);
+                Assert.AreEqual(2.5, declaration.DefaultBudget);
+                return;
+            }
+
+            Assert.Fail("The host did not declare fixturecheck.operations.");
         }
 
         [Test]

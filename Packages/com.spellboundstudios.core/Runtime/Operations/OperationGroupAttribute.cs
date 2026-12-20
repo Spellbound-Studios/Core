@@ -8,6 +8,7 @@ namespace Spellbound.Core.Operations {
         public string Name { get; }
         public string Job { get; }
         public bool Listed { get; set; } = true;
+        public double BudgetMilliseconds { get; set; } = double.NaN;
 
         public OperationGroupAttribute(string name) : this(name, null) { }
 

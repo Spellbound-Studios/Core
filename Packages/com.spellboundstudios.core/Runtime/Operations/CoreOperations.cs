@@ -5,7 +5,8 @@ using Spellbound.Core.Operations;
 using UnityEngine;
 
 [assembly: OperationGroup("core",
-    "Gives every package one vocabulary: how to log, pack bytes, identify a thing, roll from a seeded stream, count steps of time, place a pose in a reference frame, measure a cost against a budget, declare an operation, and validate what a designer or an agent authors.")]
+    "Gives every package one vocabulary: how to log, pack bytes, identify a thing, roll from a seeded stream, count steps of time, place a pose in a reference frame, measure a cost against a budget, declare an operation, and validate what a designer or an agent authors.",
+    BudgetMilliseconds = 1.0)]
 
 namespace Spellbound.Core.Operations {
     public static class CoreOperations {

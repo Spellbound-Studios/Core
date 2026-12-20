@@ -66,7 +66,7 @@ namespace Spellbound.Core.Operations {
             _settingsLoader = settingsLoader;
 
             foreach (var group in Catalog.Groups) {
-                GroupObservations(group.Name);
+                GroupObservations(group.Name, group);
             }
 
             if (settingsLoader == null) {
@@ -808,12 +808,13 @@ namespace Spellbound.Core.Operations {
             }
         }
 
-        private OperationGroupObservations GroupObservations(string group) {
+        private OperationGroupObservations GroupObservations(string group, OperationGroupDescription definition = null) {
             if (_groupObservations.TryGetValue(group, out var observations)) {
                 return observations;
             }
 
-            observations = OperationGroupObservations.Declare(group);
+            definition ??= Catalog.Group(group);
+            observations = OperationGroupObservations.Declare(group, definition?.BudgetMilliseconds ?? double.NaN);
             _groupObservations[group] = observations;
             return observations;
         }
