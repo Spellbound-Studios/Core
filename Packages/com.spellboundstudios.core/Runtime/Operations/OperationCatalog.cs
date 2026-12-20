@@ -226,9 +226,10 @@ namespace Spellbound.Core.Operations {
                 _installed ??= CoreKit.Operations?.Catalog ?? new OperationCatalog();
             }
 
-            var installed = _installed?.Group(attribute.Name);
-            var budget = group?.BudgetMilliseconds ?? installed?.BudgetMilliseconds ?? double.NaN;
-            if (!double.IsNaN(attribute.BudgetMilliseconds) && (installed != null || !double.IsNaN(budget))
+            var declared = _installed?.Group(attribute.Name)?.BudgetMilliseconds
+                           ?? OperationGroupObservations.DeclaredBudget(attribute.Name);
+            var budget = declared ?? group?.BudgetMilliseconds ?? double.NaN;
+            if (!double.IsNaN(attribute.BudgetMilliseconds) && (declared.HasValue || !double.IsNaN(budget))
                 && budget != attribute.BudgetMilliseconds) {
                 Log.Error("Conflicting budgets for operation group '" + attribute.Name + "': "
                           + assembly.GetName().Name + " is skipped. Specify the same budget in milliseconds.");

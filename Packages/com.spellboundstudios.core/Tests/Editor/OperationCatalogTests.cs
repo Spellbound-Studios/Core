@@ -58,6 +58,46 @@ namespace Spellbound.Core.Editor.Tests {
         }
 
         [Test]
+        public void ASecondHostRejectsALateBudgetForAnAlreadyDeclaredDynamicGroup() {
+            const string group = "latebudget";
+            var first = DynamicOperations.Assembly("Alpha.Unbudgeted", group, null, "first");
+            var late = DynamicOperations.BudgetedInstance("Zeta.Late", 2.5, group);
+            var original = new OperationHost(new OperationCatalog(() => new[] { first }), null);
+            var combined = new OperationCatalog(() => new[] { first, late.Assembly });
+            var second = new OperationHost(combined, null);
+            Assert.IsNotNull(original.Catalog.Describe(group, "first"));
+            Assert.IsNotNull(second.Catalog.Describe(group, "first"));
+            Assert.AreEqual(0, combined.Register(Activator.CreateInstance(late)));
+            Assert.IsFalse(ObservationRegistry.Find(ObservationKey.Parse(group + ".operations")).HasDefaultBudget);
+        }
+
+        [Test]
+        public void APreloadedCatalogCannotReplaceAnotherHostsDurationDeclaration() {
+            var group = "preloadedbudget" + Guid.NewGuid().ToString("N");
+            var first = DynamicOperations.Assembly("Alpha.Preloaded", group, null, "first");
+            var late = DynamicOperations.BudgetedInstance("Zeta.Preloaded", 2.5, group);
+            var catalog = new OperationCatalog(() => new[] { late.Assembly });
+            Assert.AreEqual(2.5, catalog.Group(group).BudgetMilliseconds);
+            var original = new OperationHost(new OperationCatalog(() => new[] { first }), null);
+            Assert.IsNotNull(original.Catalog.Describe(group, "first"));
+            Assert.DoesNotThrow(() => new OperationHost(catalog, null));
+            Assert.AreEqual(1, _recording.CountOf(LogLevel.Error));
+            Assert.IsFalse(ObservationRegistry.Find(ObservationKey.Parse(group + ".operations")).HasDefaultBudget);
+        }
+
+        [Test]
+        public void AFilteredDynamicGroupInheritsTheFirstHostsBudget() {
+            const string group = "dynamicbudget";
+            var first = DynamicOperations.BudgetedInstance("Alpha.Budgeted", 2.5, group);
+            var extension = DynamicOperations.Assembly("Zeta.Unbudgeted", group, null, "extra");
+            var original = new OperationHost(new OperationCatalog(() => new[] { first.Assembly }), null);
+            var filtered = new OperationHost(new OperationCatalog(() => new[] { extension }), null);
+            Assert.AreEqual(2.5, original.Catalog.Group(group).BudgetMilliseconds);
+            Assert.AreEqual(2.5, filtered.Catalog.Group(group).BudgetMilliseconds);
+            Assert.IsNotNull(filtered.Catalog.Describe(group, "extra"));
+        }
+
+        [Test]
         public void AFilteredCatalogCannotReplaceAnInstalledGroupsAbsentBudget() {
             var type = DynamicOperations.BudgetedInstance("Zeta.FixtureBudget", 2.5, "fixture");
             var catalog = new OperationCatalog(() => new[] { type.Assembly });
