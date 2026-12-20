@@ -47,6 +47,45 @@ namespace Spellbound.Core.Editor.Tests {
         }
 
         [Test]
+        public void FilteredHostsShareTheInstalledGroupsBudget() {
+            var extension = DynamicOperations.Assembly("Zeta.BudgetExtension", "core", null, "extension");
+            var filtered = new OperationCatalog(() => new[] { extension });
+            var combined = new OperationCatalog(() => new[] { Core, extension });
+            var host = new OperationHost(filtered, null);
+            Assert.IsNull(host.Catalog.Describe("core", "help"));
+            Assert.DoesNotThrow(() => new OperationHost(combined, null));
+            Assert.AreEqual(1.0, ObservationRegistry.Find(ObservationKey.Parse("core.operations")).DefaultBudget);
+        }
+
+        [Test]
+        public void AFilteredCatalogCannotReplaceAnInstalledGroupsAbsentBudget() {
+            var type = DynamicOperations.BudgetedInstance("Zeta.FixtureBudget", 2.5, "fixture");
+            var catalog = new OperationCatalog(() => new[] { type.Assembly });
+            Assert.IsNull(catalog.Group("fixture"));
+            Assert.AreEqual(0, catalog.Register(Activator.CreateInstance(type)));
+        }
+
+        [Test]
+        public void AConflictingAssemblyCannotRegisterInstanceOperations() {
+            var type = DynamicOperations.BudgetedInstance("Zeta.BudgetConflict", 2.5);
+            var catalog = new OperationCatalog(() => new[] { Core, type.Assembly });
+            Assert.AreEqual(1, catalog.Group("core").Assemblies.Count);
+            Assert.AreEqual(0, catalog.Register(Activator.CreateInstance(type)));
+            Assert.IsNull(catalog.Describe("core", "extra"));
+        }
+
+        [TestCase(double.NaN)]
+        [TestCase(double.PositiveInfinity)]
+        [TestCase(0.0)]
+        [TestCase(-1.0)]
+        public void AnExplicitBudgetMustBePositiveAndFinite(double budget) {
+            var type = DynamicOperations.BudgetedInstance("Zeta.InvalidBudget", budget, "invalidbudget");
+            var catalog = new OperationCatalog(() => new[] { type.Assembly });
+            Assert.IsNull(catalog.Group("invalidbudget"));
+            Assert.AreEqual(1, _recording.CountOf(LogLevel.Error));
+        }
+
+        [Test]
         public void ASecondAssemblyWithoutAJobMergesIntoTheGroup() {
             var catalog = new OperationCatalog(() => new[] { Fixture, Second });
             var group = catalog.Group("fixture");
@@ -434,6 +473,15 @@ namespace Spellbound.Core.Editor.Tests {
                 generator.Emit(OpCodes.Ret);
                 type.CreateType();
                 return builder;
+            }
+
+            public static Type BudgetedInstance(string assemblyName, double budget, string group = "core") {
+                var builder = NewAssembly(assemblyName);
+                var property = typeof(OperationGroupAttribute)
+                    .GetProperty(nameof(OperationGroupAttribute.BudgetMilliseconds));
+                builder.SetCustomAttribute(new CustomAttributeBuilder(GroupConstructor, new object[] { group, null },
+                    new[] { property }, new object[] { budget }));
+                return DefineInstanceType(builder, assemblyName, "extra");
             }
 
             public static Type InstanceType(string assemblyName, string group, string operationName) {

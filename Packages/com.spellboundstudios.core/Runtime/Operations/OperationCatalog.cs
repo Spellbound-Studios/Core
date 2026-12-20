@@ -13,6 +13,7 @@ namespace Spellbound.Core.Operations {
         private const BindingFlags InstanceOperations = BindingFlags.Public | BindingFlags.Instance;
 
         private readonly Func<IEnumerable<Assembly>> _assemblySource;
+        private OperationCatalog _installed;
         private readonly List<OperationGroupDescription> _groups = new List<OperationGroupDescription>();
         private readonly Dictionary<uint, OperationDescription> _byIdentifier =
             new Dictionary<uint, OperationDescription>();
@@ -126,11 +127,11 @@ namespace Spellbound.Core.Operations {
                 return 0;
             }
 
-            if (InvalidGroup(groupAttribute, type.Assembly)) {
+            var group = IncludeGroup(groupAttribute, type.Assembly);
+            if (group == null) {
                 return 0;
             }
 
-            var group = Group(groupAttribute.Name) ?? AddGroup(groupAttribute, type.Assembly);
             var added = new List<OperationDescription>();
 
             foreach (var method in SortedMethods(type.GetMethods(InstanceOperations))) {
@@ -187,38 +188,9 @@ namespace Spellbound.Core.Operations {
             foreach (var assembly in marked) {
                 var attribute = assembly.GetCustomAttribute<OperationGroupAttribute>();
 
-                if (InvalidGroup(attribute, assembly)) {
-                    continue;
-                }
-
-                var group = Group(attribute.Name);
-
+                var group = IncludeGroup(attribute, assembly);
                 if (group == null) {
-                    group = AddGroup(attribute, assembly);
-                }
-                else if (!string.IsNullOrWhiteSpace(attribute.Job) && !string.IsNullOrWhiteSpace(group.Job)
-                         && !string.Equals(attribute.Job, group.Job, StringComparison.Ordinal)) {
-                    Log.Error("Two operation groups are named '" + attribute.Name + "': "
-                              + string.Join(", ", group.Assemblies)
-                              + " is used and " + assembly.GetName().Name + " is skipped.");
                     continue;
-                }
-                else if (!double.IsNaN(attribute.BudgetMilliseconds) && !double.IsNaN(group.BudgetMilliseconds)
-                         && group.BudgetMilliseconds != attribute.BudgetMilliseconds) {
-                    Log.Error("Conflicting budgets for operation group '" + attribute.Name + "': "
-                              + assembly.GetName().Name + " is skipped. Specify the same budget in milliseconds.");
-                    continue;
-                }
-                else {
-                    if (double.IsNaN(group.BudgetMilliseconds))
-                        group.BudgetMilliseconds = attribute.BudgetMilliseconds;
-
-                    group.AddAssembly(assembly.GetName().Name);
-                    group.Listed |= attribute.Listed;
-
-                    if (string.IsNullOrWhiteSpace(group.Job)) {
-                        group.Job = attribute.Job;
-                    }
                 }
 
                 foreach (var type in SortedTypes(assembly)) {
@@ -244,11 +216,45 @@ namespace Spellbound.Core.Operations {
             LoadMilliseconds = watch.Elapsed.TotalMilliseconds;
         }
 
-        private OperationGroupDescription AddGroup(OperationGroupAttribute attribute, Assembly assembly) {
-            var group = new OperationGroupDescription(attribute.Name, attribute.Job, attribute.Listed);
-            group.BudgetMilliseconds = attribute.BudgetMilliseconds;
+        private OperationGroupDescription IncludeGroup(OperationGroupAttribute attribute, Assembly assembly) {
+            if (InvalidGroup(attribute, assembly)) {
+                return null;
+            }
+
+            var group = Group(attribute.Name);
+            if (group == null && _assemblySource != null) {
+                _installed ??= CoreKit.Operations?.Catalog ?? new OperationCatalog();
+            }
+
+            var installed = _installed?.Group(attribute.Name);
+            var budget = group?.BudgetMilliseconds ?? installed?.BudgetMilliseconds ?? double.NaN;
+            if (!double.IsNaN(attribute.BudgetMilliseconds) && (installed != null || !double.IsNaN(budget))
+                && budget != attribute.BudgetMilliseconds) {
+                Log.Error("Conflicting budgets for operation group '" + attribute.Name + "': "
+                          + assembly.GetName().Name + " is skipped. Specify the same budget in milliseconds.");
+                return null;
+            }
+
+            if (group == null) {
+                group = new OperationGroupDescription(attribute.Name, attribute.Job, attribute.Listed);
+                _groups.Add(group);
+            }
+            else if (!string.IsNullOrWhiteSpace(attribute.Job) && !string.IsNullOrWhiteSpace(group.Job)
+                     && !string.Equals(attribute.Job, group.Job, StringComparison.Ordinal)) {
+                Log.Error("Two operation groups are named '" + attribute.Name + "': "
+                          + string.Join(", ", group.Assemblies)
+                          + " is used and " + assembly.GetName().Name + " is skipped.");
+                return null;
+            }
+
+            group.BudgetMilliseconds = double.IsNaN(budget) ? attribute.BudgetMilliseconds : budget;
+
+            if (string.IsNullOrWhiteSpace(group.Job)) {
+                group.Job = attribute.Job;
+            }
+
+            group.Listed |= attribute.Listed;
             group.AddAssembly(assembly.GetName().Name);
-            _groups.Add(group);
             return group;
         }
 
@@ -362,7 +368,7 @@ namespace Spellbound.Core.Operations {
         }
 
         private static bool InvalidGroup(OperationGroupAttribute attribute, Assembly assembly) {
-            if (attribute.BudgetMilliseconds <= 0 || double.IsInfinity(attribute.BudgetMilliseconds)) {
+            if (attribute.HasInvalidBudget) {
                 Log.Error("Operation group in " + assembly.GetName().Name
                           + " was skipped. Specify a positive finite budget in milliseconds or omit it.");
                 return true;
