@@ -9,7 +9,10 @@ The type to reach first is `OperationAttribute`, written `[Operation]`, in `Spel
 Set `[assembly: OperationGroup("mygame", "Commands for my game.", BudgetMilliseconds = 2.5)]`
 to give `mygame.operations` a default time budget per command. Use a positive finite number.
 Omit the property for no default. Assemblies sharing one group must agree on the budget if they
-specify one. Each world can override it through `ObservationContext.SetBudget`.
+specify one. Filtering a catalog limits its commands but keeps the installed group's budget.
+For dynamically generated groups, the first host fixes the default, including an omitted budget.
+Later catalogs reject conflicting assemblies, including instance registrations. Each world can override the budget
+through `ObservationContext.SetBudget`.
 
 Name your group once, on your assembly, with `[assembly: OperationGroup(name, job)]`. Then mark a public static method on a static class with `[Operation(name, description, effect)]`, and describe each parameter with `[Argument(description)]`. The class may be public, internal or nested and private, because a line reaches an operation by its name and never by its class. A parameter of type `OperationContext` is filled in by the host and is not part of the line.
 
