@@ -1,3 +1,9 @@
+## [3.4.2] - 2026-12-20
+
+### Fixes
+
+* **core:** move Overview into the shared Window/Spellbound folder ([504d23b](https://github.com/Spellbound-Studios/Core/commit/504d23b115c3251ec8df90fbb7074d580a621245))
+
 ## [3.4.1] - 2026-12-20
 
 ### Fixes
