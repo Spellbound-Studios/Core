@@ -1,0 +1,146 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using Spellbound.Core.Registries;
+using Spellbound.Core.StableIds;
+using UnityEditor;
+using UnityEngine;
+using Object = UnityEngine.Object;
+
+namespace Spellbound.Core.Authoring.Editor {
+    internal sealed class OwnedDefinitionAssets : IDisposable {
+        private readonly Dictionary<Object, Object> _objects = new();
+        private readonly Dictionary<StableId, StableId> _identities = new();
+        private readonly List<ScriptableObject> _expected = new();
+        private string _path;
+        private byte[] _before;
+        private DateTime _written;
+
+        internal static void RemapIdentities(Object asset, Dictionary<StableId, StableId> identities,
+            Dictionary<Object, Object> objects = null) {
+            using var serialized = new SerializedObject(asset);
+            var property = serialized.GetIterator();
+            var descend = true;
+            var visited = new HashSet<long>();
+            while (property.Next(descend)) {
+                descend = property.propertyType != SerializedPropertyType.String;
+                if (property.propertyType == SerializedPropertyType.ManagedReference)
+                    descend = visited.Add(property.managedReferenceId);
+                if (property.propertyType == SerializedPropertyType.ObjectReference && objects != null) {
+                    var reference = property.objectReferenceValue;
+                    if (reference != null && objects.TryGetValue(reference, out var replacement))
+                        property.objectReferenceValue = replacement;
+                }
+                else if (property.propertyType == SerializedPropertyType.Generic && !property.isArray &&
+                         property.type == nameof(StableId) && property.boxedValue is StableId id) {
+                    descend = false;
+                    if (identities.TryGetValue(id, out var replacement))
+                        property.boxedValue = replacement;
+                }
+            }
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static Dictionary<ulong, StableIdAsset> Parts(ScriptableObject owner) {
+            var parts = new Dictionary<ulong, StableIdAsset>();
+            foreach (var part in AssetDatabase.LoadAllAssetsAtPath(AssetDatabase.GetAssetPath(owner))) {
+                if (part != owner)
+                    parts.Add(GlobalObjectId.GetGlobalObjectIdSlow(part).targetObjectId, (StableIdAsset)part);
+            }
+            return parts;
+        }
+
+        internal static ScriptableObject Revise(string path, string revisionPath) {
+            if (!AssetDatabase.CopyAsset(path, revisionPath))
+                throw new InvalidOperationException("Could not copy the owned assets of " + path);
+            try {
+                AssetDatabase.ImportAsset(revisionPath, ImportAssetOptions.ForceUpdate);
+                var revision = (ScriptableObject)AssetDatabase.LoadMainAssetAtPath(revisionPath);
+                var original = (ScriptableObject)AssetDatabase.LoadMainAssetAtPath(path);
+                if (revision is StableIdAsset owner && owner.Id == ((StableIdAsset)original).Id)
+                    throw new InvalidOperationException("Could not isolate the revision of " + original.name);
+                var parts = Parts(revision);
+                foreach (var pair in Parts(original)) {
+                    if (!parts.TryGetValue(pair.Key, out var copy) || copy.Id == pair.Value.Id)
+                        throw new InvalidOperationException("Could not isolate the revision of " + pair.Value.name);
+                }
+                return revision;
+            }
+            catch {
+                AssetDatabase.DeleteAsset(revisionPath);
+                throw;
+            }
+        }
+
+        internal void Apply(ScriptableObject revision, ScriptableObject original) {
+            var sources = Parts(revision);
+            var targets = Parts(original);
+            foreach (var pair in targets) {
+                if (!sources.TryGetValue(pair.Key, out var part) || part.GetType() != pair.Value.GetType())
+                    throw new InvalidOperationException("Missing or replaced owned asset: " + pair.Value.name);
+            }
+            _path = AssetDatabase.GetAssetPath(original);
+            var file = FileUtil.GetPhysicalPath(_path);
+            _written = File.GetLastWriteTimeUtc(file);
+            _before = File.ReadAllBytes(file);
+            _objects.Add(revision, original);
+            if (revision is StableIdAsset from && original is StableIdAsset to)
+                _identities.Add(from.Id, to.Id);
+            foreach (var pair in sources) {
+                var source = pair.Value;
+                if (!targets.TryGetValue(pair.Key, out var target)) {
+                    target = (StableIdAsset)ScriptableObject.CreateInstance(source.GetType());
+                    target.AssignId(StableId.Mint());
+                    AssetDatabase.AddObjectToAsset(target, original);
+                }
+                _objects.Add(source, target);
+                _identities.Add(source.Id, target.Id);
+            }
+            foreach (var pair in _objects) {
+                var source = (ScriptableObject)pair.Key;
+                var target = (ScriptableObject)pair.Value;
+                var expected = ScriptableObject.CreateInstance(source.GetType());
+                _expected.Add(expected);
+                EditorUtility.CopySerialized(source, expected);
+                if (source == revision)
+                    expected.name = original.name;
+                RemapIdentities(expected, _identities, _objects);
+                EditorUtility.CopySerialized(expected, target);
+                EditorUtility.SetDirty(target);
+            }
+        }
+
+        internal string Difference(ScriptableObject original) {
+            var saved = new Dictionary<StableId, StableIdAsset>();
+            foreach (var part in Parts(original).Values)
+                saved.Add(part.Id, part);
+            foreach (var expected in _expected) {
+                Object target = original;
+                if (expected != _expected[0]) {
+                    if (!saved.TryGetValue(((StableIdAsset)expected).Id, out var part))
+                        return expected.name;
+                    target = part;
+                }
+                if (target.name != expected.name)
+                    return expected.name;
+                var difference = DefinitionDrafts.DifferingProperty(expected, target);
+                if (difference != null)
+                    return expected.name + "." + difference;
+            }
+            return null;
+        }
+
+        internal void Accept() => _before = null;
+
+        public void Dispose() {
+            foreach (var expected in _expected)
+                Object.DestroyImmediate(expected);
+            if (_before == null)
+                return;
+            var file = FileUtil.GetPhysicalPath(_path);
+            File.WriteAllBytes(file, _before);
+            File.SetLastWriteTimeUtc(file, _written);
+            AssetDatabase.ImportAsset(_path, ImportAssetOptions.ForceUpdate);
+        }
+    }
+}

@@ -126,13 +126,17 @@ namespace Spellbound.Core.Authoring.Editor {
                 var identity = GlobalObjectId.GetGlobalObjectIdSlow(asset);
                 var baseline = Fingerprint(path, identity);
                 ProjectPaths.EnsureFolder(Folder(settings));
-                revision = ScriptableObject.CreateInstance(asset.GetType());
-                EditorUtility.CopySerialized(asset, revision);
-                revision.name = Path.GetFileNameWithoutExtension(revisionPath);
-                if (revision is StableIdAsset independent)
-                    independent.AssignId(StableId.Mint());
-
-                CreateAsset(revision, revisionPath);
+                if (AssetDatabase.LoadAllAssetsAtPath(path).Length > 1) {
+                    revision = OwnedDefinitionAssets.Revise(path, revisionPath);
+                }
+                else {
+                    revision = ScriptableObject.CreateInstance(asset.GetType());
+                    EditorUtility.CopySerialized(asset, revision);
+                    revision.name = Path.GetFileNameWithoutExtension(revisionPath);
+                    if (revision is StableIdAsset independent)
+                        independent.AssignId(StableId.Mint());
+                    CreateAsset(revision, revisionPath);
+                }
                 AssetDatabase.SetLabels(revision, new[] { RevisionLabel, identity.ToString(), baseline });
                 var problem = ResolveOriginal(revision, settings, out var resolved);
                 if (problem != null || resolved != path)
@@ -236,6 +240,10 @@ namespace Spellbound.Core.Authoring.Editor {
                 return path + " is not a main asset";
             if (EditorUtility.IsDirty(asset))
                 return path + " has unsaved edits; save or revert them first";
+            foreach (var part in AssetDatabase.LoadAllAssetsAtPath(path)) {
+                if (part != null && EditorUtility.IsDirty(part))
+                    return path + " has unsaved edits to " + part.name + "; save or revert them first";
+            }
             if (IsInImmutablePackage(path))
                 return path + " is in an immutable package";
             var file = FileUtil.GetPhysicalPath(path);
@@ -418,20 +426,24 @@ namespace Spellbound.Core.Authoring.Editor {
             if (refusal != null)
                 return false;
 
-            var pending = EditorUtility.IsDirty(revision);
             SaveTarget(revision, path);
-            if (pending) {
-                refusal = ResolveOriginal(revision, settings, out originalPath);
-                if (refusal != null)
-                    return false;
-            }
+            refusal = ResolveOriginal(revision, settings, out originalPath);
+            if (refusal != null)
+                return false;
 
             var original = AssetDatabase.LoadMainAssetAtPath(originalPath) as ScriptableObject;
             var originalName = original.name;
             var originalId = (original as StableIdAsset)?.Id;
             var identity = GlobalObjectId.GetGlobalObjectIdSlow(original);
             approvedPath = originalPath;
-            CopyKeepingTheOriginalsId(revision, original);
+            using var owned = AssetDatabase.LoadAllAssetsAtPath(path).Length > 1 ||
+                              AssetDatabase.LoadAllAssetsAtPath(originalPath).Length > 1
+                ? new OwnedDefinitionAssets()
+                : null;
+            if (owned != null)
+                owned.Apply(revision, original);
+            else
+                CopyKeepingTheOriginalsId(revision, original);
             original.name = originalName;
             EditorUtility.SetDirty(original);
             SaveTarget(original, originalPath);
@@ -440,7 +452,7 @@ namespace Spellbound.Core.Authoring.Editor {
             var differing = saved == null || !GlobalObjectId.GetGlobalObjectIdSlow(saved).Equals(identity)
                                           || (saved as StableIdAsset)?.Id != originalId
                 ? "the original identity"
-                : DifferingProperty(revision, saved);
+                : owned != null ? owned.Difference((ScriptableObject)saved) : DifferingProperty(revision, saved);
 
             if (differing != null) {
                 approvedPath = null;
@@ -451,9 +463,11 @@ namespace Spellbound.Core.Authoring.Editor {
 
             if (!AssetDatabase.DeleteAsset(path)) {
                 approvedPath = null;
-                refusal = originalPath + " was updated but could not remove " + path;
+                refusal = owned == null ? originalPath + " was updated but could not remove " + path
+                    : originalPath + " was restored because approval could not remove " + path;
                 return false;
             }
+            owned?.Accept();
             DefinitionReportCache.Forget(path);
             DefinitionReportCache.Forget(originalPath);
             return true;
@@ -502,20 +516,28 @@ namespace Spellbound.Core.Authoring.Editor {
         }
 
         internal static string SubAssetRefusal(string path) {
-            var subAssets = AssetDatabase.LoadAllAssetRepresentationsAtPath(path);
+            var subAssets = AssetDatabase.LoadAllAssetsAtPath(path);
 
             if (subAssets.Length == 0) {
                 return null;
             }
 
             var names = new List<string>();
+            var ids = new HashSet<StableId>();
+            var owner = AssetDatabase.LoadMainAssetAtPath(path);
+            if (owner is StableIdAsset stable)
+                ids.Add(stable.Id);
 
             foreach (var subAsset in subAssets) {
+                if (subAsset == owner)
+                    continue;
+                if (subAsset is StableIdAsset part && !part.Id.IsNone && ids.Add(part.Id))
+                    continue;
                 names.Add(subAsset != null ? subAsset.name : "a missing object");
             }
 
-            return path + " holds sub-assets (" + string.Join(", ", names)
-                   + "); a definition is revised and approved as one object";
+            return names.Count == 0 ? null : path + " holds unsupported sub-assets (" + string.Join(", ", names)
+                   + "); each owned part needs a distinct stable identity";
         }
 
         private static DefinitionValidationRunner RunnerFor(OperationSettings settings) {

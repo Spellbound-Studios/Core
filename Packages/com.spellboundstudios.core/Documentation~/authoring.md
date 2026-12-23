@@ -75,7 +75,9 @@ The Unity command line holds `developer` only, unless a person on that machine g
 
 ## Limits
 
-- `core revise` copies one definition with its own fields. A definition it references is revised on its own, and an asset with sub-assets is refused.
+- `core revise` copies the definition and its owned `StableIdAsset` sub-assets. Each part must have a distinct stable ID. Other sub-assets are refused. A referenced definition stored in another file is revised separately.
+- A revision has independent parts. You can rename, reorder and add parts. Approval updates existing parts in place so their Unity references and stable IDs survive. Removing or replacing an original part is refused. To cancel, delete the draft. If the original or one of its parts has unsaved changes, save or revert those changes before revising.
+- Duplicating a definition assigns fresh identities. References stored as `StableId` fields that point to parts inside the asset follow their copies. References to other files stay external.
 - A stored key the type no longer has is reported as `core.unknown-key`; a renamed field is authored again under its new name.
 - While a person edits, the inspector waits until the definition is still, then runs only the checks that run while editing. A check slower than the check budget moves to the save for the rest of the editor session.
 - Every path an authoring operation writes is under Assets or Library/Spellbound.

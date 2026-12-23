@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
+using Spellbound.Core.Authoring;
 using Spellbound.Core.Authoring.Editor;
 using Spellbound.Core.Logging;
 using Spellbound.Core.StableIds;
@@ -48,8 +49,30 @@ namespace Spellbound.Core.Registries.Editor {
             var recordWasRead = _isRead;
             var arrivedNew = new HashSet<AssetObject>();
 
-            foreach (var asset in arriving)
+            Dictionary<string, Dictionary<StableId, StableId>> replacements = null;
+            foreach (var asset in arriving) {
+                var previous = asset.Id;
                 Settle(asset, recordWasRead, arrivedNew);
+                if (previous.IsNone || previous == asset.Id)
+                    continue;
+                var path = AssetDatabase.GetAssetPath(asset);
+                replacements ??= new Dictionary<string, Dictionary<StableId, StableId>>();
+                if (!replacements.TryGetValue(path, out var ids))
+                    replacements.Add(path, ids = new Dictionary<StableId, StableId>());
+                ids[previous] = asset.Id;
+            }
+
+            if (replacements != null) {
+                foreach (var pair in replacements) {
+                    var main = AssetDatabase.LoadMainAssetAtPath(pair.Key);
+                    if (main is not IAuthoredDefinition || AssetDatabase.LoadAllAssetsAtPath(pair.Key).Length < 2)
+                        continue;
+                    foreach (var item in AssetDatabase.LoadAllAssetsAtPath(pair.Key)) {
+                        if (item == main || item is StableIdAsset)
+                            OwnedDefinitionAssets.RemapIdentities(item, pair.Value);
+                    }
+                }
+            }
 
             WriteUnwritten();
             WriteSession();

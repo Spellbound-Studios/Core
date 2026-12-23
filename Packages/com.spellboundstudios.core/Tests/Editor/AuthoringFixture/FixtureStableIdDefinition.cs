@@ -10,6 +10,7 @@ namespace Spellbound.Core.Editor.Tests.AuthoringFixture {
         public string title;
         public int threshold;
         [HideInInspector] public StableId[] rowIds;
+        public FixturePart[] parts = System.Array.Empty<FixturePart>();
 
         public void Validate(ValidationReport report) { }
     }

@@ -339,6 +339,150 @@ namespace Spellbound.Core.Editor.Tests {
             StringAssert.Contains(AssetDatabase.GetAssetPath(second), refusal);
         }
 
+        private FixtureStableIdDefinition CreateAssembly() {
+            var original = ScriptableObject.CreateInstance<FixtureStableIdDefinition>();
+            original.title = "original";
+            AssetDatabase.CreateAsset(original, _folder.Path + "/Assembly.asset");
+            SaveParts(original);
+            return original;
+        }
+
+        private static FixturePart AddPart(FixtureStableIdDefinition owner, string name) {
+            var part = Spellbound.Core.Registries.StableIdAsset.Create<FixturePart>(StableId.Mint());
+            part.name = name;
+            AssetDatabase.AddObjectToAsset(part, owner);
+            owner.parts = owner.parts.Append(part).ToArray();
+            EditorUtility.SetDirty(owner);
+            EditorUtility.SetDirty(part);
+            return part;
+        }
+
+        private static void SaveParts(FixtureStableIdDefinition owner) {
+            var parent = AddPart(owner, "Parent");
+            var child = AddPart(owner, "Child");
+            child.related = parent;
+            child.parent = parent.Id;
+            owner.rowIds = new[] { parent.Id, child.Id, StableId.Mint() };
+            AssetDatabase.SaveAssets();
+            AssetDatabase.ImportAsset(AssetDatabase.GetAssetPath(owner), ImportAssetOptions.ForceUpdate);
+        }
+
+        [Test]
+        public void DuplicatedPartsKeepTheirReferencesInsideTheCopy() {
+            var original = CreateAssembly();
+            var path = _folder.Path + "/Copy.asset";
+            Assert.IsTrue(AssetDatabase.CopyAsset(AssetDatabase.GetAssetPath(original), path));
+            AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
+            var copy = AssetDatabase.LoadAssetAtPath<FixtureStableIdDefinition>(path);
+            Assert.AreNotEqual(original.Id, copy.Id);
+            CollectionAssert.AreEqual(new[] { copy.parts[0].Id, copy.parts[1].Id, original.rowIds[2] }, copy.rowIds);
+            Assert.AreNotEqual(original.parts[0].Id, copy.parts[0].Id);
+            Assert.AreEqual(copy.parts[0].Id, copy.parts[1].parent);
+            Assert.AreSame(copy.parts[0], copy.parts[1].related);
+            Assert.AreEqual(original.parts[0].Id, original.parts[1].parent);
+        }
+
+        [Test]
+        public void ApprovingOwnedPartsKeepsOriginalIdentitiesAfterReorderingAndAdding() {
+            var draft = DefinitionDrafts.Create<FixtureStableIdDefinition>("Assembly", value => value.title = "assembly",
+                _settings);
+            SaveParts(draft.Definition);
+            var parent = draft.Definition.parts[0];
+            var child = draft.Definition.parts[1];
+            var id = parent.Id;
+            Assert.IsTrue(DefinitionDrafts.TryApprove(draft.Asset, _folder.Path + "/Content", _settings,
+                out var path, out var refusal), refusal);
+            var original = AssetDatabase.LoadAssetAtPath<FixtureStableIdDefinition>(path);
+            var revision = DefinitionDrafts.Revise(original, _settings, out refusal);
+            Assert.IsNotNull(revision, refusal);
+            var edited = (FixtureStableIdDefinition)revision.Asset;
+            Assert.AreNotEqual(id, edited.parts[0].Id);
+            Assert.AreEqual(edited.parts[0].Id, edited.parts[1].parent);
+            Assert.AreSame(edited.parts[0], edited.parts[1].related);
+            edited.parts[0].name = "Renamed";
+            EditorUtility.SetDirty(edited.parts[0]);
+            System.Array.Reverse(edited.parts);
+            var added = AddPart(edited, "Added");
+            added.related = edited.parts[1];
+            added.parent = edited.parts[1].Id;
+            Assert.AreEqual("Parent", parent.name);
+            Assert.IsTrue(DefinitionDrafts.TryApprove(edited, null, _settings, out _, out refusal), refusal);
+            var saved = AssetDatabase.LoadAssetAtPath<FixtureStableIdDefinition>(path);
+            Assert.AreEqual(3, saved.parts.Length);
+            Assert.AreEqual(id, saved.rowIds[0]);
+            Assert.AreSame(child, saved.parts[0]);
+            Assert.AreSame(parent, saved.parts[1]);
+            Assert.AreEqual("Renamed", parent.name);
+            Assert.AreEqual(id, parent.Id);
+            Assert.AreEqual(id, child.parent);
+            Assert.AreEqual(id, saved.parts[2].parent);
+            Assert.AreSame(parent, saved.parts[2].related);
+            Assert.AreEqual(path, AssetDatabase.GetAssetPath(saved.parts[2]));
+        }
+
+        [Test]
+        public void FailedOwnedApprovalRestoresTheWholeFileAndAllowsRetry() {
+            var original = CreateAssembly();
+            var before = DiskHash(original);
+            var parent = original.parts[0];
+            var draft = DefinitionDrafts.Revise(original, _settings, out var refusal);
+            Assert.NotNull(draft, refusal);
+            var edited = (FixtureStableIdDefinition)draft.Asset;
+            edited.title = "proposal";
+            edited.parts[0].name = "Proposed";
+            EditorUtility.SetDirty(edited.parts[0]);
+            AddPart(edited, "Extra");
+            RevisionDeletion.BlockedPath = draft.Path;
+            try {
+                Assert.IsFalse(DefinitionDrafts.TryApprove(edited, null, _settings, out _, out refusal));
+                StringAssert.Contains("restored", refusal);
+                Assert.AreEqual(before, DiskHash(original));
+                Assert.AreEqual("original", original.title);
+                Assert.AreSame(parent, original.parts[0]);
+                Assert.AreEqual("Parent", parent.name);
+                Assert.AreEqual(2, AssetDatabase.LoadAllAssetRepresentationsAtPath(
+                    AssetDatabase.GetAssetPath(original)).Length);
+            }
+            finally {
+                RevisionDeletion.BlockedPath = null;
+            }
+            Assert.IsTrue(DefinitionDrafts.TryApprove(edited, null, _settings, out _, out refusal), refusal);
+            Assert.AreEqual("proposal", original.title);
+            Assert.AreEqual(3, original.parts.Length);
+        }
+
+        [TestCase("cancel")]
+        [TestCase("remove")]
+        [TestCase("dirty")]
+        public void OwnedRevisionProtectsTheOriginal(string operation) {
+            var original = CreateAssembly();
+            var before = DiskHash(original);
+            var draft = DefinitionDrafts.Revise(original, _settings, out var refusal);
+            Assert.NotNull(draft, refusal);
+            var edited = (FixtureStableIdDefinition)draft.Asset;
+            edited.parts[0].name = "Revised";
+            EditorUtility.SetDirty(edited.parts[0]);
+            if (operation == "cancel")
+                Assert.IsTrue(AssetDatabase.DeleteAsset(draft.Path));
+            else {
+                if (operation == "remove") {
+                    UnityEngine.Object.DestroyImmediate(edited.parts[1], true);
+                    edited.parts = new[] { edited.parts[0] };
+                    EditorUtility.SetDirty(edited);
+                }
+                else {
+                    original.parts[1].name = "Pending";
+                    EditorUtility.SetDirty(original.parts[1]);
+                }
+                Assert.IsFalse(DefinitionDrafts.TryApprove(edited, null, _settings, out _, out refusal));
+                StringAssert.Contains(operation == "remove" ? "Missing" : "unsaved", refusal);
+                Assert.IsTrue(File.Exists(draft.Path));
+            }
+            Assert.AreEqual(before, DiskHash(original));
+            Assert.AreEqual("Parent", original.parts[0].name);
+            Assert.AreEqual(operation == "dirty" ? "Pending" : "Child", original.parts[1].name);
+        }
+
         [Test]
         public void ReviseAndApproveRefuseAnAssetWithSubAssets() {
             var original = _folder.Create("Bundle", "bundle", 2, _folder.Subfolder("Content"));
