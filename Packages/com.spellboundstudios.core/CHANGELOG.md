@@ -1,3 +1,9 @@
+## [3.5.0] - 2026-12-24
+
+### Features
+
+* **authoring:** preserve owned definition assets through revision and duplication ([#368](https://github.com/Spellbound-Studios/Core/issues/368)) ([d1a07ac](https://github.com/Spellbound-Studios/Core/commit/d1a07ac165433a982a4b7617653c852c210ddeac))
+
 ## [3.4.2] - 2026-12-20
 
 ### Fixes
