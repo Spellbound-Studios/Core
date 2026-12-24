@@ -1,6 +1,7 @@
 // Copyright (c) Spellbound Studios. All rights reserved.
 
 using System.Collections.Generic;
+using System.IO;
 using Spellbound.Core.StableIds;
 using UnityEditor;
 using UnityEngine;
@@ -38,6 +39,9 @@ namespace Spellbound.Core.Authoring.Editor {
                         return sourcePath + " / " + field + " references this revision at " + ownerPath
                                + "; point it to the original before approval";
                 }
+                var stored = SavedLinkRefusal(sourcePath, ownerPath, targets);
+                if (stored != null)
+                    return stored;
             }
             return null;
 
@@ -47,6 +51,34 @@ namespace Spellbound.Core.Authoring.Editor {
                         targets[part.Id] = part;
                 }
             }
+        }
+
+        private static string SavedLinkRefusal(string sourcePath, string ownerPath,
+            Dictionary<StableId, ScriptableObject> targets) {
+            string[] lines = null;
+            foreach (var item in AssetDatabase.LoadAllAssetsAtPath(sourcePath)) {
+                if (!(item is ScriptableObject part) || !EditorUtility.IsDirty(part))
+                    continue;
+                var refusal = sourcePath + " has unsaved edits; save the corrected links before approving " + ownerPath;
+                if (lines == null) {
+                    if (System.Array.IndexOf(AssetDatabase.GetDependencies(sourcePath, false), ownerPath) >= 0)
+                        return refusal;
+                    if (targets.Count == 0)
+                        break;
+                    lines = File.ReadAllLines(FileUtil.GetPhysicalPath(sourcePath));
+                }
+                if (!AssetDatabase.TryGetGUIDAndLocalFileIdentifier(part, out _, out long identifier))
+                    return refusal;
+                var keys = StoredAssetText.ObjectAt(lines, identifier);
+                if (keys == null || keys.Count == 0)
+                    return refusal;
+                foreach (var key in keys) {
+                    if (key.Name == StableId.ValueFieldName && ulong.TryParse(key.Value, out var value)
+                        && targets.ContainsKey(new StableId(value)))
+                        return refusal + " (" + part.name + "." + key.ParentPath + ")";
+                }
+            }
+            return null;
         }
 
         internal static IEnumerable<DefinitionReference> OutsideFolder(ScriptableObject asset, string folder) {

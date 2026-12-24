@@ -935,6 +935,44 @@ namespace Spellbound.Core.Editor.Tests {
             Assert.AreEqual(other.parts[0].Id, original.parts[0].parent);
         }
 
+        [TestCase(false)]
+        [TestCase(true)]
+        public void IncomingLinkCorrectionMustBeSavedBeforeTargetApproval(bool byIdentity) {
+            var original = CreateAssembly();
+            var other = CreateAssembly("Mountain");
+            var source = DefinitionDrafts.Revise(original, _settings, out var refusal);
+            Assert.NotNull(source, refusal);
+            var target = DefinitionDrafts.Revise(other, _settings, out refusal);
+            Assert.NotNull(target, refusal);
+            var part = ((FixtureStableIdDefinition)source.Asset).parts[0];
+            var temporary = ((FixtureStableIdDefinition)target.Asset).parts[0];
+            if (byIdentity)
+                part.parent = temporary.Id;
+            else
+                part.related = temporary;
+            EditorUtility.SetDirty(part);
+            AssetDatabase.SaveAssets();
+            var saved = DiskHash(source.Asset);
+            var before = DiskHash(other);
+            part.parent = other.parts[0].Id;
+            part.related = other.parts[0];
+            EditorUtility.SetDirty(part);
+            var preview = RunAuthoring("core approve asset:" + target.Path + " --dry-run");
+            Assert.IsFalse(DefinitionDrafts.TryApprove(target.Asset, null, _settings, out _, out refusal), preview);
+            StringAssert.Contains(source.Path, refusal);
+            StringAssert.Contains("save", refusal);
+            StringAssert.Contains(refusal, preview);
+            Assert.AreEqual(saved, DiskHash(source.Asset));
+            Assert.AreEqual(before, DiskHash(other));
+            Assert.IsTrue(EditorUtility.IsDirty(part));
+            Assert.IsTrue(temporary != null);
+            AssetDatabase.SaveAssets();
+            part.name = "Renamed";
+            EditorUtility.SetDirty(part);
+            Assert.IsTrue(DefinitionDrafts.TryApprove(target.Asset, null, _settings, out _, out refusal), refusal);
+            Assert.IsTrue(EditorUtility.IsDirty(part));
+        }
+
         [Test]
         public void ApprovalProtectsAnIncomingIdentityInANewDraftArray() {
             var target = DefinitionDrafts.Revise(CreateAssembly(), _settings, out var refusal);
