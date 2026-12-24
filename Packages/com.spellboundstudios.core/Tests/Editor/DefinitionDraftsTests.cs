@@ -423,6 +423,39 @@ namespace Spellbound.Core.Editor.Tests {
             Assert.AreSame(asset, AssetDatabase.LoadMainAssetAtPath(path));
         }
 
+        [Test]
+        public void RevisionProtectsUnknownStoredPartFields() {
+            var original = CreateAssembly();
+            var path = AssetDatabase.GetAssetPath(original);
+            original.parts[1].threshold = 731;
+            EditorUtility.SetDirty(original.parts[1]);
+            AssetDatabase.SaveAssets();
+            var saved = File.ReadAllText(path);
+            StringAssert.Contains("threshold: 731", saved);
+            File.WriteAllText(path, saved.Replace("threshold: 731", "priorThreshold: 731"));
+            AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
+            original = AssetDatabase.LoadAssetAtPath<FixtureStableIdDefinition>(path);
+            var before = DiskHash(original);
+            var report = new DefinitionValidationRunner(null, null, _settings).ValidateAsset(original);
+            StringAssert.Contains("core.unknown-key", report.Report.ToText());
+            var allowed = DefinitionDrafts.CanRevise(original, _settings, out _, out var preview);
+            var revision = DefinitionDrafts.Revise(original, _settings, out var refusal);
+            Assert.IsNull(revision);
+            Assert.IsFalse(allowed);
+            StringAssert.Contains("core.unknown-key", preview);
+            StringAssert.Contains("Child", refusal);
+            StringAssert.Contains("priorThreshold", refusal);
+            Assert.AreEqual(before, DiskHash(original));
+            Assert.IsFalse(File.Exists(DefinitionDrafts.PathFor(original.name + DefinitionDrafts.RevisionSuffix,
+                _settings)));
+            File.WriteAllText(path, saved);
+            AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
+            original = AssetDatabase.LoadAssetAtPath<FixtureStableIdDefinition>(path);
+            revision = DefinitionDrafts.Revise(original, _settings, out refusal);
+            Assert.NotNull(revision, refusal);
+            Assert.AreEqual(731, ((FixtureStableIdDefinition)revision.Asset).parts[1].threshold);
+        }
+
         [TestCase(true)]
         [TestCase(false)]
         public void ApprovalRejectsLinksThatBecomeSelfReferences(bool preview) {
@@ -433,6 +466,8 @@ namespace Spellbound.Core.Editor.Tests {
             Assert.NotNull(draft, refusal);
             var proposal = (FixtureStableIdDefinition)draft.Asset;
             proposal.parts[0].related = parent;
+            proposal.parts[0].name = proposal.parts[1].name = "Layer";
+            EditorUtility.SetDirty(proposal.parts[1]);
             EditorUtility.SetDirty(proposal.parts[0]);
             AssetDatabase.SaveAssets();
             if (preview) {
@@ -440,6 +475,8 @@ namespace Spellbound.Core.Editor.Tests {
                 var output = RunAuthoring("core approve asset:" + draft.Path + " --dry-run");
                 StringAssert.Contains("would be refused", output);
                 StringAssert.Contains("fixture.self-link", output);
+                var identifier = GlobalObjectId.GetGlobalObjectIdSlow(proposal.parts[0]).targetObjectId;
+                StringAssert.Contains($"Layer [{identifier}]", output);
                 Assert.AreEqual(saved, DiskHash(proposal));
             }
             else {

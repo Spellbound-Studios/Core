@@ -220,6 +220,18 @@ namespace Spellbound.Core.Authoring.Editor {
             }
         }
 
+        internal string StoredFieldRefusal(string path) {
+            foreach (var item in AssetDatabase.LoadAllAssetsAtPath(path)) {
+                if (!(item is ScriptableObject asset))
+                    continue;
+                var report = new ValidationReport(FindingSubject(asset, path));
+                Scanned(asset, report, path);
+                if (report.HasErrors)
+                    return report.ToText();
+            }
+            return null;
+        }
+
         private ValidationTiming Scanned(ScriptableObject asset, ValidationReport report, string subject) {
             var started = DateTime.Now;
             var watch = Stopwatch.StartNew();

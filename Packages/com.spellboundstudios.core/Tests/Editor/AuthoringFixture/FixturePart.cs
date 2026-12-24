@@ -13,6 +13,8 @@ namespace Spellbound.Core.Editor.Tests.AuthoringFixture {
         public int threshold;
 
         public void Validate(ValidationReport report) {
+            if (threshold == int.MaxValue)
+                report.Warning("fixture.limit", "Threshold at limit", nameof(threshold));
             if (threshold < 0)
                 report.Error("fixture.threshold", "Negative threshold", nameof(threshold));
             if (related == this)

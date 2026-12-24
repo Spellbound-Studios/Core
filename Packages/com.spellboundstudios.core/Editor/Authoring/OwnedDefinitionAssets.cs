@@ -96,6 +96,8 @@ namespace Spellbound.Core.Authoring.Editor {
         internal string PreviewRefusal(ScriptableObject revision, ScriptableObject original) {
             var targets = Parts(original);
             var copies = new Dictionary<Object, Object>();
+            var sources = new Dictionary<ScriptableObject, ScriptableObject>();
+            var path = AssetDatabase.GetAssetPath(revision);
             AddCopy(revision, original);
             foreach (var pair in Parts(revision)) {
                 targets.TryGetValue(pair.Key, out var target);
@@ -106,7 +108,7 @@ namespace Spellbound.Core.Authoring.Editor {
             foreach (var copy in _expected) {
                 if (!(copy is IAuthoredDefinition definition))
                     continue;
-                var report = new ValidationReport(copy.name);
+                var report = new ValidationReport(DefinitionValidationRunner.FindingSubject(sources[copy], path));
                 DefinitionValidationRunner.ValidateDefinition(definition, report);
                 if (report.HasErrors)
                     return report.ToText();
@@ -116,6 +118,7 @@ namespace Spellbound.Core.Authoring.Editor {
             void AddCopy(ScriptableObject source, ScriptableObject target) {
                 var copy = ScriptableObject.CreateInstance(source.GetType());
                 _expected.Add(copy);
+                sources.Add(copy, source);
                 EditorUtility.CopySerialized(source, copy);
                 copies.Add(source, copy);
                 if (target == null)

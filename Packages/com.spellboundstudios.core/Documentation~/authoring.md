@@ -84,6 +84,7 @@ The Unity command line holds `developer` only, unless a person on that machine g
 - **Run checks** on an owned part refreshes the whole file's report. Editing the owner also checks its authored parts using the Inspector's editing schedule.
 - A part's findings show its name and local file identifier. Select that part before clicking a finding to focus its field. **Run checks** also reports authored siblings when the containing asset is not itself a definition.
 - A stored key the type no longer has is reported as `core.unknown-key`; a renamed field is authored again under its new name.
+- Revision checks stored keys on the original and its parts before copying. If it reports an unknown key, recover the stored value and re-author it under the correct field before saving and retrying.
 - While a person edits, the inspector waits until the definition is still, then runs only the checks that run while editing. A check slower than the check budget moves to the save for the rest of the editor session.
 - Every path an authoring operation writes is under Assets or Library/Spellbound.
 

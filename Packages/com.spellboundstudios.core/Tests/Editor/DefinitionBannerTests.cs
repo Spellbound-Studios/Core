@@ -345,6 +345,41 @@ namespace Spellbound.Core.Editor.Tests {
             StringAssert.Contains("First", banner.Run.Report.ToText());
         }
 
+        [UnityTest]
+        public IEnumerator ApprovedPartWarningSelectsItsFieldAtTheDestination() {
+            var settings = ScriptableObject.CreateInstance<OperationSettings>();
+            try {
+                settings.draftsFolder = _folder.Subfolder("Drafts");
+                var draft = DefinitionDrafts.Create<FixtureStableIdDefinition>("Moved", value => value.title = "Moved",
+                    settings);
+                var part = StableIdAsset.Create<FixturePart>(StableId.Mint());
+                part.name = "Layer";
+                part.threshold = int.MaxValue;
+                AssetDatabase.AddObjectToAsset(part, draft.Definition);
+                EditorUtility.SetDirty(part);
+                AssetDatabase.SaveAssets();
+                Assert.IsTrue(DefinitionDrafts.TryApprove(draft.Definition, _folder.Path + "/Content", settings,
+                    out var path, out var refusal), refusal);
+                Assert.IsTrue(DefinitionReportCache.TryGet(path, out var report));
+                StringAssert.Contains(path, report.Report.Findings.Single(f => f.Code == "fixture.limit").Subject);
+                var root = InspectorRootFor(part, out var banner);
+                OpenTestWindow(root);
+                yield return InspectorTestWindow.Frames();
+                Click(banner.FoldLine);
+                var row = RowFor(banner, "fixture.limit");
+                StringAssert.Contains("Layer", row.Q<Label>(className: DefinitionBanner.LocationClassName).text);
+                banner.FoldLine.focusable = true;
+                banner.FoldLine.Focus();
+                Click(row);
+                var field = root.Query<PropertyField>().ToList().Single(each => each.bindingPath == "threshold");
+                var focused = root.panel.focusController.focusedElement as VisualElement;
+                Assert.IsTrue(focused != null && (field == focused || field.Contains(focused)));
+            }
+            finally {
+                Object.DestroyImmediate(settings);
+            }
+        }
+
         private GuardPolicy CreatePolicy(string name, int repairs) {
             var policy = ScriptableObject.CreateInstance<GuardPolicy>();
             policy.repairs = repairs;

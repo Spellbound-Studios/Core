@@ -90,7 +90,7 @@ namespace Spellbound.Core.Authoring.Editor {
                 return false;
             }
 
-            refusal = OriginalRefusal(asset, path);
+            refusal = OriginalRefusal(asset, path, settings);
 
             if (refusal != null) {
                 return false;
@@ -242,7 +242,7 @@ namespace Spellbound.Core.Authoring.Editor {
             return hash.ToString();
         }
 
-        private static string OriginalRefusal(ScriptableObject asset, string path) {
+        private static string OriginalRefusal(ScriptableObject asset, string path, OperationSettings settings) {
             if (asset == null || !AssetDatabase.IsMainAsset(asset))
                 return path + " is not a main asset";
             if (EditorUtility.IsDirty(asset))
@@ -258,7 +258,7 @@ namespace Spellbound.Core.Authoring.Editor {
                 return path + " no longer exists";
             if (new FileInfo(file).IsReadOnly || !AssetDatabase.IsOpenForEdit(path))
                 return path + " is not open for edit";
-            return SubAssetRefusal(path);
+            return SubAssetRefusal(path) ?? RunnerFor(settings).StoredFieldRefusal(path);
         }
 
         public static bool IsInImmutablePackage(string assetPath) {
@@ -315,7 +315,8 @@ namespace Spellbound.Core.Authoring.Editor {
             }
 
             var target = ProjectPaths.Normalize(folder);
-            var run = (runner ?? RunnerFor(settings)).ValidateAsset(asset);
+            runner ??= RunnerFor(settings);
+            var run = runner.ValidateAsset(asset);
 
             if (run.HasErrors) {
                 refusal = ErrorRefusal(path, run);
@@ -342,7 +343,7 @@ namespace Spellbound.Core.Authoring.Editor {
             if (AssetDatabase.LoadMainAssetAtPath(destination) != asset || !File.Exists(destination))
                 throw new IOException("Could not verify the move from " + path);
             DefinitionReportCache.Forget(path);
-            DefinitionReportCache.Store(destination, run);
+            runner.ValidateAsset(asset);
             return true;
         }
 
@@ -415,7 +416,7 @@ namespace Spellbound.Core.Authoring.Editor {
             if (matches.Count > 1)
                 return target + " has a name " + matches.Count + " definitions share: " + string.Join(", ", matches);
 
-            var refusal = OriginalRefusal(original, target);
+            var refusal = OriginalRefusal(original, target, settings);
             if (refusal != null)
                 return refusal;
             try {
