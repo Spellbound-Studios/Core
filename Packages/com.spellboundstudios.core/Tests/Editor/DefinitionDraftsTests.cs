@@ -414,6 +414,57 @@ namespace Spellbound.Core.Editor.Tests {
             Assert.AreSame(asset, AssetDatabase.LoadMainAssetAtPath(path));
         }
 
+        [TestCase(true)]
+        [TestCase(false)]
+        public void ApprovalRejectsLinksThatBecomeSelfReferences(bool preview) {
+            var original = CreateAssembly();
+            var before = DiskHash(original);
+            var parent = original.parts[0];
+            var draft = DefinitionDrafts.Revise(original, _settings, out var refusal);
+            Assert.NotNull(draft, refusal);
+            var proposal = (FixtureStableIdDefinition)draft.Asset;
+            proposal.parts[0].related = parent;
+            EditorUtility.SetDirty(proposal.parts[0]);
+            AssetDatabase.SaveAssets();
+            if (preview) {
+                var saved = DiskHash(proposal);
+                StringAssert.Contains("would be refused", RunAuthoring("core approve asset:" + draft.Path +
+                    " --dry-run"));
+                Assert.AreEqual(saved, DiskHash(proposal));
+            }
+            else {
+                Assert.IsFalse(DefinitionDrafts.TryApprove(proposal, null, _settings, out _, out refusal));
+                StringAssert.Contains("fixture.self-link", refusal);
+            }
+            Assert.AreEqual(before, DiskHash(original));
+            Assert.AreSame(parent, original.parts[0]);
+            Assert.IsNull(parent.related);
+            Assert.AreSame(proposal, AssetDatabase.LoadMainAssetAtPath(draft.Path));
+            Assert.AreSame(parent, proposal.parts[0].related);
+            proposal.parts[0].related = original.parts[1];
+            EditorUtility.SetDirty(proposal.parts[0]);
+            Assert.IsTrue(DefinitionDrafts.TryApprove(proposal, null, _settings, out _, out refusal), refusal);
+            Assert.AreSame(original.parts[1], parent.related);
+        }
+
+        [TestCase("core drafts")]
+        [TestCase("core validate --drafts")]
+        public void DraftReportsPreserveOwnedErrors(string command) {
+            var draft = DefinitionDrafts.Revise(CreateAssembly(), _settings, out var refusal);
+            Assert.NotNull(draft, refusal);
+            var part = ((FixtureStableIdDefinition)draft.Asset).parts[0];
+            part.invalid = true;
+            EditorUtility.SetDirty(part);
+            AssetDatabase.SaveAssets();
+            Assert.IsFalse(DefinitionDrafts.TryApprove(draft.Asset, null, _settings, out _, out refusal));
+            StringAssert.Contains("fixture.invalid-part", refusal);
+            var output = RunAuthoring(command);
+            Assert.IsTrue(DefinitionReportCache.TryGet(draft.Path, out var run), output);
+            StringAssert.Contains("fixture.invalid-part", run.Report.ToText(), output);
+            StringAssert.Contains("1 error", output);
+            Assert.IsTrue(DefinitionDrafts.List(_settings).Single().Run.HasErrors);
+        }
+
         [Test]
         public void ListingAnOwnedRevisionWithAnUnsupportedPartStillListsAllDrafts() {
             var draft = DefinitionDrafts.Revise(CreateAssembly(), _settings, out _);

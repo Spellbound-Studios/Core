@@ -12,6 +12,8 @@ namespace Spellbound.Core.Editor.Tests.AuthoringFixture {
         public bool invalid;
 
         public void Validate(ValidationReport report) {
+            if (related == this)
+                report.Error("fixture.self-link", "Part links to itself");
             if (invalid)
                 report.Error("fixture.invalid-part", "Invalid part " + name);
         }

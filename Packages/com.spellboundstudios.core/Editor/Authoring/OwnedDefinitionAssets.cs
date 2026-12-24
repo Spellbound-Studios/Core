@@ -93,6 +93,41 @@ namespace Spellbound.Core.Authoring.Editor {
             return null;
         }
 
+        internal string PreviewRefusal(ScriptableObject revision, ScriptableObject original,
+            DefinitionValidationRunner runner) {
+            var targets = Parts(original);
+            var copies = new Dictionary<Object, Object>();
+            AddCopy(revision, original);
+            foreach (var pair in Parts(revision)) {
+                targets.TryGetValue(pair.Key, out var target);
+                AddCopy(pair.Value, target);
+            }
+            foreach (var copy in _expected)
+                RemapIdentities(copy, _identities, copies);
+            foreach (var copy in _expected) {
+                if (!(copy is IAuthoredDefinition))
+                    continue;
+                var run = runner.ValidateAsset(copy);
+                if (run.HasErrors)
+                    return run.Report.ToText();
+            }
+            return null;
+
+            void AddCopy(ScriptableObject source, ScriptableObject target) {
+                var copy = ScriptableObject.CreateInstance(source.GetType());
+                _expected.Add(copy);
+                EditorUtility.CopySerialized(source, copy);
+                copies.Add(source, copy);
+                if (target == null)
+                    return;
+                copies.Add(target, copy);
+                if (source == revision)
+                    copy.name = original.name;
+                if (source is StableIdAsset from && target is StableIdAsset to)
+                    _identities.Add(from.Id, to.Id);
+            }
+        }
+
         internal void Apply(ScriptableObject revision, ScriptableObject original) {
             var sources = Parts(revision);
             var targets = Parts(original);

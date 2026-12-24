@@ -121,12 +121,39 @@ namespace Spellbound.Core.Authoring.Editor {
                 throw new ArgumentNullException(nameof(asset));
             }
 
+            var path = AssetDatabase.GetAssetPath(asset);
+            var run = ValidateOne(asset, scope, path);
+            if (string.IsNullOrEmpty(path) || !AssetDatabase.IsMainAsset(asset))
+                return run;
+
+            if (scope.IsEditing) {
+                if (DefinitionReportCache.TryGet(path, out var earlier))
+                    run = ValidationRun.MergePartial(earlier, run, scope.ChangedAt);
+            }
+            else {
+                List<ValidationRun> runs = null;
+                foreach (var item in AssetDatabase.LoadAllAssetsAtPath(path)) {
+                    if (item == asset || !(item is ScriptableObject part) || !(part is IAuthoredDefinition))
+                        continue;
+                    runs ??= new List<ValidationRun> { run };
+                    runs.Add(ValidateOne(part, scope, path));
+                }
+                if (runs != null) {
+                    var merged = ValidationRun.Merge(path, runs);
+                    run = new ValidationRun(path, run.Assets, merged.OwnValidations, merged.RegisteredChecks,
+                        merged.Report, merged.Timings, merged.Finished);
+                }
+            }
+            DefinitionReportCache.Store(path, run);
+            return run;
+        }
+
+        private ValidationRun ValidateOne(ScriptableObject asset, ValidationScope scope, string path) {
             if (!(asset is IAuthoredDefinition definition)) {
                 throw new ArgumentException(asset.GetType().FullName + " does not implement IAuthoredDefinition.",
                     nameof(asset));
             }
 
-            var path = AssetDatabase.GetAssetPath(asset);
             var subject = string.IsNullOrEmpty(path) ? asset.name : path;
             var report = new ValidationReport(subject);
             var ownValidation = PackageLabel.OwnValidation(asset.GetType());
@@ -170,18 +197,8 @@ namespace Spellbound.Core.Authoring.Editor {
                 timings.Add(Measured(check, subject, watch.Elapsed.TotalMilliseconds, started, scope));
             }
 
-            var run = new ValidationRun(subject, new[] { subject }, new[] { ownValidation }, checks, report, timings,
+            return new ValidationRun(subject, new[] { subject }, new[] { ownValidation }, checks, report, timings,
                 DateTime.Now);
-
-            if (!string.IsNullOrEmpty(path)) {
-                if (scope.IsEditing && DefinitionReportCache.TryGet(path, out var earlier)) {
-                    run = ValidationRun.MergePartial(earlier, run, scope.ChangedAt);
-                }
-
-                DefinitionReportCache.Store(path, run);
-            }
-
-            return run;
         }
 
         private ValidationTiming Scanned(ScriptableObject asset, ValidationReport report, string subject) {

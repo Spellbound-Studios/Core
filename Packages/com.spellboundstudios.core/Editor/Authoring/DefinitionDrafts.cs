@@ -315,7 +315,7 @@ namespace Spellbound.Core.Authoring.Editor {
             }
 
             var target = ProjectPaths.Normalize(folder);
-            var run = ValidateForApproval(asset, runner ?? RunnerFor(settings));
+            var run = (runner ?? RunnerFor(settings)).ValidateAsset(asset);
 
             if (run.HasErrors) {
                 refusal = ErrorRefusal(path, run);
@@ -344,21 +344,6 @@ namespace Spellbound.Core.Authoring.Editor {
             DefinitionReportCache.Forget(path);
             DefinitionReportCache.Store(destination, run);
             return true;
-        }
-
-        internal static ValidationRun ValidateForApproval(ScriptableObject asset, DefinitionValidationRunner runner) {
-            var path = AssetDatabase.GetAssetPath(asset);
-            var owner = runner.ValidateAsset(asset);
-            var runs = new List<ValidationRun> { owner };
-            foreach (var item in AssetDatabase.LoadAllAssetsAtPath(path)) {
-                if (item != asset && item is ScriptableObject part && part is IAuthoredDefinition)
-                    runs.Add(runner.ValidateAsset(part));
-            }
-            if (runs.Count == 1)
-                return owner;
-            var combined = ValidationRun.Merge(path, runs);
-            DefinitionReportCache.Store(path, combined);
-            return combined;
         }
 
         internal static string ApprovalRefusal(ScriptableObject asset, string folder, OperationSettings settings) {
@@ -451,7 +436,8 @@ namespace Spellbound.Core.Authoring.Editor {
         private static bool TryApproveRevision(ScriptableObject revision, string path, OperationSettings settings,
             ref string approvedPath, out string refusal, DefinitionValidationRunner runner) {
 
-            var run = ValidateForApproval(revision, runner ?? RunnerFor(settings));
+            runner ??= RunnerFor(settings);
+            var run = runner.ValidateAsset(revision);
 
             if (run.HasErrors) {
                 refusal = ErrorRefusal(path, run);
@@ -495,6 +481,16 @@ namespace Spellbound.Core.Authoring.Editor {
                 refusal = originalPath + " did not keep the revision: " + differing + " differs after saving; "
                           + path + " is kept";
                 return false;
+            }
+
+            if (owned != null) {
+                var result = runner.ValidateAsset((ScriptableObject)saved);
+                if (result.HasErrors) {
+                    approvedPath = null;
+                    refusal = ErrorRefusal(path, result);
+                    DefinitionReportCache.Forget(originalPath);
+                    return false;
+                }
             }
 
             if (!AssetDatabase.DeleteAsset(path)) {

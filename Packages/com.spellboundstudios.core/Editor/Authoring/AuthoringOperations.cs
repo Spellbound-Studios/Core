@@ -155,7 +155,7 @@ namespace Spellbound.Core.Authoring.Editor {
             }
 
             var runner = new DefinitionValidationRunner(null, context.Observations, settings);
-            var run = DefinitionDrafts.ValidateForApproval(target, runner);
+            var run = runner.ValidateAsset(target);
 
             if (run.HasErrors) {
                 return "would be refused: " + run.Report.Summary();
@@ -168,6 +168,11 @@ namespace Spellbound.Core.Authoring.Editor {
             }
 
             var refusal = DefinitionDrafts.ResolveOriginal(target, settings, out var originalPath);
+            if (refusal == null && AssetDatabase.LoadAllAssetsAtPath(AssetDatabase.GetAssetPath(target)).Length > 1) {
+                using var preview = new OwnedDefinitionAssets();
+                var original = (ScriptableObject)AssetDatabase.LoadMainAssetAtPath(originalPath);
+                refusal = preview.PreviewRefusal(target, original, runner);
+            }
             return refusal == null
                 ? "would be written over " + originalPath
                 : "would be refused: " + refusal;
