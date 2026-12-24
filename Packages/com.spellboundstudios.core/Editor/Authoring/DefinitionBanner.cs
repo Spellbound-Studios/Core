@@ -237,12 +237,19 @@ namespace Spellbound.Core.Authoring.Editor {
 
             for (var index = 0; index < rows.Count && index < ordered.Count; index++) {
                 if (rows[index] == clicked || rows[index].Contains(clicked)) {
-                    if (Asset != null &&
-                        ordered[index].Subject == DefinitionValidationRunner.FindingSubject(Asset, AssetPath))
+                    if (Asset != null && IsInspectedSubject(ordered[index].Subject))
                         SelectField(ordered[index].Location);
                     return;
                 }
             }
+        }
+
+        private bool IsInspectedSubject(string subject) {
+            if (!AssetDatabase.IsSubAsset(Asset))
+                return subject == DefinitionValidationRunner.FindingSubject(Asset, AssetPath);
+            var identifier = GlobalObjectId.GetGlobalObjectIdSlow(Asset).targetObjectId;
+            return subject.StartsWith(AssetPath + " / ", StringComparison.Ordinal) &&
+                   subject.EndsWith($" [{identifier}]", StringComparison.Ordinal);
         }
 
         private VisualElement InspectorRoot() {

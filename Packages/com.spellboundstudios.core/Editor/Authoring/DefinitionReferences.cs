@@ -36,8 +36,7 @@ namespace Spellbound.Core.Authoring.Editor {
                     descend = property.propertyType != SerializedPropertyType.ManagedReference ||
                               visited.Add(property.managedReferenceId);
                     if (property.propertyType != SerializedPropertyType.ObjectReference
-                        || !(property.objectReferenceValue is ScriptableObject target) || target == asset
-                        || !DefinitionAssets.IsDefinition(target)) {
+                        || !(property.objectReferenceValue is ScriptableObject target) || target == asset) {
                         continue;
                     }
 
@@ -47,6 +46,10 @@ namespace Spellbound.Core.Authoring.Editor {
                         continue;
                     }
 
+                    if (AssetDatabase.IsSubAsset(target))
+                        target = AssetDatabase.LoadMainAssetAtPath(path) as ScriptableObject;
+                    if (!DefinitionAssets.IsDefinition(target))
+                        continue;
                     references.Add(new DefinitionReference(prefix + FieldName(property.propertyPath), target,
                         PackageLabel.Of(target.GetType())));
                 }

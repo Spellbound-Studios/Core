@@ -339,19 +339,36 @@ namespace Spellbound.Core.Authoring.Editor {
                 return false;
             }
 
-            approvedPath = destination;
-            if (AssetDatabase.LoadMainAssetAtPath(destination) != asset || !File.Exists(destination))
-                throw new IOException("Could not verify the move from " + path);
             DefinitionReportCache.Forget(path);
-            runner.ValidateAsset(asset);
-            return true;
+            try {
+                if (AssetDatabase.LoadMainAssetAtPath(destination) != asset || !File.Exists(destination))
+                    throw new IOException("Could not verify the move from " + path);
+                var moved = runner.ValidateAsset(asset);
+                if (!moved.HasErrors) {
+                    approvedPath = destination;
+                    return true;
+                }
+                refusal = ErrorRefusal(destination, moved);
+            }
+            catch (Exception exception) {
+                refusal = "Could not validate " + destination + ": " + exception.Message;
+            }
+            var restore = AssetDatabase.MoveAsset(destination, path);
+            if (!string.IsNullOrEmpty(restore) || AssetDatabase.LoadMainAssetAtPath(path) != asset) {
+                refusal += "\nCould not restore " + path + " from " + destination + ": " + restore;
+                return false;
+            }
+            DefinitionReportCache.Forget(destination);
+            DefinitionReportCache.Store(path, run);
+            return false;
         }
 
         internal static string ApprovalRefusal(ScriptableObject asset, string folder, OperationSettings settings) {
             var path = AssetDatabase.GetAssetPath(asset);
             if (!AssetDatabase.IsMainAsset(asset))
                 return path + " is not a main asset; approve its owner";
-            var refusal = SubAssetRefusal(path) ?? FolderRefusal(asset, folder, settings) ?? SaveRefusal(path);
+            var refusal = SubAssetRefusal(path) ?? FolderRefusal(asset, folder, settings) ?? SaveRefusal(path)
+                          ?? RunnerFor(settings).StoredFieldRefusal(path);
             if (refusal != null || IsMarkedRevision(asset))
                 return refusal;
             var destination = ProjectPaths.Normalize(folder) + "/" + Path.GetFileName(path);

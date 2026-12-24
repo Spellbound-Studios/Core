@@ -182,9 +182,10 @@ namespace Spellbound.Core.Authoring.Editor {
             var builder = new StringBuilder(headline);
 
             foreach (var reference in DefinitionReferences.OutsideFolder(asset, DefinitionDrafts.Folder(settings))) {
+                var argument = new LineToken("asset:" + AssetDatabase.GetAssetPath(reference.Target), true);
                 builder.Append('\n').Append(reference.Field).Append(" keeps its data in asset:")
                     .Append(reference.Target.name).Append(" (").Append(reference.Package)
-                    .Append("); revise it with core revise asset:").Append(reference.Target.name);
+                    .Append("); revise it with core revise ").Append(LineTokenizer.Join(new[] { argument }));
             }
 
             return builder.ToString();

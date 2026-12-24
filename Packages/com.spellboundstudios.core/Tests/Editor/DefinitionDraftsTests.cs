@@ -20,6 +20,10 @@ namespace Spellbound.Core.Editor.Tests {
         [RegisteredDefinitionCheck("fixture.persistent-part")]
         public sealed class PersistentPartCheck : IDefinitionCheck<FixturePart> {
             public void Check(FixturePart definition, ValidationReport report) {
+                if (definition.threshold == 731 && AssetDatabase.GetAssetPath(definition).Contains("/Content/"))
+                    report.Error("fixture.destination", "Part cannot move here");
+                if (definition.threshold == 732)
+                    report.Warning("fixture.saved", "Review saved threshold", nameof(definition.threshold));
                 if (!EditorUtility.IsPersistent(definition))
                     report.Error("fixture.not-persistent", "Part must be saved");
             }
@@ -27,6 +31,11 @@ namespace Spellbound.Core.Editor.Tests {
 
         private sealed class RevisionDeletion : AssetModificationProcessor {
             internal static string BlockedPath;
+            internal static string BlockedDestination;
+
+            private static AssetMoveResult OnWillMoveAsset(string source, string destination) {
+                return destination == BlockedDestination ? AssetMoveResult.FailedMove : AssetMoveResult.DidNotMove;
+            }
 
             private static AssetDeleteResult OnWillDeleteAsset(string path, RemoveAssetOptions options) {
                 return path == BlockedPath ? AssetDeleteResult.FailedDelete : AssetDeleteResult.DidNotDelete;
@@ -561,6 +570,94 @@ namespace Spellbound.Core.Editor.Tests {
             EditorUtility.SetDirty(revision.parts[0]);
             Assert.IsTrue(DefinitionDrafts.TryApprove(revision, null, _settings, out _, out refusal), refusal);
             Assert.AreEqual(row, original.parts[0].row);
+        }
+
+        [Test]
+        public void ApprovalProtectsStoredFieldsOnAddedStableParts() {
+            var original = CreateAssembly();
+            var before = DiskHash(original);
+            var draft = DefinitionDrafts.Revise(original, _settings, out var refusal);
+            Assert.NotNull(draft, refusal);
+            var part = Spellbound.Core.Registries.StableIdAsset.Create<StableIdRowsTestAsset>(StableId.Mint());
+            part.name = "Rows";
+            part.rows.Add(new StableIdTestRow { id = StableId.Mint(), label = "Oak" });
+            AssetDatabase.AddObjectToAsset(part, draft.Asset);
+            EditorUtility.SetDirty(part);
+            AssetDatabase.SaveAssets();
+            var saved = File.ReadAllText(draft.Path);
+            StringAssert.Contains("rows:", saved);
+            File.WriteAllText(draft.Path, saved.Replace("rows:", "previousRows:"));
+            AssetDatabase.ImportAsset(draft.Path, ImportAssetOptions.ForceUpdate);
+            var proposal = AssetDatabase.LoadAssetAtPath<FixtureStableIdDefinition>(draft.Path);
+            var bytes = File.ReadAllBytes(draft.Path);
+            var preview = RunAuthoring("core approve asset:" + draft.Path + " --dry-run");
+            Assert.IsFalse(DefinitionDrafts.TryApprove(proposal, null, _settings, out _, out refusal), preview);
+            StringAssert.Contains("previousRows", preview);
+            StringAssert.Contains("core.unknown-key", refusal);
+            Assert.AreEqual(before, DiskHash(original));
+            CollectionAssert.AreEqual(bytes, File.ReadAllBytes(draft.Path));
+            File.WriteAllText(draft.Path, saved);
+            AssetDatabase.ImportAsset(draft.Path, ImportAssetOptions.ForceUpdate);
+            proposal = AssetDatabase.LoadAssetAtPath<FixtureStableIdDefinition>(draft.Path);
+            Assert.IsTrue(DefinitionDrafts.TryApprove(proposal, null, _settings, out _, out refusal), refusal);
+            var added = AssetDatabase.LoadAllAssetsAtPath(AssetDatabase.GetAssetPath(original))
+                .OfType<StableIdRowsTestAsset>().Single();
+            Assert.AreEqual("Oak", added.rows.Single().label);
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void DestinationErrorsRefuseApproval(bool blockReturn) {
+            var draft = DefinitionDrafts.Create<FixtureStableIdDefinition>("Moved", value => value.title = "Moved",
+                _settings);
+            var part = AddPart(draft.Definition, "Layer");
+            part.threshold = 731;
+            AssetDatabase.SaveAssets();
+            var guid = AssetDatabase.AssetPathToGUID(draft.Path);
+            var folder = _folder.Path + "/Content";
+            var destination = folder + "/Moved.asset";
+            RevisionDeletion.BlockedDestination = blockReturn ? draft.Path : null;
+            try {
+                Assert.IsFalse(DefinitionDrafts.TryApprove(draft.Asset, folder, _settings, out var path,
+                    out var reason));
+                Assert.IsNull(path);
+                StringAssert.Contains("fixture.destination", reason);
+                if (blockReturn) {
+                    StringAssert.Contains(destination, reason);
+                    Assert.AreEqual(destination, AssetDatabase.GUIDToAssetPath(guid));
+                    Assert.IsTrue(DefinitionReportCache.TryGet(destination, out var invalid) && invalid.HasErrors);
+                    return;
+                }
+                Assert.AreEqual(draft.Path, AssetDatabase.GUIDToAssetPath(guid));
+                Assert.IsFalse(DefinitionReportCache.TryGet(destination, out _));
+                Assert.IsTrue(DefinitionReportCache.TryGet(draft.Path, out var restored) && !restored.HasErrors);
+                Assert.AreSame(part, draft.Definition.parts.Single());
+                part.threshold = 0;
+                EditorUtility.SetDirty(part);
+                Assert.IsTrue(DefinitionDrafts.TryApprove(draft.Asset, folder, _settings, out _, out reason), reason);
+            }
+            finally {
+                RevisionDeletion.BlockedDestination = null;
+            }
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public void ExternalPartInstructionsReviseTheContainingFile(bool preview) {
+            var original = CreateAssembly();
+            var mountain = ScriptableObject.CreateInstance<FixtureStableIdDefinition>();
+            mountain.title = "Mountain";
+            var path = _folder.Path + "/Mountain.asset";
+            AssetDatabase.CreateAsset(mountain, path);
+            original.parts[0].related = AddPart(mountain, "Layer");
+            EditorUtility.SetDirty(original.parts[0]);
+            _folder.Create("Layer", "unrelated", 1);
+            AssetDatabase.SaveAssets();
+            var output = RunAuthoring("core revise asset:" + AssetDatabase.GetAssetPath(original) +
+                                     (preview ? " --dry-run" : ""));
+            StringAssert.Contains("core revise asset:" + path, output);
+            StringAssert.DoesNotContain("core revise asset:Layer", output);
+            StringAssert.Contains("would be copied", RunAuthoring("core revise asset:" + path + " --dry-run"));
         }
 
         private string RunAuthoring(string line) {

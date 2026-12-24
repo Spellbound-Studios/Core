@@ -380,6 +380,38 @@ namespace Spellbound.Core.Editor.Tests {
             }
         }
 
+        [UnityTest]
+        public IEnumerator CarriedFindingTargetsTheRenamedPart() {
+            var owner = StableIdAsset.Create<FixtureStableIdDefinition>(StableId.Mint());
+            owner.title = "Parts";
+            var parts = CreateParts(owner);
+            parts[1].threshold = 732;
+            var roots = parts.Select(part => InspectorRootFor(part, out _)).ToArray();
+            foreach (var root in roots)
+                OpenTestWindow(root);
+            yield return InspectorTestWindow.Frames();
+            var runner = new DefinitionValidationRunner();
+            runner.ValidateAsset(owner);
+            parts[1].name = "Renamed";
+            parts[0].name = "Second";
+            var run = runner.ValidateAsset(owner, ValidationScope.Editing(new BannerSchedule(0, 1000), DateTime.Now));
+            Assert.IsTrue(run.Timings.Any(timing => timing.Carried && timing.Stale));
+            foreach (var root in roots) {
+                var banner = root.Q<DefinitionBanner>();
+                banner.Show();
+                Assert.IsTrue(banner.Run.Timings.Any(timing => timing.Carried && timing.Stale));
+                Click(banner.FoldLine);
+                var row = RowFor(banner, "fixture.saved");
+                banner.FoldLine.focusable = true;
+                banner.FoldLine.Focus();
+                Click(row);
+                var field = root.Query<PropertyField>().ToList().Single(each => each.bindingPath == "threshold");
+                var focused = root.panel.focusController.focusedElement as VisualElement;
+                Assert.AreEqual(banner.Asset == parts[1],
+                    focused != null && (field == focused || field.Contains(focused)));
+            }
+        }
+
         private GuardPolicy CreatePolicy(string name, int repairs) {
             var policy = ScriptableObject.CreateInstance<GuardPolicy>();
             policy.repairs = repairs;
