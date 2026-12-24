@@ -67,9 +67,9 @@ namespace Spellbound.Core.Authoring.Editor {
                         break;
                     lines = File.ReadAllLines(FileUtil.GetPhysicalPath(sourcePath));
                 }
-                if (!AssetDatabase.TryGetGUIDAndLocalFileIdentifier(part, out _, out long identifier))
-                    return refusal;
-                var keys = StoredAssetText.ObjectAt(lines, identifier);
+                var keys = AuthoredKeyScan.MainObjectKeys(lines, part);
+                if (keys == null && AuthoredKeyScan.IsUnsavedAddition(part, sourcePath))
+                    continue;
                 if (keys == null || keys.Count == 0)
                     return refusal;
                 foreach (var key in keys) {

@@ -65,8 +65,7 @@ namespace Spellbound.Core.Authoring.Editor {
             var keys = MainObjectKeys(lines, asset);
 
             if (keys == null || keys.Count == 0) {
-                return draft && keys == null && asset is Registries.StableIdAsset && EditorUtility.IsDirty(asset)
-                       && !AssetDatabase.IsSubAsset(asset) && AssetDatabase.LoadMainAssetAtPath(assetPath) != asset;
+                return draft && keys == null && IsUnsavedAddition(asset, assetPath);
             }
 
             var fieldSet = AuthoredFields.FieldSetOf(asset.GetType());
@@ -84,7 +83,12 @@ namespace Spellbound.Core.Authoring.Editor {
             return true;
         }
 
-        private static IReadOnlyList<StoredKey> MainObjectKeys(string[] lines, ScriptableObject asset) {
+        internal static bool IsUnsavedAddition(ScriptableObject asset, string assetPath) {
+            return asset is Registries.StableIdAsset && EditorUtility.IsDirty(asset)
+                   && !AssetDatabase.IsSubAsset(asset) && AssetDatabase.LoadMainAssetAtPath(assetPath) != asset;
+        }
+
+        internal static IReadOnlyList<StoredKey> MainObjectKeys(string[] lines, ScriptableObject asset) {
             return AssetDatabase.TryGetGUIDAndLocalFileIdentifier(asset, out _, out long mainFileIdentifier)
                 ? StoredAssetText.ObjectAt(lines, mainFileIdentifier)
                 : null;

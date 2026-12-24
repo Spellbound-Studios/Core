@@ -935,6 +935,31 @@ namespace Spellbound.Core.Editor.Tests {
             Assert.AreEqual(other.parts[0].Id, original.parts[0].parent);
         }
 
+        [Test]
+        public void ApprovalLeavesAnUnrelatedUnsavedAdditionAloneButChecksItsLiveLinks() {
+            var first = CreateAssembly();
+            var other = CreateAssembly("Mountain");
+            var target = DefinitionDrafts.Revise(first, _settings, out var refusal);
+            Assert.NotNull(target, refusal);
+            var source = DefinitionDrafts.Revise(other, _settings, out refusal);
+            Assert.NotNull(source, refusal);
+            var owner = (FixtureStableIdDefinition)source.Asset;
+            var before = DiskHash(owner);
+            var added = AddPart(owner, "Summit");
+            added.parent = ((FixtureStableIdDefinition)target.Asset).parts[0].Id;
+            Assert.IsFalse(DefinitionDrafts.TryApprove(target.Asset, null, _settings, out _, out refusal));
+            StringAssert.Contains("Summit.parent", refusal);
+            added.parent = owner.parts[0].Id;
+            EditorUtility.SetDirty(added);
+            var preview = RunAuthoring("core approve asset:" + target.Path + " --dry-run");
+            StringAssert.Contains("would be written over", preview);
+            Assert.IsTrue(DefinitionDrafts.TryApprove(target.Asset, null, _settings, out _, out refusal), refusal);
+            Assert.AreEqual(before, DiskHash(owner));
+            Assert.IsTrue(EditorUtility.IsDirty(added));
+            Assert.AreSame(added, owner.parts[2]);
+            Assert.AreEqual(owner.parts[0].Id, added.parent);
+        }
+
         [TestCase(false)]
         [TestCase(true)]
         public void IncomingLinkCorrectionMustBeSavedBeforeTargetApproval(bool byIdentity) {
