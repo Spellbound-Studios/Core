@@ -12,6 +12,8 @@ using Spellbound.Core.Editor.Tests.AuthoringFixture;
 using Spellbound.Core.Observations;
 using Spellbound.Core.Operations;
 using Spellbound.Core.Packages.Editor;
+using Spellbound.Core.Registries;
+using Spellbound.Core.StableIds;
 using UnityEditor;
 using UnityEditor.UIElements;
 using UnityEngine;
@@ -288,6 +290,59 @@ namespace Spellbound.Core.Editor.Tests {
             var editor = UnityEditor.Editor.CreateEditor(identity);
             _editors.Add(editor);
             Assert.IsNull(editor.CreateInspectorGUI().Q<ReportView>());
+        }
+
+        private FixturePart[] CreateParts(ScriptableObject owner) {
+            AssetDatabase.CreateAsset(owner, _folder.Path + "/Parts.asset");
+            var first = StableIdAsset.Create<FixturePart>(StableId.Mint());
+            var second = StableIdAsset.Create<FixturePart>(StableId.Mint());
+            first.name = "First";
+            second.name = "Second";
+            second.threshold = -1;
+            AssetDatabase.AddObjectToAsset(first, owner);
+            AssetDatabase.AddObjectToAsset(second, owner);
+            EditorUtility.SetDirty(first);
+            EditorUtility.SetDirty(second);
+            AssetDatabase.SaveAssets();
+            DefinitionReportCache.Clear();
+            return new[] { first, second };
+        }
+
+        [UnityTest]
+        public IEnumerator APartFindingSelectsOnlyItsOwnField() {
+            var parts = CreateParts(StableIdAsset.Create<FixtureStableIdDefinition>(StableId.Mint()));
+            foreach (var part in parts) {
+                var root = InspectorRootFor(part, out var banner);
+                OpenTestWindow(root);
+                yield return InspectorTestWindow.Frames();
+                DefinitionInspectorBanner.RunChecks(part);
+                Click(banner.FoldLine);
+                var row = RowFor(banner, "fixture.threshold");
+                var field = root.Query<PropertyField>().ToList().Single(each => each.bindingPath == "threshold");
+                banner.FoldLine.focusable = true;
+                banner.FoldLine.Focus();
+                Click(row);
+                var focused = root.panel.focusController.focusedElement as VisualElement;
+                Assert.AreEqual(part == parts[1], focused != null && (field == focused || field.Contains(focused)));
+                StringAssert.Contains("Second", row.Q<Label>(className: DefinitionBanner.LocationClassName).text);
+            }
+        }
+
+        [Test]
+        public void CheckingPartsInAPlainContainerRefreshesTheBanner() {
+            var parts = CreateParts(ScriptableObject.CreateInstance<FixturePlainAsset>());
+            var banner = new DefinitionBanner(parts[1]);
+            OpenTestWindow(banner);
+            DefinitionInspectorBanner.RunChecks(parts[1]);
+            Assert.NotNull(banner.Run);
+            CollectionAssert.Contains(CodesIn(banner), "fixture.threshold");
+            parts[1].threshold = 1;
+            DefinitionInspectorBanner.RunChecks(parts[0]);
+            CollectionAssert.DoesNotContain(CodesIn(banner), "fixture.threshold");
+            parts[0].threshold = -1;
+            DefinitionInspectorBanner.RunChecks(parts[0]);
+            CollectionAssert.Contains(CodesIn(banner), "fixture.threshold");
+            StringAssert.Contains("First", banner.Run.Report.ToText());
         }
 
         private GuardPolicy CreatePolicy(string name, int repairs) {

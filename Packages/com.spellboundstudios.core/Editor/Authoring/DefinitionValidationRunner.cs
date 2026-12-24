@@ -122,17 +122,18 @@ namespace Spellbound.Core.Authoring.Editor {
             }
 
             var path = AssetDatabase.GetAssetPath(asset);
-            var main = !string.IsNullOrEmpty(path) && AssetDatabase.IsMainAsset(asset);
-            var run = main ? ValidateFile(asset, scope, path) : ValidateOne(asset, scope, path);
+            var fileReport = !string.IsNullOrEmpty(path) &&
+                             (AssetDatabase.IsMainAsset(asset) || !DefinitionAssets.IsDefinitionPath(path));
+            var run = fileReport ? ValidateFile(asset, scope, path) : ValidateOne(asset, scope, path);
             if (scope.IsEditing) {
                 foreach (var timing in run.Timings) {
                     if (timing.Demoted)
                         scope.Schedule.Demote(timing.Check, timing.DemotedMilliseconds);
                 }
-                if (main && DefinitionReportCache.TryGet(path, out var earlier))
+                if (fileReport && DefinitionReportCache.TryGet(path, out var earlier))
                     run = ValidationRun.MergePartial(earlier, run, scope.ChangedAt);
             }
-            if (main)
+            if (fileReport)
                 DefinitionReportCache.Store(path, run);
             return run;
         }
@@ -153,6 +154,15 @@ namespace Spellbound.Core.Authoring.Editor {
                 merged.Report, merged.Timings, merged.Finished);
         }
 
+        internal static string FindingSubject(ScriptableObject asset, string path) {
+            if (string.IsNullOrEmpty(path))
+                return asset.name;
+            if (!AssetDatabase.IsSubAsset(asset))
+                return path;
+            var identity = GlobalObjectId.GetGlobalObjectIdSlow(asset);
+            return $"{path} / {asset.name} [{identity.targetObjectId}]";
+        }
+
         private ValidationRun ValidateOne(ScriptableObject asset, ValidationScope scope, string path) {
             if (!(asset is IAuthoredDefinition definition)) {
                 throw new ArgumentException(asset.GetType().FullName + " does not implement IAuthoredDefinition.",
@@ -160,7 +170,7 @@ namespace Spellbound.Core.Authoring.Editor {
             }
 
             var subject = string.IsNullOrEmpty(path) ? asset.name : path;
-            var report = new ValidationReport(subject);
+            var report = new ValidationReport(FindingSubject(asset, path));
             var ownValidation = PackageLabel.OwnValidation(asset.GetType());
             var checks = new List<string>();
             var timings = new List<ValidationTiming>();

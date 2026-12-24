@@ -10,8 +10,11 @@ namespace Spellbound.Core.Editor.Tests.AuthoringFixture {
         public StableId row;
         public StableId selectedRow;
         public bool invalid;
+        public int threshold;
 
         public void Validate(ValidationReport report) {
+            if (threshold < 0)
+                report.Error("fixture.threshold", "Negative threshold", nameof(threshold));
             if (related == this)
                 report.Error("fixture.self-link", "Part links to itself");
             if (invalid)

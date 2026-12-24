@@ -193,15 +193,18 @@ namespace Spellbound.Core.Authoring.Editor {
 
         private void ShowLocations(IReadOnlyList<ValidationFinding> ordered) {
             var rows = Report.FindingRows;
+            var prefix = AssetPath + " / ";
 
             for (var index = 0; index < rows.Count && index < ordered.Count; index++) {
                 var location = ordered[index].Location;
-
-                if (string.IsNullOrEmpty(location)) {
+                var subject = ordered[index].Subject;
+                var part = subject.StartsWith(prefix, StringComparison.Ordinal) ? subject.Substring(prefix.Length) : "";
+                if (string.IsNullOrEmpty(location) && part.Length == 0) {
                     continue;
                 }
 
-                var label = new Label(LocationPrefix + location);
+                var field = string.IsNullOrEmpty(location) ? "" : LocationPrefix + location;
+                var label = new Label((part + " " + field).Trim());
                 label.AddToClassList(LocationClassName);
                 rows[index].Add(label);
             }
@@ -234,7 +237,9 @@ namespace Spellbound.Core.Authoring.Editor {
 
             for (var index = 0; index < rows.Count && index < ordered.Count; index++) {
                 if (rows[index] == clicked || rows[index].Contains(clicked)) {
-                    SelectField(ordered[index].Location);
+                    if (Asset != null &&
+                        ordered[index].Subject == DefinitionValidationRunner.FindingSubject(Asset, AssetPath))
+                        SelectField(ordered[index].Location);
                     return;
                 }
             }
