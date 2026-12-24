@@ -171,7 +171,7 @@ namespace Spellbound.Core.Authoring.Editor {
             if (refusal == null && AssetDatabase.LoadAllAssetsAtPath(AssetDatabase.GetAssetPath(target)).Length > 1) {
                 using var preview = new OwnedDefinitionAssets();
                 var original = (ScriptableObject)AssetDatabase.LoadMainAssetAtPath(originalPath);
-                refusal = preview.PreviewRefusal(target, original, runner);
+                refusal = preview.PreviewRefusal(target, original);
             }
             return refusal == null
                 ? "would be written over " + originalPath

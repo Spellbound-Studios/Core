@@ -93,8 +93,7 @@ namespace Spellbound.Core.Authoring.Editor {
             return null;
         }
 
-        internal string PreviewRefusal(ScriptableObject revision, ScriptableObject original,
-            DefinitionValidationRunner runner) {
+        internal string PreviewRefusal(ScriptableObject revision, ScriptableObject original) {
             var targets = Parts(original);
             var copies = new Dictionary<Object, Object>();
             AddCopy(revision, original);
@@ -105,11 +104,12 @@ namespace Spellbound.Core.Authoring.Editor {
             foreach (var copy in _expected)
                 RemapIdentities(copy, _identities, copies);
             foreach (var copy in _expected) {
-                if (!(copy is IAuthoredDefinition))
+                if (!(copy is IAuthoredDefinition definition))
                     continue;
-                var run = runner.ValidateAsset(copy);
-                if (run.HasErrors)
-                    return run.Report.ToText();
+                var report = new ValidationReport(copy.name);
+                DefinitionValidationRunner.ValidateDefinition(definition, report);
+                if (report.HasErrors)
+                    return report.ToText();
             }
             return null;
 
@@ -193,6 +193,7 @@ namespace Spellbound.Core.Authoring.Editor {
             File.WriteAllBytes(file, _before);
             File.SetLastWriteTimeUtc(file, _written);
             AssetDatabase.ImportAsset(_path, ImportAssetOptions.ForceUpdate);
+            DefinitionReportCache.Forget(_path);
         }
     }
 }

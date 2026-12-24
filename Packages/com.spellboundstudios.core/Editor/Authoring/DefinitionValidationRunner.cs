@@ -122,30 +122,35 @@ namespace Spellbound.Core.Authoring.Editor {
             }
 
             var path = AssetDatabase.GetAssetPath(asset);
-            var run = ValidateOne(asset, scope, path);
-            if (string.IsNullOrEmpty(path) || !AssetDatabase.IsMainAsset(asset))
-                return run;
-
+            var main = !string.IsNullOrEmpty(path) && AssetDatabase.IsMainAsset(asset);
+            var run = main ? ValidateFile(asset, scope, path) : ValidateOne(asset, scope, path);
             if (scope.IsEditing) {
-                if (DefinitionReportCache.TryGet(path, out var earlier))
+                foreach (var timing in run.Timings) {
+                    if (timing.Demoted)
+                        scope.Schedule.Demote(timing.Check, timing.DemotedMilliseconds);
+                }
+                if (main && DefinitionReportCache.TryGet(path, out var earlier))
                     run = ValidationRun.MergePartial(earlier, run, scope.ChangedAt);
             }
-            else {
-                List<ValidationRun> runs = null;
-                foreach (var item in AssetDatabase.LoadAllAssetsAtPath(path)) {
-                    if (item == asset || !(item is ScriptableObject part) || !(part is IAuthoredDefinition))
-                        continue;
-                    runs ??= new List<ValidationRun> { run };
-                    runs.Add(ValidateOne(part, scope, path));
-                }
-                if (runs != null) {
-                    var merged = ValidationRun.Merge(path, runs);
-                    run = new ValidationRun(path, run.Assets, merged.OwnValidations, merged.RegisteredChecks,
-                        merged.Report, merged.Timings, merged.Finished);
-                }
-            }
-            DefinitionReportCache.Store(path, run);
+            if (main)
+                DefinitionReportCache.Store(path, run);
             return run;
+        }
+
+        internal ValidationRun ValidateFile(ScriptableObject asset, ValidationScope scope, string path) {
+            var run = ValidateOne(asset, scope, path);
+            List<ValidationRun> runs = null;
+            foreach (var item in AssetDatabase.LoadAllAssetsAtPath(path)) {
+                if (item == asset || !(item is ScriptableObject part) || !(part is IAuthoredDefinition))
+                    continue;
+                runs ??= new List<ValidationRun> { run };
+                runs.Add(ValidateOne(part, scope, path));
+            }
+            if (runs == null)
+                return run;
+            var merged = ValidationRun.Merge(path, runs);
+            return new ValidationRun(path, run.Assets, merged.OwnValidations, merged.RegisteredChecks,
+                merged.Report, merged.Timings, merged.Finished);
         }
 
         private ValidationRun ValidateOne(ScriptableObject asset, ValidationScope scope, string path) {
@@ -162,13 +167,7 @@ namespace Spellbound.Core.Authoring.Editor {
             var started = DateTime.Now;
             var watch = Stopwatch.StartNew();
 
-            try {
-                definition.Validate(report);
-            }
-            catch (Exception exception) {
-                report.Error(ValidationThrewCode,
-                    asset.GetType().Name + ".Validate threw " + exception.GetType().Name + ": " + exception.Message);
-            }
+            ValidateDefinition(definition, report);
 
             timings.Add(new ValidationTiming(ownValidation, subject, watch.Elapsed.TotalMilliseconds, started));
 
@@ -201,6 +200,16 @@ namespace Spellbound.Core.Authoring.Editor {
                 DateTime.Now);
         }
 
+        internal static void ValidateDefinition(IAuthoredDefinition definition, ValidationReport report) {
+            try {
+                definition.Validate(report);
+            }
+            catch (Exception exception) {
+                report.Error(ValidationThrewCode, definition.GetType().Name + ".Validate threw "
+                    + exception.GetType().Name + ": " + exception.Message);
+            }
+        }
+
         private ValidationTiming Scanned(ScriptableObject asset, ValidationReport report, string subject) {
             var started = DateTime.Now;
             var watch = Stopwatch.StartNew();
@@ -228,7 +237,6 @@ namespace Spellbound.Core.Authoring.Editor {
                 return timing;
             }
 
-            scope.Schedule.Demote(check.Label, milliseconds);
             return timing.DemotedOver(milliseconds, scope.Schedule.CheckBudgetMilliseconds);
         }
 

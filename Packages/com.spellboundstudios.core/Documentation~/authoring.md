@@ -80,7 +80,8 @@ The Unity command line holds `developer` only, unless a person on that machine g
 - Duplicating a definition assigns fresh identities. References stored as `StableId` fields that point to parts inside the asset follow their copies. References to other files stay external.
 - Row identities are local to the asset that owns the rows. Keep them when copying a definition if other parts refer to them. If your `OnDuplicated` override renews rows, update every link to those rows in the same operation. Core cannot distinguish a row identifier from an unrelated value in another part.
 - Approve the main definition. Full validation, draft listing and approval check the owner and each owned part that implements `IAuthoredDefinition`. The report counts the file once.
-- A revision preview checks how links between owned parts will resolve using temporary copies. Approval checks the saved result before deleting the draft. If a link becomes invalid, Core restores the original and keeps the draft for correction.
+- A revision preview runs registered checks on the saved draft. Each definition's own `Validate` also checks how links will resolve on temporary copies. Approval runs all checks on the saved result before deleting the draft. If a link becomes invalid or deletion fails, Core restores the original, clears its cached report and keeps the draft for correction.
+- **Run checks** on an owned part refreshes the whole file's report. Editing the owner also checks its authored parts using the Inspector's editing schedule.
 - A stored key the type no longer has is reported as `core.unknown-key`; a renamed field is authored again under its new name.
 - While a person edits, the inspector waits until the definition is still, then runs only the checks that run while editing. A check slower than the check budget moves to the save for the rest of the editor session.
 - Every path an authoring operation writes is under Assets or Library/Spellbound.

@@ -163,7 +163,14 @@ namespace Spellbound.Core.Authoring.Editor {
         }
 
         public static ValidationRun RunChecks(ScriptableObject asset) {
-            return asset == null ? null : Runner().ValidateAsset(asset);
+            if (asset == null)
+                return null;
+            if (AssetDatabase.IsSubAsset(asset)) {
+                var owner = AssetDatabase.LoadMainAssetAtPath(AssetDatabase.GetAssetPath(asset)) as ScriptableObject;
+                if (DefinitionAssets.IsDefinition(owner))
+                    asset = owner;
+            }
+            return Runner().ValidateAsset(asset);
         }
 
         private static DefinitionValidationRunner Runner() {

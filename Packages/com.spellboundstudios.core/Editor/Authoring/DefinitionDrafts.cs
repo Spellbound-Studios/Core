@@ -484,11 +484,10 @@ namespace Spellbound.Core.Authoring.Editor {
             }
 
             if (owned != null) {
-                var result = runner.ValidateAsset((ScriptableObject)saved);
+                var result = runner.ValidateFile((ScriptableObject)saved, ValidationScope.Everything, originalPath);
                 if (result.HasErrors) {
                     approvedPath = null;
                     refusal = ErrorRefusal(path, result);
-                    DefinitionReportCache.Forget(originalPath);
                     return false;
                 }
             }

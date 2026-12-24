@@ -5,6 +5,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using NUnit.Framework;
+using Spellbound.Core.Authoring;
 using Spellbound.Core.Authoring.Editor;
 using Spellbound.Core.Logging;
 using Spellbound.Core.Observations;
@@ -16,6 +17,14 @@ using UnityEngine;
 
 namespace Spellbound.Core.Editor.Tests {
     public class DefinitionDraftsTests {
+        [RegisteredDefinitionCheck("fixture.persistent-part")]
+        public sealed class PersistentPartCheck : IDefinitionCheck<FixturePart> {
+            public void Check(FixturePart definition, ValidationReport report) {
+                if (!EditorUtility.IsPersistent(definition))
+                    report.Error("fixture.not-persistent", "Part must be saved");
+            }
+        }
+
         private sealed class RevisionDeletion : AssetModificationProcessor {
             internal static string BlockedPath;
 
@@ -428,8 +437,9 @@ namespace Spellbound.Core.Editor.Tests {
             AssetDatabase.SaveAssets();
             if (preview) {
                 var saved = DiskHash(proposal);
-                StringAssert.Contains("would be refused", RunAuthoring("core approve asset:" + draft.Path +
-                    " --dry-run"));
+                var output = RunAuthoring("core approve asset:" + draft.Path + " --dry-run");
+                StringAssert.Contains("would be refused", output);
+                StringAssert.Contains("fixture.self-link", output);
                 Assert.AreEqual(saved, DiskHash(proposal));
             }
             else {
@@ -609,14 +619,61 @@ namespace Spellbound.Core.Editor.Tests {
         }
 
         [Test]
+        public void EditingTheOwnerRefreshesPartErrors() {
+            var original = CreateAssembly();
+            var runner = new DefinitionValidationRunner();
+            original.parts[0].invalid = true;
+            Assert.IsTrue(runner.ValidateAsset(original).HasErrors);
+            original.title = "updated";
+            var scope = ValidationScope.Editing(new BannerSchedule(0, 1000), DateTime.Now);
+            var report = runner.ValidateAsset(original, scope);
+            StringAssert.Contains("fixture.invalid-part", report.Report.ToText());
+            original.parts[0].invalid = false;
+            Assert.IsFalse(runner.ValidateAsset(original, scope).HasErrors);
+        }
+
+        [Test]
+        public void RunningChecksOnAPartRefreshesTheFileReport() {
+            var original = CreateAssembly();
+            var path = AssetDatabase.GetAssetPath(original);
+            DefinitionReportCache.Forget(path);
+            original.parts[0].invalid = true;
+            original.parts[1].invalid = true;
+            DefinitionInspectorBanner.RunChecks(original.parts[0]);
+            Assert.IsTrue(DefinitionReportCache.TryGet(path, out var run));
+            StringAssert.Contains("Invalid part Parent", run.Report.ToText());
+            StringAssert.Contains("Invalid part Child", run.Report.ToText());
+            original.parts[0].invalid = false;
+            DefinitionInspectorBanner.RunChecks(original.parts[0]);
+            Assert.IsTrue(DefinitionReportCache.TryGet(path, out run));
+            StringAssert.DoesNotContain("Invalid part Parent", run.Report.ToText());
+            StringAssert.Contains("Invalid part Child", run.Report.ToText());
+        }
+
+        [Test]
+        public void PreviewChecksPersistentPartsOnSavedAssets() {
+            Assert.NotNull(DefinitionCheckRegistry.Default.Find("fixture.persistent-part"));
+            var draft = DefinitionDrafts.Revise(CreateAssembly(), _settings, out var refusal);
+            Assert.NotNull(draft, refusal);
+            var output = RunAuthoring("core approve asset:" + draft.Path + " --dry-run");
+            StringAssert.Contains("would be written over", output);
+            Assert.IsTrue(DefinitionDrafts.TryApprove(draft.Asset, null, _settings, out _, out refusal), refusal);
+        }
+
+        [Test]
         public void FailedOwnedApprovalRestoresTheWholeFileAndAllowsRetry() {
             var original = CreateAssembly();
+            original.parts[0].invalid = true;
+            EditorUtility.SetDirty(original.parts[0]);
+            AssetDatabase.SaveAssets();
+            Assert.IsTrue(new DefinitionValidationRunner().ValidateAsset(original).HasErrors);
             var before = DiskHash(original);
             var parent = original.parts[0];
             var draft = DefinitionDrafts.Revise(original, _settings, out var refusal);
             Assert.NotNull(draft, refusal);
             var edited = (FixtureStableIdDefinition)draft.Asset;
             edited.title = "proposal";
+            edited.parts[0].invalid = false;
             edited.parts[0].name = "Proposed";
             EditorUtility.SetDirty(edited.parts[0]);
             AddPart(edited, "Extra");
@@ -628,6 +685,9 @@ namespace Spellbound.Core.Editor.Tests {
                 Assert.AreEqual("original", original.title);
                 Assert.AreSame(parent, original.parts[0]);
                 Assert.AreEqual("Parent", parent.name);
+                Assert.IsTrue(parent.invalid);
+                if (DefinitionReportCache.TryGet(AssetDatabase.GetAssetPath(original), out var restored))
+                    StringAssert.Contains("fixture.invalid-part", restored.Report.ToText());
                 Assert.AreEqual(2, AssetDatabase.LoadAllAssetRepresentationsAtPath(
                     AssetDatabase.GetAssetPath(original)).Length);
             }
@@ -636,6 +696,7 @@ namespace Spellbound.Core.Editor.Tests {
             }
             Assert.IsTrue(DefinitionDrafts.TryApprove(edited, null, _settings, out _, out refusal), refusal);
             Assert.AreEqual("proposal", original.title);
+            Assert.IsFalse(parent.invalid);
             Assert.AreEqual(3, original.parts.Length);
         }
 
