@@ -477,27 +477,18 @@ namespace Spellbound.Core.Authoring.Editor {
                 return false;
 
             var original = AssetDatabase.LoadMainAssetAtPath(originalPath) as ScriptableObject;
-            var originalName = original.name;
             var originalId = (original as StableIdAsset)?.Id;
             var identity = GlobalObjectId.GetGlobalObjectIdSlow(original);
             approvedPath = originalPath;
-            using var owned = AssetDatabase.LoadAllAssetsAtPath(path).Length > 1 ||
-                              AssetDatabase.LoadAllAssetsAtPath(originalPath).Length > 1
-                ? new OwnedDefinitionAssets()
-                : null;
-            if (owned != null)
-                owned.Apply(revision, original);
-            else
-                CopyKeepingTheOriginalsId(revision, original);
-            original.name = originalName;
-            EditorUtility.SetDirty(original);
+            using var owned = new OwnedDefinitionAssets();
+            owned.Apply(revision, original);
             SaveTarget(original, originalPath);
             AssetDatabase.ImportAsset(originalPath, ImportAssetOptions.ForceUpdate);
             var saved = AssetDatabase.LoadMainAssetAtPath(originalPath);
             var differing = saved == null || !GlobalObjectId.GetGlobalObjectIdSlow(saved).Equals(identity)
                                           || (saved as StableIdAsset)?.Id != originalId
                 ? "the original identity"
-                : owned != null ? owned.Difference((ScriptableObject)saved) : DifferingProperty(revision, saved);
+                : owned.Difference((ScriptableObject)saved);
 
             if (differing != null) {
                 approvedPath = null;
@@ -506,42 +497,22 @@ namespace Spellbound.Core.Authoring.Editor {
                 return false;
             }
 
-            if (owned != null) {
-                var result = runner.ValidateFile((ScriptableObject)saved, ValidationScope.Everything, originalPath);
-                if (result.HasErrors) {
-                    approvedPath = null;
-                    refusal = ErrorRefusal(path, owned.DraftReport(revision, (ScriptableObject)saved, result.Report));
-                    return false;
-                }
+            var result = runner.ValidateFile((ScriptableObject)saved, ValidationScope.Everything, originalPath);
+            if (result.HasErrors) {
+                approvedPath = null;
+                refusal = ErrorRefusal(path, owned.DraftReport(revision, (ScriptableObject)saved, result.Report));
+                return false;
             }
 
             if (!AssetDatabase.DeleteAsset(path)) {
                 approvedPath = null;
-                refusal = owned == null ? originalPath + " was updated but could not remove " + path
-                    : originalPath + " was restored because approval could not remove " + path;
+                refusal = originalPath + " was restored because approval could not remove " + path;
                 return false;
             }
-            owned?.Accept();
+            owned.Accept();
             DefinitionReportCache.Forget(path);
             DefinitionReportCache.Forget(originalPath);
             return true;
-        }
-
-        private static void CopyKeepingTheOriginalsId(ScriptableObject revision, ScriptableObject original) {
-            if (!(revision is StableIdAsset revisionAsset) || !(original is StableIdAsset originalAsset)) {
-                EditorUtility.CopySerialized(revision, original);
-                return;
-            }
-
-            var revisionId = revisionAsset.Id;
-            revisionAsset.AssignId(originalAsset.Id);
-
-            try {
-                EditorUtility.CopySerialized(revision, original);
-            }
-            finally {
-                revisionAsset.AssignId(revisionId);
-            }
         }
 
         internal static string DifferingProperty(ScriptableObject revision, UnityEngine.Object original) {

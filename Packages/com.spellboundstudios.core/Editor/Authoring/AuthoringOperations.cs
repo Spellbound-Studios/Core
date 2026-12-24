@@ -168,7 +168,7 @@ namespace Spellbound.Core.Authoring.Editor {
             }
 
             var refusal = DefinitionDrafts.ResolveOriginal(target, settings, out var originalPath);
-            if (refusal == null && AssetDatabase.LoadAllAssetsAtPath(AssetDatabase.GetAssetPath(target)).Length > 1) {
+            if (refusal == null) {
                 using var preview = new OwnedDefinitionAssets();
                 var original = (ScriptableObject)AssetDatabase.LoadMainAssetAtPath(originalPath);
                 refusal = preview.PreviewRefusal(target, original, out var incomplete);

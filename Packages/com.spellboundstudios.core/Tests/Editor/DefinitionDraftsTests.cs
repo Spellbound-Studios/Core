@@ -853,8 +853,11 @@ namespace Spellbound.Core.Editor.Tests {
             Assert.AreEqual(path, AssetDatabase.GetAssetPath(saved.parts[2]));
         }
 
-        [Test]
-        public void ApprovalRefusesALinkToAnotherRevisionBeforeItCanDisappear() {
+        [TestCase(false, false)]
+        [TestCase(false, true)]
+        [TestCase(true, false)]
+        [TestCase(true, true)]
+        public void ApprovalRefusesALinkToAnotherRevisionBeforeItCanDisappear(bool byIdentity, bool moved) {
             var original = CreateAssembly();
             var other = CreateAssembly("Mountain");
             var before = DiskHash(original);
@@ -863,21 +866,87 @@ namespace Spellbound.Core.Editor.Tests {
             var external = DefinitionDrafts.Revise(other, _settings, out refusal);
             Assert.NotNull(external, refusal);
             var part = ((FixtureStableIdDefinition)draft.Asset).parts[0];
-            part.related = ((FixtureStableIdDefinition)external.Asset).parts[0];
+            var target = ((FixtureStableIdDefinition)external.Asset).parts[0];
+            if (byIdentity)
+                part.parent = target.Id;
+            else
+                part.related = target;
             EditorUtility.SetDirty(part);
             AssetDatabase.SaveAssets();
+            var targetPath = moved ? _folder.Path + "/Moved.asset" : external.Path;
+            if (moved)
+                Assert.IsEmpty(AssetDatabase.MoveAsset(external.Path, targetPath));
             var preview = RunAuthoring("core approve asset:" + draft.Path + " --dry-run");
             Assert.IsFalse(DefinitionDrafts.TryApprove(draft.Asset, null, _settings, out _, out refusal), preview);
-            StringAssert.Contains(external.Path, refusal);
-            StringAssert.Contains("Parent.related", refusal);
+            StringAssert.Contains(targetPath, refusal);
+            StringAssert.Contains(byIdentity ? "Parent.parent" : "Parent.related", refusal);
             StringAssert.Contains(refusal, preview);
             Assert.AreEqual(before, DiskHash(original));
+            if (moved)
+                Assert.IsEmpty(AssetDatabase.MoveAsset(targetPath, external.Path));
+            part.parent = other.parts[0].Id;
             part.related = other.parts[0];
             EditorUtility.SetDirty(part);
             AssetDatabase.SaveAssets();
             Assert.IsTrue(DefinitionDrafts.TryApprove(draft.Asset, null, _settings, out _, out refusal), refusal);
             Assert.IsTrue(DefinitionDrafts.TryApprove(external.Asset, null, _settings, out _, out refusal), refusal);
             Assert.AreSame(other.parts[0], original.parts[0].related);
+            Assert.AreEqual(other.parts[0].Id, original.parts[0].parent);
+        }
+
+        [TestCase(false, false)]
+        [TestCase(true, false)]
+        [TestCase(true, true)]
+        public void ApprovingTheTargetFirstKeepsAnIncomingDraftLink(bool byIdentity, bool moved) {
+            var original = CreateAssembly();
+            var other = CreateAssembly("Mountain");
+            var source = DefinitionDrafts.Revise(original, _settings, out var refusal);
+            Assert.NotNull(source, refusal);
+            var target = DefinitionDrafts.Revise(other, _settings, out refusal);
+            Assert.NotNull(target, refusal);
+            var part = ((FixtureStableIdDefinition)source.Asset).parts[0];
+            var temporary = ((FixtureStableIdDefinition)target.Asset).parts[0];
+            if (byIdentity)
+                part.parent = temporary.Id;
+            else
+                part.related = temporary;
+            EditorUtility.SetDirty(part);
+            AssetDatabase.SaveAssets();
+            var sourcePath = moved ? _folder.Path + "/Moved.asset" : source.Path;
+            if (moved)
+                Assert.IsEmpty(AssetDatabase.MoveAsset(source.Path, sourcePath));
+            var before = DiskHash(other);
+            var preview = RunAuthoring("core approve asset:" + target.Path + " --dry-run");
+            Assert.IsFalse(DefinitionDrafts.TryApprove(target.Asset, null, _settings, out _, out refusal), preview);
+            StringAssert.Contains(sourcePath, refusal);
+            StringAssert.Contains(byIdentity ? "Parent.parent" : "Parent.related", refusal);
+            StringAssert.Contains(refusal, preview);
+            Assert.AreEqual(before, DiskHash(other));
+            Assert.IsTrue(temporary != null);
+            if (moved)
+                Assert.IsEmpty(AssetDatabase.MoveAsset(sourcePath, source.Path));
+            part.parent = other.parts[0].Id;
+            part.related = other.parts[0];
+            EditorUtility.SetDirty(part);
+            AssetDatabase.SaveAssets();
+            Assert.IsTrue(DefinitionDrafts.TryApprove(target.Asset, null, _settings, out _, out refusal), refusal);
+            Assert.IsTrue(DefinitionDrafts.TryApprove(source.Asset, null, _settings, out _, out refusal), refusal);
+            Assert.AreSame(other.parts[0], original.parts[0].related);
+            Assert.AreEqual(other.parts[0].Id, original.parts[0].parent);
+        }
+
+        [Test]
+        public void ApprovalProtectsAnIncomingIdentityInANewDraftArray() {
+            var target = DefinitionDrafts.Revise(CreateAssembly(), _settings, out var refusal);
+            Assert.NotNull(target, refusal);
+            var part = ((FixtureStableIdDefinition)target.Asset).parts[0];
+            var source = DefinitionDrafts.Create<FixtureStableIdDefinition>("Mountain", asset => {
+                asset.title = "Mountain";
+                asset.rowIds = new[] { StableId.Mint(), part.Id };
+            }, _settings);
+            Assert.IsFalse(DefinitionDrafts.TryApprove(target.Asset, null, _settings, out _, out refusal));
+            StringAssert.Contains(source.Path, refusal);
+            StringAssert.Contains("rowIds[1]", refusal);
         }
 
         [Test]
@@ -1413,7 +1482,7 @@ namespace Spellbound.Core.Editor.Tests {
         }
 
         [Test]
-        public void FailedRevisionCleanupNamesBothTheAppliedOutputAndTheSurvivingDraft() {
+        public void FailedRevisionCleanupRestoresASingleDefinitionAndAllowsRetry() {
             var original = _folder.Create("Copper", "initial", 1);
             var draft = DefinitionDrafts.Revise(original, _settings, out var refusal);
             Assert.NotNull(draft, refusal);
@@ -1424,12 +1493,14 @@ namespace Spellbound.Core.Editor.Tests {
                 Assert.IsFalse(DefinitionDrafts.TryApprove(draft.Asset, null, _settings, out _, out refusal));
                 StringAssert.Contains(AssetDatabase.GetAssetPath(original), refusal);
                 StringAssert.Contains(draft.Path, refusal);
-                Assert.AreEqual(8, original.threshold);
+                Assert.AreEqual(1, original.threshold);
                 Assert.AreEqual(8, AssetDatabase.LoadAssetAtPath<FixtureDefinition>(draft.Path).threshold);
             }
             finally {
                 RevisionDeletion.BlockedPath = null;
             }
+            Assert.IsTrue(DefinitionDrafts.TryApprove(draft.Asset, null, _settings, out _, out refusal), refusal);
+            Assert.AreEqual(8, original.threshold);
         }
 
         [Test]
