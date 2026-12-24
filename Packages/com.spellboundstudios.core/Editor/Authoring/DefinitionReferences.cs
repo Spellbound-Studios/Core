@@ -15,10 +15,26 @@ namespace Spellbound.Core.Authoring.Editor {
                 return references;
             }
 
+            var ownerPath = AssetDatabase.GetAssetPath(asset);
+            Collect(asset, "", ownerPath, folder, references);
+            if (AssetDatabase.IsMainAsset(asset)) {
+                foreach (var item in AssetDatabase.LoadAllAssetsAtPath(ownerPath)) {
+                    if (item != asset && item is Registries.StableIdAsset part)
+                        Collect(part, part.name + ".", ownerPath, folder, references);
+                }
+            }
+            return references;
+        }
+
+        private static void Collect(ScriptableObject asset, string prefix, string ownerPath, string folder,
+            List<DefinitionReference> references) {
             using (var serialized = new SerializedObject(asset)) {
                 var property = serialized.GetIterator();
-
-                while (property.Next(true)) {
+                var visited = new HashSet<long>();
+                var descend = true;
+                while (property.Next(descend)) {
+                    descend = property.propertyType != SerializedPropertyType.ManagedReference ||
+                              visited.Add(property.managedReferenceId);
                     if (property.propertyType != SerializedPropertyType.ObjectReference
                         || !(property.objectReferenceValue is ScriptableObject target) || target == asset
                         || !DefinitionAssets.IsDefinition(target)) {
@@ -27,16 +43,15 @@ namespace Spellbound.Core.Authoring.Editor {
 
                     var path = ProjectPaths.Normalize(AssetDatabase.GetAssetPath(target));
 
-                    if (path.Length == 0 || ProjectPaths.IsInside(path, folder)) {
+                    if (path.Length == 0 || path == ownerPath || ProjectPaths.IsInside(path, folder)) {
                         continue;
                     }
 
-                    references.Add(new DefinitionReference(FieldName(property.propertyPath), target,
+                    references.Add(new DefinitionReference(prefix + FieldName(property.propertyPath), target,
                         PackageLabel.Of(target.GetType())));
                 }
             }
 
-            return references;
         }
 
         private static string FieldName(string propertyPath) {

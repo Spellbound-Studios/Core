@@ -360,11 +360,78 @@ namespace Spellbound.Core.Editor.Tests {
         private static void SaveParts(FixtureStableIdDefinition owner) {
             var parent = AddPart(owner, "Parent");
             var child = AddPart(owner, "Child");
+            parent.row = StableId.Mint();
             child.related = parent;
             child.parent = parent.Id;
             owner.rowIds = new[] { parent.Id, child.Id, StableId.Mint() };
             AssetDatabase.SaveAssets();
             AssetDatabase.ImportAsset(AssetDatabase.GetAssetPath(owner), ImportAssetOptions.ForceUpdate);
+        }
+
+        [Test]
+        public void CopyingOnePartLeavesExistingLinksAlone() {
+            var original = CreateAssembly();
+            var parent = original.parts[0];
+            var copy = UnityEngine.Object.Instantiate(parent);
+            AssetDatabase.AddObjectToAsset(copy, original);
+            EditorUtility.SetDirty(copy);
+            AssetDatabase.SaveAssets();
+            AssetDatabase.ImportAsset(AssetDatabase.GetAssetPath(original), ImportAssetOptions.ForceUpdate);
+            Assert.AreNotEqual(parent.Id, copy.Id);
+            Assert.AreEqual(parent.Id, original.parts[1].parent);
+            Assert.AreEqual(parent.Id, original.rowIds[0]);
+            Assert.AreSame(parent, original.parts[1].related);
+        }
+
+        [Test]
+        public void RevisionKeepsRowsRenewedByIndependentCopies() {
+            var original = CreateAssembly();
+            var row = original.parts[0].row;
+            var draft = DefinitionDrafts.Revise(original, _settings, out var refusal);
+            Assert.NotNull(draft, refusal);
+            var revision = (FixtureStableIdDefinition)draft.Asset;
+            Assert.AreEqual(row, revision.parts[0].row);
+            revision.parts[0].name = "Renamed";
+            EditorUtility.SetDirty(revision.parts[0]);
+            Assert.IsTrue(DefinitionDrafts.TryApprove(revision, null, _settings, out _, out refusal), refusal);
+            Assert.AreEqual(row, original.parts[0].row);
+        }
+
+        private string RunAuthoring(string line) {
+            var host = new OperationHost(new OperationCatalog(() => new[] {
+                typeof(OperationHost).Assembly, typeof(AuthoringOperations).Assembly
+            }), () => _settings);
+            var approver = new OperationCaller("window", OperationAudiences.Developer, OperationAudiences.Approver);
+            return host.Run(line, approver, ObservationContext.Discard).Result.Text;
+        }
+
+        [Test]
+        public void ApprovalPreviewRefusesMissingParts() {
+            var original = CreateAssembly();
+            var draft = DefinitionDrafts.Revise(original, _settings, out var refusal);
+            Assert.NotNull(draft, refusal);
+            var revision = (FixtureStableIdDefinition)draft.Asset;
+            UnityEngine.Object.DestroyImmediate(revision.parts[1], true);
+            revision.parts = new[] { revision.parts[0] };
+            EditorUtility.SetDirty(revision);
+            AssetDatabase.SaveAssetIfDirty(revision);
+            var preview = RunAuthoring("core approve asset:" + draft.Path + " --dry-run");
+            StringAssert.Contains("would be refused", preview);
+            Assert.IsFalse(DefinitionDrafts.TryApprove(revision, null, _settings, out _, out refusal));
+            StringAssert.Contains(refusal, preview);
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public void RevisionNamesExternalDefinitionsHeldByParts(bool preview) {
+            var original = CreateAssembly();
+            original.parts[1].external = _folder.Create("External", "external", 2);
+            EditorUtility.SetDirty(original.parts[1]);
+            AssetDatabase.SaveAssets();
+            var output = RunAuthoring("core revise asset:" + AssetDatabase.GetAssetPath(original) +
+                                     (preview ? " --dry-run" : ""));
+            StringAssert.Contains("asset:External", output);
+            StringAssert.Contains("Child.external", output);
         }
 
         [Test]
@@ -375,6 +442,7 @@ namespace Spellbound.Core.Editor.Tests {
             AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
             var copy = AssetDatabase.LoadAssetAtPath<FixtureStableIdDefinition>(path);
             Assert.AreNotEqual(original.Id, copy.Id);
+            Assert.AreNotEqual(original.parts[0].row, copy.parts[0].row);
             CollectionAssert.AreEqual(new[] { copy.parts[0].Id, copy.parts[1].Id, original.rowIds[2] }, copy.rowIds);
             Assert.AreNotEqual(original.parts[0].Id, copy.parts[0].Id);
             Assert.AreEqual(copy.parts[0].Id, copy.parts[1].parent);

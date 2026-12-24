@@ -9,6 +9,7 @@ using Object = UnityEngine.Object;
 
 namespace Spellbound.Core.Authoring.Editor {
     internal sealed class OwnedDefinitionAssets : IDisposable {
+        internal static string RevisionPath { get; private set; }
         private readonly Dictionary<Object, Object> _objects = new();
         private readonly Dictionary<StableId, StableId> _identities = new();
         private readonly List<ScriptableObject> _expected = new();
@@ -51,9 +52,13 @@ namespace Spellbound.Core.Authoring.Editor {
         }
 
         internal static ScriptableObject Revise(string path, string revisionPath) {
-            if (!AssetDatabase.CopyAsset(path, revisionPath))
-                throw new InvalidOperationException("Could not copy the owned assets of " + path);
+            var previous = RevisionPath;
+            var copied = false;
+            RevisionPath = revisionPath;
             try {
+                copied = AssetDatabase.CopyAsset(path, revisionPath);
+                if (!copied)
+                    throw new InvalidOperationException("Could not copy the owned assets of " + path);
                 AssetDatabase.ImportAsset(revisionPath, ImportAssetOptions.ForceUpdate);
                 var revision = (ScriptableObject)AssetDatabase.LoadMainAssetAtPath(revisionPath);
                 var original = (ScriptableObject)AssetDatabase.LoadMainAssetAtPath(path);
@@ -67,18 +72,30 @@ namespace Spellbound.Core.Authoring.Editor {
                 return revision;
             }
             catch {
-                AssetDatabase.DeleteAsset(revisionPath);
+                if (copied)
+                    AssetDatabase.DeleteAsset(revisionPath);
                 throw;
             }
+            finally {
+                RevisionPath = previous;
+            }
+        }
+
+        internal static string CorrespondenceRefusal(ScriptableObject revision, ScriptableObject original) {
+            var targets = Parts(original);
+            if (targets.Count == 0)
+                return null;
+            var sources = Parts(revision);
+            foreach (var pair in targets) {
+                if (!sources.TryGetValue(pair.Key, out var part) || part.GetType() != pair.Value.GetType())
+                    return "Missing or replaced owned asset: " + pair.Value.name;
+            }
+            return null;
         }
 
         internal void Apply(ScriptableObject revision, ScriptableObject original) {
             var sources = Parts(revision);
             var targets = Parts(original);
-            foreach (var pair in targets) {
-                if (!sources.TryGetValue(pair.Key, out var part) || part.GetType() != pair.Value.GetType())
-                    throw new InvalidOperationException("Missing or replaced owned asset: " + pair.Value.name);
-            }
             _path = AssetDatabase.GetAssetPath(original);
             var file = FileUtil.GetPhysicalPath(_path);
             _written = File.GetLastWriteTimeUtc(file);

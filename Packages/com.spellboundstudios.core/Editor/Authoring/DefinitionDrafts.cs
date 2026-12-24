@@ -408,6 +408,9 @@ namespace Spellbound.Core.Authoring.Editor {
                 return "Could not verify " + target + ": " + exception.Message;
             }
 
+            var correspondence = OwnedDefinitionAssets.CorrespondenceRefusal(revision, original);
+            if (correspondence != null)
+                return correspondence;
             originalPath = target;
             return null;
         }

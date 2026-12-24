@@ -52,10 +52,13 @@ namespace Spellbound.Core.Registries.Editor {
             Dictionary<string, Dictionary<StableId, StableId>> replacements = null;
             foreach (var asset in arriving) {
                 var previous = asset.Id;
+                var hasHolder = HolderOf.TryGetValue(previous, out var holder);
                 Settle(asset, recordWasRead, arrivedNew);
-                if (previous.IsNone || previous == asset.Id)
+                if (previous.IsNone || previous == asset.Id || !hasHolder)
                     continue;
                 var path = AssetDatabase.GetAssetPath(asset);
+                if (holder.Path == path)
+                    continue;
                 replacements ??= new Dictionary<string, Dictionary<StableId, StableId>>();
                 if (!replacements.TryGetValue(path, out var ids))
                     replacements.Add(path, ids = new Dictionary<StableId, StableId>());
@@ -261,7 +264,8 @@ namespace Spellbound.Core.Registries.Editor {
             if (!wasKnown && !arrivedNew.Contains(holder)) {
                 var newId = MintUnheld();
                 Assign(asset, newId);
-                asset.RaiseDuplicated();
+                if (path != OwnedDefinitionAssets.RevisionPath)
+                    asset.RaiseDuplicated();
                 Hold(self, newId, false, arrivedNew);
                 Log.Warn(DuplicateWarning(path, holder.Path, id, newId), asset);
 
