@@ -137,7 +137,9 @@ namespace Spellbound.Core.Authoring.Editor {
                         independent.AssignId(StableId.Mint());
                     CreateAsset(revision, revisionPath);
                 }
-                AssetDatabase.SetLabels(revision, new[] { RevisionLabel, identity.ToString(), baseline });
+                var labels = new List<string> { RevisionLabel, identity.ToString(), baseline };
+                OwnedDefinitionAssets.RecordParts(revision, labels);
+                AssetDatabase.SetLabels(revision, labels.ToArray());
                 var problem = ResolveOriginal(revision, settings, out var resolved);
                 if (problem != null || resolved != path)
                     throw new InvalidOperationException(problem ?? "could not verify the revision's original");
@@ -321,7 +323,7 @@ namespace Spellbound.Core.Authoring.Editor {
             var run = runner.ValidateAsset(asset);
 
             if (run.HasErrors) {
-                refusal = ErrorRefusal(path, run);
+                refusal = ErrorRefusal(path, run.Report);
                 return false;
             }
 
@@ -350,7 +352,7 @@ namespace Spellbound.Core.Authoring.Editor {
                     approvedPath = destination;
                     return true;
                 }
-                refusal = ErrorRefusal(destination, moved);
+                refusal = ErrorRefusal(destination, moved.Report);
             }
             catch (Exception exception) {
                 refusal = "Could not validate " + destination + ": " + exception.Message;
@@ -370,7 +372,8 @@ namespace Spellbound.Core.Authoring.Editor {
             if (!AssetDatabase.IsMainAsset(asset))
                 return path + " is not a main asset; approve its owner";
             var refusal = SubAssetRefusal(path) ?? FolderRefusal(asset, folder, settings) ?? SaveRefusal(path)
-                          ?? RunnerFor(settings).StoredFieldRefusal(path, true);
+                          ?? RunnerFor(settings).StoredFieldRefusal(path, true)
+                          ?? DefinitionReferences.RevisionLinkRefusal(asset, Folder(settings));
             if (refusal != null || IsMarkedRevision(asset))
                 return refusal;
             var destination = ProjectPaths.Normalize(folder) + "/" + Path.GetFileName(path);
@@ -460,7 +463,7 @@ namespace Spellbound.Core.Authoring.Editor {
             var run = runner.ValidateAsset(revision);
 
             if (run.HasErrors) {
-                refusal = ErrorRefusal(path, run);
+                refusal = ErrorRefusal(path, run.Report);
                 return false;
             }
 
@@ -507,7 +510,7 @@ namespace Spellbound.Core.Authoring.Editor {
                 var result = runner.ValidateFile((ScriptableObject)saved, ValidationScope.Everything, originalPath);
                 if (result.HasErrors) {
                     approvedPath = null;
-                    refusal = ErrorRefusal(path, result);
+                    refusal = ErrorRefusal(path, owned.DraftReport(revision, (ScriptableObject)saved, result.Report));
                     return false;
                 }
             }
@@ -605,9 +608,9 @@ namespace Spellbound.Core.Authoring.Editor {
                 : asset.name + " is a " + asset.GetType().Name + ", which does not implement IAuthoredDefinition";
         }
 
-        private static string ErrorRefusal(string path, ValidationRun run) {
-            return path + " has " + run.Report.Count(FindingSeverity.Error) + " error finding(s); fix them first\n"
-                   + run.Report.ToText();
+        private static string ErrorRefusal(string path, ValidationReport report) {
+            return path + " has " + report.Count(FindingSeverity.Error) + " error finding(s); fix them first\n"
+                   + report.ToText();
         }
 
         internal static bool IsMarkedRevision(ScriptableObject asset) {

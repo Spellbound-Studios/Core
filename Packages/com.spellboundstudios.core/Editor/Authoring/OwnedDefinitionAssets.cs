@@ -17,8 +17,9 @@ namespace Spellbound.Core.Authoring.Editor {
         private byte[] _before;
         private DateTime _written;
 
-        internal static void RemapIdentities(Object asset, Dictionary<StableId, StableId> identities,
-            Dictionary<Object, Object> objects = null) {
+        internal static bool RemapIdentities(Object asset, Dictionary<StableId, StableId> identities,
+            Dictionary<Object, Object> objects = null, HashSet<StableId> originalIds = null) {
+            var redirected = false;
             using var serialized = new SerializedObject(asset);
             var property = serialized.GetIterator();
             var descend = true;
@@ -29,17 +30,22 @@ namespace Spellbound.Core.Authoring.Editor {
                     descend = visited.Add(property.managedReferenceId);
                 if (property.propertyType == SerializedPropertyType.ObjectReference && objects != null) {
                     var reference = property.objectReferenceValue;
-                    if (reference != null && objects.TryGetValue(reference, out var replacement))
+                    if (reference != null && objects.TryGetValue(reference, out var replacement)) {
                         property.objectReferenceValue = replacement;
+                        redirected = true;
+                    }
                 }
                 else if (property.propertyType == SerializedPropertyType.Generic && !property.isArray &&
                          property.type == nameof(StableId) && property.boxedValue is StableId id) {
                     descend = false;
                     if (identities.TryGetValue(id, out var replacement))
                         property.boxedValue = replacement;
+                    else if (originalIds != null && originalIds.Contains(id))
+                        redirected = true;
                 }
             }
             serialized.ApplyModifiedPropertiesWithoutUndo();
+            return redirected;
         }
 
         private static Dictionary<ulong, StableIdAsset> Parts(ScriptableObject owner) {
@@ -81,6 +87,25 @@ namespace Spellbound.Core.Authoring.Editor {
             }
         }
 
+        internal static void RecordParts(ScriptableObject revision, List<string> labels) {
+            var parts = Parts(revision);
+            if (parts.Count > 0)
+                labels.Add(PartFingerprint(parts.Keys, parts));
+        }
+
+        private static string PartFingerprint(IEnumerable<ulong> retained, Dictionary<ulong, StableIdAsset> parts) {
+            var keys = new List<ulong>(retained);
+            keys.Sort();
+            var hash = new Hash128();
+            foreach (var key in keys) {
+                var local = key;
+                var identity = parts[key].Id.Value;
+                hash.Append(ref local);
+                hash.Append(ref identity);
+            }
+            return "parts-" + hash;
+        }
+
         internal static string CorrespondenceRefusal(ScriptableObject revision, ScriptableObject original) {
             var targets = Parts(original);
             if (targets.Count == 0)
@@ -90,12 +115,15 @@ namespace Spellbound.Core.Authoring.Editor {
                 if (!sources.TryGetValue(pair.Key, out var part) || part.GetType() != pair.Value.GetType())
                     return "Missing or replaced owned asset: " + pair.Value.name;
             }
+            if (Array.IndexOf(AssetDatabase.GetLabels(revision), PartFingerprint(targets.Keys, sources)) < 0)
+                return "Missing or replaced owned asset in " + AssetDatabase.GetAssetPath(revision);
             return null;
         }
 
-        internal string PreviewRefusal(ScriptableObject revision, ScriptableObject original) {
+        internal string PreviewRefusal(ScriptableObject revision, ScriptableObject original, out bool incomplete) {
             var targets = Parts(original);
             var copies = new Dictionary<Object, Object>();
+            var destinations = new Dictionary<Object, Object>();
             var sources = new Dictionary<ScriptableObject, ScriptableObject>();
             var path = AssetDatabase.GetAssetPath(revision);
             AddCopy(revision, original);
@@ -103,17 +131,42 @@ namespace Spellbound.Core.Authoring.Editor {
                 targets.TryGetValue(pair.Key, out var target);
                 AddCopy(pair.Value, target);
             }
+            var unchanged = new Dictionary<StableId, StableId>();
             foreach (var copy in _expected)
-                RemapIdentities(copy, _identities, copies);
-            foreach (var copy in _expected) {
-                if (!(copy is IAuthoredDefinition definition))
-                    continue;
-                var report = new ValidationReport(DefinitionValidationRunner.FindingSubject(sources[copy], path));
-                DefinitionValidationRunner.ValidateDefinition(definition, report);
-                if (report.HasErrors)
-                    return report.ToText();
+                RemapIdentities(copy, unchanged, copies);
+            var baseline = Reports();
+            copies[revision].name = original.name;
+            var redirected = false;
+            var originalIds = new HashSet<StableId>(_identities.Values);
+            foreach (var copy in _expected)
+                redirected |= RemapIdentities(copy, _identities, destinations, originalIds);
+            var projected = Reports();
+            incomplete = redirected && projected.Count > 0;
+            var difference = new ValidationReport(path);
+            foreach (var finding in projected) {
+                var match = baseline.FindIndex(item => item.Subject == finding.Subject && item.Code == finding.Code
+                    && item.Location == finding.Location && item.Check == finding.Check);
+                if (match < 0)
+                    difference.Add(finding);
+                else
+                    baseline.RemoveAt(match);
             }
-            return null;
+            return difference.HasErrors ? difference.ToText() : null;
+
+            List<ValidationFinding> Reports() {
+                var errors = new List<ValidationFinding>();
+                foreach (var copy in _expected) {
+                    if (!(copy is IAuthoredDefinition definition))
+                        continue;
+                    var report = new ValidationReport(DefinitionValidationRunner.FindingSubject(sources[copy], path));
+                    DefinitionValidationRunner.ValidateDefinition(definition, report);
+                    foreach (var finding in report.Findings) {
+                        if (finding.Severity == FindingSeverity.Error)
+                            errors.Add(finding);
+                    }
+                }
+                return errors;
+            }
 
             void AddCopy(ScriptableObject source, ScriptableObject target) {
                 var copy = ScriptableObject.CreateInstance(source.GetType());
@@ -123,9 +176,7 @@ namespace Spellbound.Core.Authoring.Editor {
                 copies.Add(source, copy);
                 if (target == null)
                     return;
-                copies.Add(target, copy);
-                if (source == revision)
-                    copy.name = original.name;
+                destinations.Add(target, copy);
                 if (source is StableIdAsset from && target is StableIdAsset to)
                     _identities.Add(from.Id, to.Id);
             }
@@ -183,6 +234,25 @@ namespace Spellbound.Core.Authoring.Editor {
                     return expected.name + "." + difference;
             }
             return null;
+        }
+
+        internal ValidationReport DraftReport(ScriptableObject revision, ScriptableObject saved,
+            ValidationReport result) {
+            var path = AssetDatabase.GetAssetPath(revision);
+            var subjects = new Dictionary<StableId, string>();
+            foreach (var part in Parts(revision).Values)
+                subjects.Add(_identities[part.Id], DefinitionValidationRunner.FindingSubject(part, path));
+
+            var replacements = new Dictionary<string, string> { [_path] = path };
+            foreach (var part in Parts(saved).Values)
+                replacements.Add(DefinitionValidationRunner.FindingSubject(part, _path), subjects[part.Id]);
+
+            var report = new ValidationReport(path);
+            foreach (var finding in result.Findings)
+                report.Add(replacements.TryGetValue(finding.Subject, out var subject)
+                    ? finding.WithSubject(subject)
+                    : finding);
+            return report;
         }
 
         internal void Accept() => _before = null;

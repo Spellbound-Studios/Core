@@ -33,8 +33,8 @@ namespace Spellbound.Core.Authoring.Editor {
             BudgetMilliseconds = budgetMilliseconds;
         }
 
-        internal ValidationTiming CarriedForward(bool stale) {
-            return new ValidationTiming(Check, Asset, Milliseconds, RanAt, true, Stale || stale, Demoted,
+        internal ValidationTiming CarriedForward(string asset, bool stale) {
+            return new ValidationTiming(Check, asset, Milliseconds, RanAt, true, Stale || stale, Demoted,
                 DemotedMilliseconds, BudgetMilliseconds);
         }
 

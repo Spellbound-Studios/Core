@@ -70,13 +70,14 @@ namespace Spellbound.Core.Authoring.Editor {
                     nameof(subjectPath));
             }
 
-            if (!DefinitionAssets.IsDefinition(asset)) {
+            var definition = DefinitionAssets.DefinitionInFile(normalized);
+            if (definition == null) {
                 throw new ArgumentException(
                     "'" + subjectPath + "' is a " + asset.GetType().Name + ", which does not implement IAuthoredDefinition.",
                     nameof(subjectPath));
             }
 
-            return ValidateAsset(asset);
+            return ValidateAsset(definition);
         }
 
         public ValidationRun ValidateFolder(string folder) {
@@ -98,7 +99,7 @@ namespace Spellbound.Core.Authoring.Editor {
             var runs = new List<ValidationRun>();
 
             foreach (var path in assetPaths) {
-                var asset = AssetDatabase.LoadMainAssetAtPath(path) as ScriptableObject;
+                var asset = DefinitionAssets.DefinitionInFile(path);
 
                 if (DefinitionAssets.IsDefinition(asset)) {
                     runs.Add(ValidateAsset(asset));
@@ -190,10 +191,10 @@ namespace Spellbound.Core.Authoring.Editor {
 
             ValidateDefinition(definition, report);
 
-            timings.Add(new ValidationTiming(ownValidation, subject, watch.Elapsed.TotalMilliseconds, started));
+            timings.Add(new ValidationTiming(ownValidation, report.Subject, watch.Elapsed.TotalMilliseconds, started));
 
             if (!string.IsNullOrEmpty(path)) {
-                timings.Add(Scanned(asset, report, subject));
+                timings.Add(Scanned(asset, report, report.Subject));
             }
 
             foreach (var check in _checks.For(asset.GetType())) {
@@ -214,7 +215,7 @@ namespace Spellbound.Core.Authoring.Editor {
                 }
 
                 report.StampCheck(countBefore, check.Label);
-                timings.Add(Measured(check, subject, watch.Elapsed.TotalMilliseconds, started, scope));
+                timings.Add(Measured(check, report.Subject, watch.Elapsed.TotalMilliseconds, started, scope));
             }
 
             return new ValidationRun(subject, new[] { subject }, new[] { ownValidation }, checks, report, timings,

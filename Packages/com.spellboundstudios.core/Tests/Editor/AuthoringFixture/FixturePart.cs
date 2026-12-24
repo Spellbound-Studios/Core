@@ -13,6 +13,24 @@ namespace Spellbound.Core.Editor.Tests.AuthoringFixture {
         public int threshold;
 
         public void Validate(ValidationReport report) {
+#if UNITY_EDITOR
+            if (threshold == 736) {
+                if (!UnityEditor.EditorUtility.IsPersistent(this))
+                    report.Error("fixture.parent", "Save the part first", nameof(parent));
+                else if (parent == Id)
+                    report.Error("fixture.parent", "Invalid parent identity", nameof(parent));
+                return;
+            }
+            if (threshold == 735) {
+                if (!UnityEditor.EditorUtility.IsPersistent(this))
+                    report.Error("fixture.link", "Save the part first", nameof(related));
+                else if (related == this)
+                    report.Error("fixture.link", "Invalid self-link", nameof(related));
+                return;
+            }
+            if (threshold == 733 && !UnityEditor.EditorUtility.IsPersistent(this))
+                report.Error("fixture.unsaved", "Part must be persistent");
+#endif
             if (threshold == int.MaxValue)
                 report.Warning("fixture.limit", "Threshold at limit", nameof(threshold));
             if (threshold < 0)

@@ -171,7 +171,10 @@ namespace Spellbound.Core.Authoring.Editor {
             if (refusal == null && AssetDatabase.LoadAllAssetsAtPath(AssetDatabase.GetAssetPath(target)).Length > 1) {
                 using var preview = new OwnedDefinitionAssets();
                 var original = (ScriptableObject)AssetDatabase.LoadMainAssetAtPath(originalPath);
-                refusal = preview.PreviewRefusal(target, original);
+                refusal = preview.PreviewRefusal(target, original, out var incomplete);
+                if (refusal == null && incomplete)
+                    return "cannot verify all projected links until validation runs on the saved asset at "
+                           + originalPath;
             }
             return refusal == null
                 ? "would be written over " + originalPath
@@ -182,10 +185,21 @@ namespace Spellbound.Core.Authoring.Editor {
             var builder = new StringBuilder(headline);
 
             foreach (var reference in DefinitionReferences.OutsideFolder(asset, DefinitionDrafts.Folder(settings))) {
-                var argument = new LineToken("asset:" + AssetDatabase.GetAssetPath(reference.Target), true);
+                var path = AssetDatabase.GetAssetPath(reference.Target);
+                if (AssetDatabase.IsSubAsset(reference.Target)) {
+                    builder.Append('\n').Append(reference.Field).Append(" still references ")
+                        .Append(DefinitionValidationRunner.FindingSubject(reference.Target, path))
+                        .Append("; its container is not an authored definition and cannot be revised");
+                    continue;
+                }
                 builder.Append('\n').Append(reference.Field).Append(" keeps its data in asset:")
-                    .Append(reference.Target.name).Append(" (").Append(reference.Package)
-                    .Append("); revise it with core revise ").Append(LineTokenizer.Join(new[] { argument }));
+                    .Append(reference.Target.name).Append(" (").Append(reference.Package).Append(')');
+                if (!ProjectPaths.IsInside(path, ProjectPaths.AssetsRoot)) {
+                    builder.Append("; make a copy under Assets with a unique name and point this field to the copy");
+                    continue;
+                }
+                var argument = new LineToken("asset:" + path, true);
+                builder.Append("; revise it with core revise ").Append(LineTokenizer.Join(new[] { argument }));
             }
 
             return builder.ToString();

@@ -120,22 +120,28 @@ namespace Spellbound.Core.Authoring.Editor {
 
                 foreach (var finding in source.Report.Findings) {
                     if (string.Equals(finding.Check, check, StringComparison.Ordinal)) {
-                        var suffix = finding.Subject.LastIndexOf(" [", StringComparison.Ordinal);
-                        report.Add(source == full && subjects != null && suffix >= 0 &&
-                                   finding.Subject.StartsWith(partial.Subject + " / ", StringComparison.Ordinal) &&
-                                   subjects.TryGetValue(finding.Subject.Substring(suffix), out var current)
-                            ? finding.WithSubject(current)
-                            : finding);
+                        var subject = source == full ? Current(finding.Subject) : finding.Subject;
+                        if (subject == null && finding.Subject != null)
+                            continue;
+                        report.Add(subject == finding.Subject ? finding : finding.WithSubject(subject));
                     }
                 }
 
-                var timing = source.TimingFor(check);
-
-                if (timing == null) {
-                    continue;
+                foreach (var timing in source.Timings) {
+                    if (timing.Check != check)
+                        continue;
+                    var asset = source == full ? Current(timing.Asset) : timing.Asset;
+                    if (asset != null || timing.Asset == null)
+                        timings.Add(source == full ? timing.CarriedForward(asset, timing.RanAt < changedAt) : timing);
                 }
+            }
 
-                timings.Add(source == full ? timing.CarriedForward(timing.RanAt < changedAt) : timing);
+            string Current(string subject) {
+                if (subjects == null || string.IsNullOrEmpty(subject) ||
+                    !subject.StartsWith(partial.Subject + " / ", StringComparison.Ordinal))
+                    return subject;
+                var suffix = subject.LastIndexOf(" [", StringComparison.Ordinal);
+                return suffix >= 0 && subjects.TryGetValue(subject.Substring(suffix), out var current) ? current : null;
             }
         }
 

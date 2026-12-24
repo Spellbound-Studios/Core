@@ -8,26 +8,46 @@ namespace Spellbound.Core.Authoring.Editor {
     internal static class DefinitionReferences {
         private const string StoredElement = ".Array.data[";
 
-        public static IReadOnlyList<DefinitionReference> OutsideFolder(ScriptableObject asset, string folder) {
-            var references = new List<DefinitionReference>();
-
-            if (asset == null) {
-                return references;
+        internal static string RevisionLinkRefusal(ScriptableObject asset, string folder) {
+            foreach (var (field, target, path) in ExternalLinks(asset)) {
+                if (ProjectPaths.IsInside(path, folder) && DefinitionDrafts.IsMarkedRevision(target))
+                    return field + " references another revision at " + path + "; point it to the original instead";
             }
-
-            var ownerPath = AssetDatabase.GetAssetPath(asset);
-            Collect(asset, "", ownerPath, folder, references);
-            if (AssetDatabase.IsMainAsset(asset)) {
-                foreach (var item in AssetDatabase.LoadAllAssetsAtPath(ownerPath)) {
-                    if (item != asset && item is Registries.StableIdAsset part)
-                        Collect(part, part.name + ".", ownerPath, folder, references);
-                }
-            }
-            return references;
+            return null;
         }
 
-        private static void Collect(ScriptableObject asset, string prefix, string ownerPath, string folder,
-            List<DefinitionReference> references) {
+        internal static IEnumerable<DefinitionReference> OutsideFolder(ScriptableObject asset, string folder) {
+            foreach (var (field, linked, path) in ExternalLinks(asset)) {
+                if (ProjectPaths.IsInside(path, folder))
+                    continue;
+                var target = linked;
+                if (AssetDatabase.IsSubAsset(target)) {
+                    var owner = AssetDatabase.LoadMainAssetAtPath(path) as ScriptableObject;
+                    if (DefinitionAssets.IsDefinition(owner))
+                        target = owner;
+                }
+                if (DefinitionAssets.IsDefinition(target))
+                    yield return new DefinitionReference(field, target, PackageLabel.Of(target.GetType()));
+            }
+        }
+
+        private static IEnumerable<(string, ScriptableObject, string)> ExternalLinks(ScriptableObject asset) {
+            var ownerPath = AssetDatabase.GetAssetPath(asset);
+            foreach (var link in Links(asset, "", ownerPath))
+                yield return link;
+            if (!AssetDatabase.IsMainAsset(asset))
+                yield break;
+            foreach (var item in AssetDatabase.LoadAllAssetsAtPath(ownerPath)) {
+                if (item == asset || !(item is Registries.StableIdAsset part))
+                    continue;
+                var identifier = GlobalObjectId.GetGlobalObjectIdSlow(part).targetObjectId;
+                foreach (var link in Links(part, $"[{identifier}] {part.name}.", ownerPath))
+                    yield return link;
+            }
+        }
+
+        private static IEnumerable<(string, ScriptableObject, string)> Links(ScriptableObject asset, string prefix,
+            string ownerPath) {
             using (var serialized = new SerializedObject(asset)) {
                 var property = serialized.GetIterator();
                 var visited = new HashSet<long>();
@@ -42,16 +62,8 @@ namespace Spellbound.Core.Authoring.Editor {
 
                     var path = ProjectPaths.Normalize(AssetDatabase.GetAssetPath(target));
 
-                    if (path.Length == 0 || path == ownerPath || ProjectPaths.IsInside(path, folder)) {
-                        continue;
-                    }
-
-                    if (AssetDatabase.IsSubAsset(target))
-                        target = AssetDatabase.LoadMainAssetAtPath(path) as ScriptableObject;
-                    if (!DefinitionAssets.IsDefinition(target))
-                        continue;
-                    references.Add(new DefinitionReference(prefix + FieldName(property.propertyPath), target,
-                        PackageLabel.Of(target.GetType())));
+                    if (path.Length != 0 && path != ownerPath)
+                        yield return (prefix + FieldName(property.propertyPath), target, path);
                 }
             }
 

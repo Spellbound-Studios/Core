@@ -25,7 +25,7 @@ namespace Spellbound.Core.Authoring.Editor {
             }
 
             foreach (var path in paths) {
-                if (DefinitionAssets.IsDefinitionPath(path)) {
+                if (DefinitionAssets.IsDefinitionPath(path) || DefinitionAssets.DefinitionInFile(path) != null) {
                     definitions.Add(path);
                 }
             }
@@ -37,7 +37,7 @@ namespace Spellbound.Core.Authoring.Editor {
             var runner = new DefinitionValidationRunner(null, ObservationContext.Discard, ValidationSession.Settings);
 
             foreach (var path in paths) {
-                var asset = AssetDatabase.LoadMainAssetAtPath(path) as ScriptableObject;
+                var asset = DefinitionAssets.DefinitionInFile(path);
 
                 if (DefinitionAssets.IsDefinition(asset)) {
                     runner.ValidateAsset(asset);
