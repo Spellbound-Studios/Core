@@ -73,7 +73,8 @@ namespace Spellbound.Core.Authoring.Editor {
             }
         }
 
-        internal static ValidationRun MergePartial(ValidationRun full, ValidationRun partial, DateTime changedAt) {
+        internal static ValidationRun MergePartial(ValidationRun full, ValidationRun partial, DateTime changedAt,
+            IReadOnlyDictionary<string, string> subjects) {
             if (partial == null) {
                 throw new ArgumentNullException(nameof(partial));
             }
@@ -98,7 +99,7 @@ namespace Spellbound.Core.Authoring.Editor {
 
             var listed = new HashSet<string>(ownValidations, StringComparer.Ordinal);
             listed.UnionWith(registeredChecks);
-            Carry(ownValidations, ran, full, partial, changedAt, report, timings);
+            Carry(ownValidations, ran, full, partial, changedAt, report, timings, subjects);
 
             foreach (var timing in partial.Timings) {
                 if (!listed.Contains(timing.Check)) {
@@ -106,19 +107,25 @@ namespace Spellbound.Core.Authoring.Editor {
                 }
             }
 
-            Carry(registeredChecks, ran, full, partial, changedAt, report, timings);
+            Carry(registeredChecks, ran, full, partial, changedAt, report, timings, subjects);
             return new ValidationRun(partial.Subject, partial.Assets, ownValidations, registeredChecks, report, timings,
                 partial.Finished);
         }
 
         private static void Carry(IReadOnlyList<string> checks, HashSet<string> ran, ValidationRun full,
-            ValidationRun partial, DateTime changedAt, ValidationReport report, List<ValidationTiming> timings) {
+            ValidationRun partial, DateTime changedAt, ValidationReport report, List<ValidationTiming> timings,
+            IReadOnlyDictionary<string, string> subjects) {
             foreach (var check in checks) {
                 var source = ran.Contains(check) ? partial : full;
 
                 foreach (var finding in source.Report.Findings) {
                     if (string.Equals(finding.Check, check, StringComparison.Ordinal)) {
-                        report.Add(finding);
+                        var suffix = finding.Subject.LastIndexOf(" [", StringComparison.Ordinal);
+                        report.Add(source == full && subjects != null && suffix >= 0 &&
+                                   finding.Subject.StartsWith(partial.Subject + " / ", StringComparison.Ordinal) &&
+                                   subjects.TryGetValue(finding.Subject.Substring(suffix), out var current)
+                            ? finding.WithSubject(current)
+                            : finding);
                     }
                 }
 

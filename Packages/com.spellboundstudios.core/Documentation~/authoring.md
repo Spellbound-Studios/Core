@@ -89,6 +89,8 @@ The Unity command line holds `developer` only, unless a person on that machine g
 - Revision checks stored keys on the original and its parts before copying. If it reports an unknown key, recover the stored value and re-author it under the correct field before saving and retrying.
 - While a person edits, the inspector waits until the definition is still, then runs only the checks that run while editing. A check slower than the check budget moves to the save for the rest of the editor session.
 - Every path an authoring operation writes is under Assets or Library/Spellbound.
+- You can inspect definitions in packages. To revise one, first make a project copy under Assets. Moving an original into a package after creating a revision prevents approval.
+- Revision and approval require readable stored fields. Use Force Text serialization and check that the saved file contains each object's section. Changing the project setting alone does not convert existing binary files. Recover any obsolete values before saving. Ordinary validation reports an unavailable serialization mode as information.
 
 ## Where the settings live
 

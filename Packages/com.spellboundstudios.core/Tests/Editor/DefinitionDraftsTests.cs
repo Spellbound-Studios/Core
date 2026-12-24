@@ -344,7 +344,107 @@ namespace Spellbound.Core.Editor.Tests {
                     "Packages/com.spellboundstudios.core/Tests/Editor/AuthoringFixture/Assets/PackagedFixture.asset")
                 as ScriptableObject;
             Assert.IsNotNull(packaged);
-            Assert.IsTrue(DefinitionDrafts.CanRevise(packaged, _settings, out _, out var refusal), refusal);
+            Assert.IsTrue(DefinitionAssets.IsDefinition(packaged));
+            Assert.IsFalse(DefinitionDrafts.CanRevise(packaged, _settings, out _, out var refusal));
+            StringAssert.Contains("under Assets", refusal);
+        }
+
+        [Test]
+        public void MovingTheOriginalIntoAPackageBlocksApproval() {
+            var original = CreateAssembly();
+            var draft = DefinitionDrafts.Revise(original, _settings, out var refusal);
+            Assert.NotNull(draft, refusal);
+            var path = AssetDatabase.GetAssetPath(original);
+            var target = "Packages/com.spellboundstudios.core/Tests/Editor/AuthoringFixture/Assets/"
+                         + Guid.NewGuid().ToString("N") + ".asset";
+            Assert.IsEmpty(AssetDatabase.MoveAsset(path, target));
+            try {
+                var before = DiskHash(original);
+                var draftHash = DiskHash(draft.Asset);
+                var preview = RunAuthoring("core approve asset:" + draft.Path + " --dry-run");
+                Assert.IsFalse(DefinitionDrafts.TryApprove(draft.Asset, null, _settings, out _, out refusal));
+                StringAssert.Contains("under Assets", preview);
+                StringAssert.Contains("under Assets", refusal);
+                Assert.AreEqual(before, DiskHash(original));
+                Assert.AreEqual(draftHash, DiskHash(draft.Asset));
+            }
+            finally {
+                Assert.IsEmpty(AssetDatabase.MoveAsset(target, path));
+            }
+        }
+
+        [Test]
+        public void MixedSerializationCannotSilentlyDropAnObsoletePartField() {
+            var original = CreateAssembly();
+            var path = AssetDatabase.GetAssetPath(original);
+            var text = File.ReadAllText(path);
+            StringAssert.Contains("threshold:", text);
+            File.WriteAllText(path, text.Replace("threshold:", "formerThreshold:"));
+            AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
+            original = AssetDatabase.LoadAssetAtPath<FixtureStableIdDefinition>(path);
+            var before = DiskHash(original);
+            var previous = EditorSettings.serializationMode;
+            try {
+                EditorSettings.serializationMode = SerializationMode.Mixed;
+                var report = new DefinitionValidationRunner().ValidateAsset(original);
+                Assert.IsFalse(report.HasErrors);
+                StringAssert.Contains("core.scan-unavailable", report.Report.ToText());
+                Assert.IsFalse(DefinitionDrafts.CanRevise(original, _settings, out _, out var refusal));
+                StringAssert.Contains("core.scan-unavailable", refusal);
+                Assert.AreEqual(before, DiskHash(original));
+            }
+            finally {
+                EditorSettings.serializationMode = previous;
+            }
+            Assert.IsFalse(DefinitionDrafts.CanRevise(original, _settings, out _, out var reason));
+            StringAssert.Contains("formerThreshold", reason);
+            File.WriteAllText(path, text);
+            AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
+            original = AssetDatabase.LoadAssetAtPath<FixtureStableIdDefinition>(path);
+            Assert.IsTrue(DefinitionDrafts.CanRevise(original, _settings, out _, out reason), reason);
+        }
+
+        [Test]
+        public void DirtyDraftPartWithAnUnmatchedStoredSectionIsNotAnAddition() {
+            var original = CreateAssembly();
+            var before = DiskHash(original);
+            var draft = DefinitionDrafts.Revise(original, _settings, out var refusal);
+            Assert.NotNull(draft, refusal);
+            var part = ((FixtureStableIdDefinition)draft.Asset).parts[0];
+            Assert.IsTrue(AssetDatabase.TryGetGUIDAndLocalFileIdentifier(part, out _, out long id));
+            var text = File.ReadAllText(draft.Path);
+            StringAssert.Contains("&" + id, text);
+            part.threshold++;
+            EditorUtility.SetDirty(part);
+            try {
+                File.WriteAllText(draft.Path, text.Replace("&" + id, "&0"));
+                var saved = DiskHash(draft.Asset);
+                Assert.IsFalse(DefinitionDrafts.TryApprove(draft.Asset, null, _settings, out _, out refusal));
+                StringAssert.Contains("core.scan-unavailable", refusal);
+                Assert.AreEqual(saved, DiskHash(draft.Asset));
+                Assert.AreEqual(before, DiskHash(original));
+            }
+            finally {
+                File.WriteAllText(draft.Path, text);
+            }
+        }
+
+        [Test]
+        public void MissingStoredPartSectionBlocksRevision() {
+            var original = CreateAssembly();
+            var path = AssetDatabase.GetAssetPath(original);
+            var bytes = File.ReadAllBytes(path);
+            Assert.IsTrue(AssetDatabase.TryGetGUIDAndLocalFileIdentifier(original.parts[0], out _, out long id));
+            var text = File.ReadAllText(path);
+            StringAssert.Contains("&" + id, text);
+            try {
+                File.WriteAllText(path, text.Replace("&" + id, "&0"));
+                Assert.IsFalse(DefinitionDrafts.CanRevise(original, _settings, out _, out var refusal));
+                StringAssert.Contains("core.scan-unavailable", refusal);
+            }
+            finally {
+                File.WriteAllBytes(path, bytes);
+            }
         }
 
         [Test]

@@ -253,6 +253,8 @@ namespace Spellbound.Core.Authoring.Editor {
             }
             if (IsInImmutablePackage(path))
                 return path + " is in an immutable package";
+            if (!ProjectPaths.IsInside(path, ProjectPaths.AssetsRoot))
+                return path + " cannot be revised; the original must be under Assets";
             var file = FileUtil.GetPhysicalPath(path);
             if (!File.Exists(file))
                 return path + " no longer exists";
@@ -368,7 +370,7 @@ namespace Spellbound.Core.Authoring.Editor {
             if (!AssetDatabase.IsMainAsset(asset))
                 return path + " is not a main asset; approve its owner";
             var refusal = SubAssetRefusal(path) ?? FolderRefusal(asset, folder, settings) ?? SaveRefusal(path)
-                          ?? RunnerFor(settings).StoredFieldRefusal(path);
+                          ?? RunnerFor(settings).StoredFieldRefusal(path, true);
             if (refusal != null || IsMarkedRevision(asset))
                 return refusal;
             var destination = ProjectPaths.Normalize(folder) + "/" + Path.GetFileName(path);

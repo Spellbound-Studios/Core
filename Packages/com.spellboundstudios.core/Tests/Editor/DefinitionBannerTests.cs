@@ -402,6 +402,7 @@ namespace Spellbound.Core.Editor.Tests {
                 Assert.IsTrue(banner.Run.Timings.Any(timing => timing.Carried && timing.Stale));
                 Click(banner.FoldLine);
                 var row = RowFor(banner, "fixture.saved");
+                StringAssert.StartsWith("Renamed [", row.Q<Label>(className: DefinitionBanner.LocationClassName).text);
                 banner.FoldLine.focusable = true;
                 banner.FoldLine.Focus();
                 Click(row);
