@@ -37,6 +37,19 @@ namespace Spellbound.Core.Authoring.Editor {
                    && typeof(ScriptableObject).IsAssignableFrom(type);
         }
 
+        internal static ScriptableObject DefinitionInFile(string path) {
+            var type = AssetDatabase.GetMainAssetTypeAtPath(path);
+            if (type == null || !typeof(ScriptableObject).IsAssignableFrom(type))
+                return null;
+            if (typeof(IAuthoredDefinition).IsAssignableFrom(type))
+                return AssetDatabase.LoadMainAssetAtPath(path) as ScriptableObject;
+            foreach (var item in AssetDatabase.LoadAllAssetsAtPath(path)) {
+                if (item is ScriptableObject part && IsDefinition(part))
+                    return part;
+            }
+            return null;
+        }
+
         public static IReadOnlyList<string> FindAll() {
             return Find(null);
         }
@@ -94,7 +107,7 @@ namespace Spellbound.Core.Authoring.Editor {
                 foreach (var guid in guids) {
                     var path = AssetDatabase.GUIDToAssetPath(guid);
 
-                    if (IsDefinitionPath(path)) {
+                    if (IsDefinitionPath(path) || DefinitionInFile(path) != null) {
                         paths.Add(path);
                     }
                 }

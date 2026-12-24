@@ -10,7 +10,13 @@ namespace Spellbound.Core.Editor.Tests.AuthoringFixture {
         public string title;
         public int threshold;
         [HideInInspector] public StableId[] rowIds;
+        public FixturePart[] parts = System.Array.Empty<FixturePart>();
 
-        public void Validate(ValidationReport report) { }
+        public void Validate(ValidationReport report) {
+#if UNITY_EDITOR
+            if (threshold == 734 && !UnityEditor.EditorUtility.IsPersistent(this))
+                report.Error("fixture.unsaved", name + " must be saved");
+#endif
+        }
     }
 }

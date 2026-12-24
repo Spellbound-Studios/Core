@@ -29,6 +29,10 @@ namespace Spellbound.Core.Authoring.Editor {
         }
 
         public void Scan(ScriptableObject asset, ValidationReport report) {
+            TryScan(asset, report);
+        }
+
+        internal bool TryScan(ScriptableObject asset, ValidationReport report, bool draft = false) {
             if (asset == null) {
                 throw new ArgumentNullException(nameof(asset));
             }
@@ -40,7 +44,7 @@ namespace Spellbound.Core.Authoring.Editor {
             var assetPath = AssetDatabase.GetAssetPath(asset);
 
             if (string.IsNullOrEmpty(assetPath)) {
-                return;
+                return false;
             }
 
             if (_serializationMode != SerializationMode.ForceText) {
@@ -48,19 +52,20 @@ namespace Spellbound.Core.Authoring.Editor {
                     asset.name + ": the project serializes assets as " + _serializationMode
                     + ", so the scan could not read its stored keys",
                     null, "Set Asset Serialization Mode to Force Text to compare stored keys with the type.");
-                return;
+                return false;
             }
 
             var file = FileUtil.GetPhysicalPath(assetPath);
 
             if (!File.Exists(file)) {
-                return;
+                return false;
             }
 
-            var keys = MainObjectKeys(File.ReadAllLines(file), asset);
+            var lines = File.ReadAllLines(file);
+            var keys = MainObjectKeys(lines, asset);
 
-            if (keys == null) {
-                return;
+            if (keys == null || keys.Count == 0) {
+                return draft && keys == null && IsUnsavedAddition(asset, assetPath);
             }
 
             var fieldSet = AuthoredFields.FieldSetOf(asset.GetType());
@@ -75,9 +80,15 @@ namespace Spellbound.Core.Authoring.Editor {
             var holders = new Dictionary<long, string>();
             Compare(asset.name, objectKeys, string.Empty, fieldSet, holders, report);
             CompareReferences(asset, StoredReference.Read(keys), holders, report);
+            return true;
         }
 
-        private static IReadOnlyList<StoredKey> MainObjectKeys(string[] lines, ScriptableObject asset) {
+        internal static bool IsUnsavedAddition(ScriptableObject asset, string assetPath) {
+            return asset is Registries.StableIdAsset && EditorUtility.IsDirty(asset)
+                   && !AssetDatabase.IsSubAsset(asset) && AssetDatabase.LoadMainAssetAtPath(assetPath) != asset;
+        }
+
+        internal static IReadOnlyList<StoredKey> MainObjectKeys(string[] lines, ScriptableObject asset) {
             return AssetDatabase.TryGetGUIDAndLocalFileIdentifier(asset, out _, out long mainFileIdentifier)
                 ? StoredAssetText.ObjectAt(lines, mainFileIdentifier)
                 : null;

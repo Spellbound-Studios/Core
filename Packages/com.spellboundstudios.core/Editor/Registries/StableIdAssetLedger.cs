@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
+using Spellbound.Core.Authoring;
 using Spellbound.Core.Authoring.Editor;
 using Spellbound.Core.Logging;
 using Spellbound.Core.StableIds;
@@ -48,8 +49,33 @@ namespace Spellbound.Core.Registries.Editor {
             var recordWasRead = _isRead;
             var arrivedNew = new HashSet<AssetObject>();
 
-            foreach (var asset in arriving)
+            Dictionary<string, Dictionary<StableId, StableId>> replacements = null;
+            foreach (var asset in arriving) {
+                var previous = asset.Id;
+                var hasHolder = HolderOf.TryGetValue(previous, out var holder);
                 Settle(asset, recordWasRead, arrivedNew);
+                if (previous.IsNone || previous == asset.Id || !hasHolder)
+                    continue;
+                var path = AssetDatabase.GetAssetPath(asset);
+                if (holder.Path == path || !AssetObject.TryOf(asset, out var copy) || !holder.SamePart(copy))
+                    continue;
+                replacements ??= new Dictionary<string, Dictionary<StableId, StableId>>();
+                if (!replacements.TryGetValue(path, out var ids))
+                    replacements.Add(path, ids = new Dictionary<StableId, StableId>());
+                ids[previous] = asset.Id;
+            }
+
+            if (replacements != null) {
+                foreach (var pair in replacements) {
+                    var main = AssetDatabase.LoadMainAssetAtPath(pair.Key);
+                    if (main is not IAuthoredDefinition || AssetDatabase.LoadAllAssetsAtPath(pair.Key).Length < 2)
+                        continue;
+                    foreach (var item in AssetDatabase.LoadAllAssetsAtPath(pair.Key)) {
+                        if (item == main || item is StableIdAsset)
+                            OwnedDefinitionAssets.RemapIdentities(item, pair.Value);
+                    }
+                }
+            }
 
             WriteUnwritten();
             WriteSession();
@@ -238,7 +264,8 @@ namespace Spellbound.Core.Registries.Editor {
             if (!wasKnown && !arrivedNew.Contains(holder)) {
                 var newId = MintUnheld();
                 Assign(asset, newId);
-                asset.RaiseDuplicated();
+                if (path != OwnedDefinitionAssets.RevisionPath)
+                    asset.RaiseDuplicated();
                 Hold(self, newId, false, arrivedNew);
                 Log.Warn(DuplicateWarning(path, holder.Path, id, newId), asset);
 
@@ -389,6 +416,8 @@ namespace Spellbound.Core.Registries.Editor {
 
             public bool IsAt(AssetObject other, string otherPath) =>
                 Equals(other) || (_localId == other._localId && Path == otherPath);
+
+            internal bool SamePart(AssetObject other) => _localId == other._localId;
 
             public bool StillHolds(StableId id) {
                 var path = Path;

@@ -148,14 +148,14 @@ namespace Spellbound.Core.Authoring.Editor {
 
         private static string ApprovalPreview(OperationContext context, ScriptableObject target, string to,
             OperationSettings settings) {
-            var folderRefusal = DefinitionDrafts.SubAssetRefusal(AssetDatabase.GetAssetPath(target))
-                                ?? DefinitionDrafts.FolderRefusal(target, to, settings);
+            var folderRefusal = DefinitionDrafts.ApprovalRefusal(target, to, settings);
 
             if (folderRefusal != null) {
                 return "would be refused: " + folderRefusal;
             }
 
-            var run = new DefinitionValidationRunner(null, context.Observations, settings).ValidateAsset(target);
+            var runner = new DefinitionValidationRunner(null, context.Observations, settings);
+            var run = runner.ValidateAsset(target);
 
             if (run.HasErrors) {
                 return "would be refused: " + run.Report.Summary();
@@ -168,6 +168,14 @@ namespace Spellbound.Core.Authoring.Editor {
             }
 
             var refusal = DefinitionDrafts.ResolveOriginal(target, settings, out var originalPath);
+            if (refusal == null) {
+                using var preview = new OwnedDefinitionAssets();
+                var original = (ScriptableObject)AssetDatabase.LoadMainAssetAtPath(originalPath);
+                refusal = preview.PreviewRefusal(target, original, out var incomplete);
+                if (refusal == null && incomplete)
+                    return "cannot verify all projected links until validation runs on the saved asset at "
+                           + originalPath;
+            }
             return refusal == null
                 ? "would be written over " + originalPath
                 : "would be refused: " + refusal;
@@ -177,9 +185,21 @@ namespace Spellbound.Core.Authoring.Editor {
             var builder = new StringBuilder(headline);
 
             foreach (var reference in DefinitionReferences.OutsideFolder(asset, DefinitionDrafts.Folder(settings))) {
+                var path = AssetDatabase.GetAssetPath(reference.Target);
+                if (AssetDatabase.IsSubAsset(reference.Target)) {
+                    builder.Append('\n').Append(reference.Field).Append(" still references ")
+                        .Append(DefinitionValidationRunner.FindingSubject(reference.Target, path))
+                        .Append("; its container is not an authored definition and cannot be revised");
+                    continue;
+                }
                 builder.Append('\n').Append(reference.Field).Append(" keeps its data in asset:")
-                    .Append(reference.Target.name).Append(" (").Append(reference.Package)
-                    .Append("); revise it with core revise asset:").Append(reference.Target.name);
+                    .Append(reference.Target.name).Append(" (").Append(reference.Package).Append(')');
+                if (!ProjectPaths.IsInside(path, ProjectPaths.AssetsRoot)) {
+                    builder.Append("; make a copy under Assets with a unique name and point this field to the copy");
+                    continue;
+                }
+                var argument = new LineToken("asset:" + path, true);
+                builder.Append("; revise it with core revise ").Append(LineTokenizer.Join(new[] { argument }));
             }
 
             return builder.ToString();

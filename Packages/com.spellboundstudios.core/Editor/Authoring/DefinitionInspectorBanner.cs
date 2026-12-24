@@ -157,13 +157,28 @@ namespace Spellbound.Core.Authoring.Editor {
             var path = _schedule.Due(DateTime.Now);
             var asset = path != null ? AssetDatabase.LoadMainAssetAtPath(path) as ScriptableObject : null;
 
+            if (path != null && !DefinitionAssets.IsDefinition(asset)) {
+                foreach (var banner in DefinitionBanner.Attached) {
+                    if (banner.AssetPath != path)
+                        continue;
+                    asset = banner.Asset;
+                    break;
+                }
+            }
             if (DefinitionAssets.IsDefinition(asset)) {
                 Runner().ValidateAsset(asset, ValidationScope.Editing(_schedule, _schedule.ChangedAt(path)));
             }
         }
 
         public static ValidationRun RunChecks(ScriptableObject asset) {
-            return asset == null ? null : Runner().ValidateAsset(asset);
+            if (asset == null)
+                return null;
+            if (AssetDatabase.IsSubAsset(asset)) {
+                var owner = AssetDatabase.LoadMainAssetAtPath(AssetDatabase.GetAssetPath(asset)) as ScriptableObject;
+                if (DefinitionAssets.IsDefinition(owner))
+                    asset = owner;
+            }
+            return Runner().ValidateAsset(asset);
         }
 
         private static DefinitionValidationRunner Runner() {

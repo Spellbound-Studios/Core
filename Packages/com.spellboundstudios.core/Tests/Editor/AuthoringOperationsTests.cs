@@ -215,9 +215,9 @@ namespace Spellbound.Core.Editor.Tests {
             var text = Text("core revise asset:Quarry");
             Assert.AreEqual("succeeded: draft of Quarry at " + revisionPath
                             + "\nmaterial keeps its data in asset:Granite (Core);"
-                            + " revise it with core revise asset:Granite"
+                            + " revise it with core revise asset:" + AssetDatabase.GetAssetPath(quarry.material)
                             + "\nextras[2] keeps its data in asset:Granite (Core);"
-                            + " revise it with core revise asset:Granite", text);
+                            + " revise it with core revise asset:" + AssetDatabase.GetAssetPath(quarry.material), text);
             var revision = AssetDatabase.LoadMainAssetAtPath(revisionPath) as FixtureReferencingDefinition;
             Assert.IsNotNull(revision);
             Assert.AreSame(quarry.material, revision.material);

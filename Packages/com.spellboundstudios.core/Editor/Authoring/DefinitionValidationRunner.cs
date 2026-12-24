@@ -70,13 +70,14 @@ namespace Spellbound.Core.Authoring.Editor {
                     nameof(subjectPath));
             }
 
-            if (!DefinitionAssets.IsDefinition(asset)) {
+            var definition = DefinitionAssets.DefinitionInFile(normalized);
+            if (definition == null) {
                 throw new ArgumentException(
                     "'" + subjectPath + "' is a " + asset.GetType().Name + ", which does not implement IAuthoredDefinition.",
                     nameof(subjectPath));
             }
 
-            return ValidateAsset(asset);
+            return ValidateAsset(definition);
         }
 
         public ValidationRun ValidateFolder(string folder) {
@@ -98,7 +99,7 @@ namespace Spellbound.Core.Authoring.Editor {
             var runs = new List<ValidationRun>();
 
             foreach (var path in assetPaths) {
-                var asset = AssetDatabase.LoadMainAssetAtPath(path) as ScriptableObject;
+                var asset = DefinitionAssets.DefinitionInFile(path);
 
                 if (DefinitionAssets.IsDefinition(asset)) {
                     runs.Add(ValidateAsset(asset));
@@ -121,32 +122,79 @@ namespace Spellbound.Core.Authoring.Editor {
                 throw new ArgumentNullException(nameof(asset));
             }
 
+            var path = AssetDatabase.GetAssetPath(asset);
+            var fileReport = !string.IsNullOrEmpty(path) &&
+                             (AssetDatabase.IsMainAsset(asset) || !DefinitionAssets.IsDefinitionPath(path));
+            var subjects = fileReport && scope.IsEditing ? new Dictionary<string, string>() : null;
+            var run = fileReport ? ValidateFile(asset, scope, path, subjects) : ValidateOne(asset, scope, path);
+            if (scope.IsEditing) {
+                foreach (var timing in run.Timings) {
+                    if (timing.Demoted)
+                        scope.Schedule.Demote(timing.Check, timing.DemotedMilliseconds);
+                }
+                if (fileReport && DefinitionReportCache.TryGet(path, out var earlier))
+                    run = ValidationRun.MergePartial(earlier, run, scope.ChangedAt, subjects);
+            }
+            if (fileReport)
+                DefinitionReportCache.Store(path, run);
+            return run;
+        }
+
+        internal ValidationRun ValidateFile(ScriptableObject asset, ValidationScope scope, string path,
+            Dictionary<string, string> subjects = null) {
+            var run = ValidateOne(asset, scope, path);
+            RememberSubject(run);
+            List<ValidationRun> runs = null;
+            foreach (var item in AssetDatabase.LoadAllAssetsAtPath(path)) {
+                if (item == asset || !(item is ScriptableObject part) || !(part is IAuthoredDefinition))
+                    continue;
+                runs ??= new List<ValidationRun> { run };
+                runs.Add(ValidateOne(part, scope, path));
+                RememberSubject(runs[^1]);
+            }
+            if (runs == null)
+                return run;
+            var merged = ValidationRun.Merge(path, runs);
+            return new ValidationRun(path, run.Assets, merged.OwnValidations, merged.RegisteredChecks,
+                merged.Report, merged.Timings, merged.Finished);
+
+            void RememberSubject(ValidationRun current) {
+                if (subjects == null || current.Report.Subject == path)
+                    return;
+                var subject = current.Report.Subject;
+                subjects[subject.Substring(subject.LastIndexOf(" [", StringComparison.Ordinal))] = subject;
+            }
+        }
+
+        internal static string FindingSubject(ScriptableObject asset, string path) {
+            if (string.IsNullOrEmpty(path))
+                return asset.name;
+            if (!AssetDatabase.IsSubAsset(asset))
+                return path;
+            var identity = GlobalObjectId.GetGlobalObjectIdSlow(asset);
+            return $"{path} / {asset.name} [{identity.targetObjectId}]";
+        }
+
+        private ValidationRun ValidateOne(ScriptableObject asset, ValidationScope scope, string path) {
             if (!(asset is IAuthoredDefinition definition)) {
                 throw new ArgumentException(asset.GetType().FullName + " does not implement IAuthoredDefinition.",
                     nameof(asset));
             }
 
-            var path = AssetDatabase.GetAssetPath(asset);
             var subject = string.IsNullOrEmpty(path) ? asset.name : path;
-            var report = new ValidationReport(subject);
+            var report = new ValidationReport(FindingSubject(asset, path));
             var ownValidation = PackageLabel.OwnValidation(asset.GetType());
             var checks = new List<string>();
             var timings = new List<ValidationTiming>();
             var started = DateTime.Now;
             var watch = Stopwatch.StartNew();
 
-            try {
-                definition.Validate(report);
-            }
-            catch (Exception exception) {
-                report.Error(ValidationThrewCode,
-                    asset.GetType().Name + ".Validate threw " + exception.GetType().Name + ": " + exception.Message);
-            }
+            ValidateDefinition(definition, report);
 
-            timings.Add(new ValidationTiming(ownValidation, subject, watch.Elapsed.TotalMilliseconds, started));
+            timings.Add(new ValidationTiming(ownValidation, report.Subject, watch.Elapsed.TotalMilliseconds, started));
 
             if (!string.IsNullOrEmpty(path)) {
-                timings.Add(Scanned(asset, report, subject));
+                timings.Add(Scanned(asset, report, report.Subject));
             }
 
             foreach (var check in _checks.For(asset.GetType())) {
@@ -167,29 +215,44 @@ namespace Spellbound.Core.Authoring.Editor {
                 }
 
                 report.StampCheck(countBefore, check.Label);
-                timings.Add(Measured(check, subject, watch.Elapsed.TotalMilliseconds, started, scope));
+                timings.Add(Measured(check, report.Subject, watch.Elapsed.TotalMilliseconds, started, scope));
             }
 
-            var run = new ValidationRun(subject, new[] { subject }, new[] { ownValidation }, checks, report, timings,
+            return new ValidationRun(subject, new[] { subject }, new[] { ownValidation }, checks, report, timings,
                 DateTime.Now);
-
-            if (!string.IsNullOrEmpty(path)) {
-                if (scope.IsEditing && DefinitionReportCache.TryGet(path, out var earlier)) {
-                    run = ValidationRun.MergePartial(earlier, run, scope.ChangedAt);
-                }
-
-                DefinitionReportCache.Store(path, run);
-            }
-
-            return run;
         }
 
-        private ValidationTiming Scanned(ScriptableObject asset, ValidationReport report, string subject) {
+        internal static void ValidateDefinition(IAuthoredDefinition definition, ValidationReport report) {
+            try {
+                definition.Validate(report);
+            }
+            catch (Exception exception) {
+                report.Error(ValidationThrewCode, definition.GetType().Name + ".Validate threw "
+                    + exception.GetType().Name + ": " + exception.Message);
+            }
+        }
+
+        internal string StoredFieldRefusal(string path, bool draft = false) {
+            foreach (var item in AssetDatabase.LoadAllAssetsAtPath(path)) {
+                if (!(item is ScriptableObject asset))
+                    continue;
+                var report = new ValidationReport(FindingSubject(asset, path));
+                Scanned(asset, report, path, true, draft);
+                if (report.HasErrors)
+                    return report.ToText();
+            }
+            return null;
+        }
+
+        private ValidationTiming Scanned(ScriptableObject asset, ValidationReport report, string subject,
+            bool required = false, bool draft = false) {
             var started = DateTime.Now;
             var watch = Stopwatch.StartNew();
 
             try {
-                _keyScan.Scan(asset, report);
+                if (!_keyScan.TryScan(asset, report, draft) && required)
+                    report.Error(ScanUnavailableCode, "Cannot verify stored fields for " + asset.name + " in "
+                        + subject + ". Check the saved file and use Force Text serialization before retrying.");
             }
             catch (Exception exception) {
                 var thrown = exception is TargetInvocationException && exception.InnerException != null
@@ -211,7 +274,6 @@ namespace Spellbound.Core.Authoring.Editor {
                 return timing;
             }
 
-            scope.Schedule.Demote(check.Label, milliseconds);
             return timing.DemotedOver(milliseconds, scope.Schedule.CheckBudgetMilliseconds);
         }
 
