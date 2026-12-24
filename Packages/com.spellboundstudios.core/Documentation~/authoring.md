@@ -78,6 +78,8 @@ The Unity command line holds `developer` only, unless a person on that machine g
 - `core revise` copies the definition and its owned `StableIdAsset` sub-assets. Each part must have a distinct stable ID. Other sub-assets are refused. A referenced definition stored in another file is revised separately.
 - A revision has independent parts. You can rename, reorder and add parts. Approval updates existing parts in place so their Unity references and stable IDs survive. Removing or replacing an original part is refused. To cancel, delete the draft. If the original or one of its parts has unsaved changes, save or revert those changes before revising.
 - Duplicating a definition assigns fresh identities. References stored as `StableId` fields that point to parts inside the asset follow their copies. References to other files stay external.
+- Row identities are local to the asset that owns the rows. Keep them when copying a definition if other parts refer to them. If your `OnDuplicated` override renews rows, update every link to those rows in the same operation. Core cannot distinguish a row identifier from an unrelated value in another part.
+- Approve the main definition. Approval and its preview run validation on the owner and each owned part that implements `IAuthoredDefinition`.
 - A stored key the type no longer has is reported as `core.unknown-key`; a renamed field is authored again under its new name.
 - While a person edits, the inspector waits until the definition is still, then runs only the checks that run while editing. A check slower than the check budget moves to the save for the rest of the editor session.
 - Every path an authoring operation writes is under Assets or Library/Spellbound.

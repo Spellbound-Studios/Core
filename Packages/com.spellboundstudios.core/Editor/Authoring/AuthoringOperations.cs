@@ -148,14 +148,14 @@ namespace Spellbound.Core.Authoring.Editor {
 
         private static string ApprovalPreview(OperationContext context, ScriptableObject target, string to,
             OperationSettings settings) {
-            var folderRefusal = DefinitionDrafts.SubAssetRefusal(AssetDatabase.GetAssetPath(target))
-                                ?? DefinitionDrafts.FolderRefusal(target, to, settings);
+            var folderRefusal = DefinitionDrafts.ApprovalRefusal(target, to, settings);
 
             if (folderRefusal != null) {
                 return "would be refused: " + folderRefusal;
             }
 
-            var run = new DefinitionValidationRunner(null, context.Observations, settings).ValidateAsset(target);
+            var runner = new DefinitionValidationRunner(null, context.Observations, settings);
+            var run = DefinitionDrafts.ValidateForApproval(target, runner);
 
             if (run.HasErrors) {
                 return "would be refused: " + run.Report.Summary();

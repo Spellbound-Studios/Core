@@ -57,7 +57,7 @@ namespace Spellbound.Core.Registries.Editor {
                 if (previous.IsNone || previous == asset.Id || !hasHolder)
                     continue;
                 var path = AssetDatabase.GetAssetPath(asset);
-                if (holder.Path == path)
+                if (holder.Path == path || !AssetObject.TryOf(asset, out var copy) || !holder.SamePart(copy))
                     continue;
                 replacements ??= new Dictionary<string, Dictionary<StableId, StableId>>();
                 if (!replacements.TryGetValue(path, out var ids))
@@ -416,6 +416,8 @@ namespace Spellbound.Core.Registries.Editor {
 
             public bool IsAt(AssetObject other, string otherPath) =>
                 Equals(other) || (_localId == other._localId && Path == otherPath);
+
+            internal bool SamePart(AssetObject other) => _localId == other._localId;
 
             public bool StillHolds(StableId id) {
                 var path = Path;

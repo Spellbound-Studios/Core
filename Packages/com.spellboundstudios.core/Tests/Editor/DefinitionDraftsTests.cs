@@ -125,6 +125,8 @@ namespace Spellbound.Core.Editor.Tests {
             var existing = _folder.Create("Clash", "clash", 1, _folder.Subfolder("Content"));
             var draft = DefinitionDrafts.Create<FixtureDefinition>("Clash", definition => definition.title = "draft",
                 _settings);
+            StringAssert.Contains("exists already", RunAuthoring("core approve asset:" + draft.Path + " --to " +
+                _folder.Path + "/Content --dry-run"));
             Assert.IsFalse(DefinitionDrafts.TryApprove(draft.Asset, _folder.Path + "/Content", _settings, out _,
                 out var refusal));
             StringAssert.Contains("exists already", refusal);
@@ -361,11 +363,77 @@ namespace Spellbound.Core.Editor.Tests {
             var parent = AddPart(owner, "Parent");
             var child = AddPart(owner, "Child");
             parent.row = StableId.Mint();
+            parent.selectedRow = parent.row;
             child.related = parent;
             child.parent = parent.Id;
             owner.rowIds = new[] { parent.Id, child.Id, StableId.Mint() };
             AssetDatabase.SaveAssets();
             AssetDatabase.ImportAsset(AssetDatabase.GetAssetPath(owner), ImportAssetOptions.ForceUpdate);
+        }
+
+        [Test]
+        public void CopyingOnePartBetweenDefinitionsKeepsExternalLinks() {
+            var source = CreateAssembly();
+            var destination = DefinitionDrafts.Create<FixtureStableIdDefinition>("Other", value => value.title = "other",
+                _settings).Definition;
+            SaveParts(destination);
+            var external = source.parts[0];
+            destination.parts[1].parent = external.Id;
+            destination.parts[1].related = external;
+            EditorUtility.SetDirty(destination.parts[1]);
+            AssetDatabase.SaveAssets();
+            var copy = UnityEngine.Object.Instantiate(external);
+            AssetDatabase.AddObjectToAsset(copy, destination);
+            EditorUtility.SetDirty(copy);
+            AssetDatabase.SaveAssets();
+            AssetDatabase.ImportAsset(AssetDatabase.GetAssetPath(destination), ImportAssetOptions.ForceUpdate);
+            Assert.AreNotEqual(external.Id, copy.Id);
+            Assert.AreSame(external, destination.parts[1].related);
+            Assert.AreEqual(external.Id, destination.parts[1].parent);
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void ApprovalChecksAuthoredParts(bool revision) {
+            var asset = revision
+                ? (FixtureStableIdDefinition)DefinitionDrafts.Revise(CreateAssembly(), _settings, out _).Asset
+                : DefinitionDrafts.Create<FixtureStableIdDefinition>("Other", value => value.title = "other",
+                    _settings).Definition;
+            if (!revision)
+                SaveParts(asset);
+            var path = AssetDatabase.GetAssetPath(asset);
+            var folder = revision ? null : _folder.Path + "/Content";
+            asset.parts[0].invalid = true;
+            EditorUtility.SetDirty(asset.parts[0]);
+            AssetDatabase.SaveAssets();
+            var preview = RunAuthoring("core approve asset:" + path + (revision ? "" : " --to " + folder) +
+                                      " --dry-run");
+            StringAssert.Contains("would be refused", preview);
+            Assert.IsFalse(DefinitionDrafts.TryApprove(asset, folder, _settings, out _, out var refusal));
+            StringAssert.Contains("fixture.invalid-part", refusal);
+            Assert.AreSame(asset, AssetDatabase.LoadMainAssetAtPath(path));
+        }
+
+        [Test]
+        public void ListingAnOwnedRevisionWithAnUnsupportedPartStillListsAllDrafts() {
+            var draft = DefinitionDrafts.Revise(CreateAssembly(), _settings, out _);
+            AddSubAsset(draft.Asset);
+            DefinitionDrafts.Create<FixtureDefinition>("Other", value => value.title = "other", _settings);
+            Assert.AreEqual(2, DefinitionDrafts.List(_settings).Count);
+            Assert.IsFalse(DefinitionDrafts.TryApprove(draft.Asset, null, _settings, out _, out var refusal));
+            StringAssert.Contains("unsupported", refusal);
+        }
+
+        [Test]
+        public void ApprovingAPartCannotMoveItsOwner() {
+            var draft = DefinitionDrafts.Create<FixtureStableIdDefinition>("Other", value => value.title = "other",
+                _settings);
+            SaveParts(draft.Definition);
+            var destination = _folder.Path + "/Content";
+            Assert.IsFalse(DefinitionDrafts.TryApprove(draft.Definition.parts[0], destination, _settings,
+                out _, out var refusal));
+            Assert.AreSame(draft.Asset, AssetDatabase.LoadMainAssetAtPath(draft.Path), refusal);
+            StringAssert.Contains("main asset", refusal);
         }
 
         [Test]
@@ -443,6 +511,7 @@ namespace Spellbound.Core.Editor.Tests {
             var copy = AssetDatabase.LoadAssetAtPath<FixtureStableIdDefinition>(path);
             Assert.AreNotEqual(original.Id, copy.Id);
             Assert.AreNotEqual(original.parts[0].row, copy.parts[0].row);
+            Assert.AreEqual(copy.parts[0].row, copy.parts[0].selectedRow);
             CollectionAssert.AreEqual(new[] { copy.parts[0].Id, copy.parts[1].Id, original.rowIds[2] }, copy.rowIds);
             Assert.AreNotEqual(original.parts[0].Id, copy.parts[0].Id);
             Assert.AreEqual(copy.parts[0].Id, copy.parts[1].parent);
@@ -701,6 +770,8 @@ namespace Spellbound.Core.Editor.Tests {
             var attributes = File.GetAttributes(draft.Path);
             File.SetAttributes(draft.Path, attributes | FileAttributes.ReadOnly);
             try {
+                StringAssert.Contains("would be refused", RunAuthoring("core approve asset:" + draft.Path +
+                    " --dry-run"));
                 Assert.IsFalse(DefinitionDrafts.TryApprove(proposal, null, _settings, out _, out refusal));
                 StringAssert.Contains(draft.Path, refusal);
                 Assert.AreEqual("pending", proposal.title);

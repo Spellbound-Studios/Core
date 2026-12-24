@@ -1,15 +1,26 @@
+using Spellbound.Core.Authoring;
 using Spellbound.Core.Registries;
 using Spellbound.Core.StableIds;
 
 namespace Spellbound.Core.Editor.Tests.AuthoringFixture {
-    public sealed class FixturePart : StableIdAsset {
+    public sealed class FixturePart : StableIdAsset, IAuthoredDefinition {
         public StableId parent;
         public FixturePart related;
         public FixtureDefinition external;
         public StableId row;
+        public StableId selectedRow;
+        public bool invalid;
+
+        public void Validate(ValidationReport report) {
+            if (invalid)
+                report.Error("fixture.invalid-part", "Invalid part " + name);
+        }
 
         protected override void OnDuplicated() {
+            var previous = row;
             row = StableId.Mint();
+            if (!previous.IsNone && selectedRow == previous)
+                selectedRow = row;
         }
     }
 }

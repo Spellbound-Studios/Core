@@ -217,12 +217,19 @@ namespace Spellbound.Core.Authoring.Editor {
             SaveTarget(asset, path);
         }
 
-        private static void SaveTarget(ScriptableObject asset, string path) {
+        private static string SaveRefusal(string path) {
             var file = FileUtil.GetPhysicalPath(path);
-            if (!File.Exists(file) || new FileInfo(file).IsReadOnly || !AssetDatabase.IsOpenForEdit(path))
-                throw new IOException(path + " is missing or not open for edit");
+            return !File.Exists(file) || new FileInfo(file).IsReadOnly || !AssetDatabase.IsOpenForEdit(path)
+                ? path + " is missing or not open for edit"
+                : null;
+        }
+
+        private static void SaveTarget(ScriptableObject asset, string path) {
+            var refusal = SaveRefusal(path);
+            if (refusal != null)
+                throw new IOException(refusal);
             AssetDatabase.SaveAssetIfDirty(asset);
-            if (EditorUtility.IsDirty(asset) || !File.Exists(file))
+            if (EditorUtility.IsDirty(asset) || !File.Exists(FileUtil.GetPhysicalPath(path)))
                 throw new IOException("Could not verify the save of " + path);
         }
 
@@ -297,7 +304,7 @@ namespace Spellbound.Core.Authoring.Editor {
                 return false;
             }
 
-            refusal = SubAssetRefusal(path) ?? FolderRefusal(asset, folder, settings);
+            refusal = ApprovalRefusal(asset, folder, settings);
 
             if (refusal != null) {
                 return false;
@@ -308,7 +315,7 @@ namespace Spellbound.Core.Authoring.Editor {
             }
 
             var target = ProjectPaths.Normalize(folder);
-            var run = (runner ?? RunnerFor(settings)).ValidateAsset(asset);
+            var run = ValidateForApproval(asset, runner ?? RunnerFor(settings));
 
             if (run.HasErrors) {
                 refusal = ErrorRefusal(path, run);
@@ -337,6 +344,32 @@ namespace Spellbound.Core.Authoring.Editor {
             DefinitionReportCache.Forget(path);
             DefinitionReportCache.Store(destination, run);
             return true;
+        }
+
+        internal static ValidationRun ValidateForApproval(ScriptableObject asset, DefinitionValidationRunner runner) {
+            var path = AssetDatabase.GetAssetPath(asset);
+            var owner = runner.ValidateAsset(asset);
+            var runs = new List<ValidationRun> { owner };
+            foreach (var item in AssetDatabase.LoadAllAssetsAtPath(path)) {
+                if (item != asset && item is ScriptableObject part && part is IAuthoredDefinition)
+                    runs.Add(runner.ValidateAsset(part));
+            }
+            if (runs.Count == 1)
+                return owner;
+            var combined = ValidationRun.Merge(path, runs);
+            DefinitionReportCache.Store(path, combined);
+            return combined;
+        }
+
+        internal static string ApprovalRefusal(ScriptableObject asset, string folder, OperationSettings settings) {
+            var path = AssetDatabase.GetAssetPath(asset);
+            if (!AssetDatabase.IsMainAsset(asset))
+                return path + " is not a main asset; approve its owner";
+            var refusal = SubAssetRefusal(path) ?? FolderRefusal(asset, folder, settings) ?? SaveRefusal(path);
+            if (refusal != null || IsMarkedRevision(asset))
+                return refusal;
+            var destination = ProjectPaths.Normalize(folder) + "/" + Path.GetFileName(path);
+            return Occupied(destination) ? destination + " exists already" : null;
         }
 
         internal static string FolderRefusal(ScriptableObject asset, string folder, OperationSettings settings) {
@@ -408,7 +441,7 @@ namespace Spellbound.Core.Authoring.Editor {
                 return "Could not verify " + target + ": " + exception.Message;
             }
 
-            var correspondence = OwnedDefinitionAssets.CorrespondenceRefusal(revision, original);
+            var correspondence = SubAssetRefusal(path) ?? OwnedDefinitionAssets.CorrespondenceRefusal(revision, original);
             if (correspondence != null)
                 return correspondence;
             originalPath = target;
@@ -418,7 +451,7 @@ namespace Spellbound.Core.Authoring.Editor {
         private static bool TryApproveRevision(ScriptableObject revision, string path, OperationSettings settings,
             ref string approvedPath, out string refusal, DefinitionValidationRunner runner) {
 
-            var run = (runner ?? RunnerFor(settings)).ValidateAsset(revision);
+            var run = ValidateForApproval(revision, runner ?? RunnerFor(settings));
 
             if (run.HasErrors) {
                 refusal = ErrorRefusal(path, run);
